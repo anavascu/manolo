@@ -561,15 +561,15 @@ BoardScene.prototype.update = function (dt) {
   var p = this.cur();
   if (this.state === 'tirando') {
     this.faceT -= dt; this.dieRot = Math.sin(this.st * 30) * 0.4;
-    if (this.faceT <= 0) { this.dieFace = randInt(1, 6); this.faceT = 0.08; Sound.drum(); }
-    if (this.st > 0.75) {
+    if (this.faceT <= 0) { this.dieFace = randInt(1, 6); this.faceT = 0.06 + this.st * 0.14; Sound.drum(); }
+    if (this.st > 1.3) {
       this.dieFace = this.final; this.dieRot = 0;
       this.state = 'moviendo'; this.st = 0; this.steps = this.final; this.prevPos = p.pos; this.hop = 0;
       this.info = p.name + ' avanza ' + this.final + (this.final === 1 ? ' casilla.' : ' casillas.');
     }
   } else if (this.state === 'moviendo') {
-    if (this.st < 0.3) return;
-    this.hop += dt / 0.24;
+    if (this.st < 0.8) return;   /* deja ver el número del dado antes de mover */
+    this.hop += dt / 0.4;
     if (this.hop > 0.5 && !this.polvo) { this.polvo = true; var tp0 = this.tokenPos(this.g.turn); this.estela(tp0.x, tp0.y - tp0.lift); }
     if (this.hop >= 1) {
       this.hop = 0; this.polvo = false; p.pos++; this.steps--; Sound.step();
@@ -577,22 +577,22 @@ BoardScene.prototype.update = function (dt) {
       if (this.steps <= 0) this.toRiddle();
     }
   } else if (this.state === 'adelantando') {
-    if (this.st < 0.3) return;
-    this.hop += dt / 0.2;
+    if (this.st < 0.5) return;
+    this.hop += dt / 0.4;
     if (this.hop >= 1) {
       this.hop = 0; p.pos++; Sound.step();
       var tp1 = this.tokenPos(this.g.turn); this.estela(tp1.x, tp1.y);
       if (p.pos >= this.fwdTo) { p.pos = this.fwdTo; this.state = 'pausa'; this.st = 0; this.vuelo = false; }
     }
   } else if (this.state === 'retrocediendo') {
-    if (this.st < 0.3) return;
-    this.hop += dt / 0.2;
+    if (this.st < 0.5) return;
+    this.hop += dt / 0.32;
     if (this.hop >= 1) {
       this.hop = 0; p.pos--; Sound.step();
       if (p.pos <= this.backTo) { p.pos = this.backTo; this.state = 'pausa'; this.st = 0; }
     }
   } else if (this.state === 'pausa') {
-    if (this.st > 0.4) this.nextTurn();
+    if (this.st > 0.8) this.nextTurn();
   } else if (this.state === 'resultado' || this.state === 'acertijo') {
     /* sigue solo cuando Manolo termina de hablar (o antes, si se pulsa) */
     if (this.st > 1.6 && !Voz.hablando()) { this.autoT = (this.autoT || 0) + dt; if (this.autoT > 1.4) { this.autoT = 0; this.onPress(); } }
