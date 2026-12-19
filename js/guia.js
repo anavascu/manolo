@@ -141,7 +141,8 @@ var Voz = {
     this.voz = mejor; this.buscada = vs.length > 0;
   },
   hablando: function () {
-    if (this.audio) return true;
+    if (this.audio || this.cargando) return true;
+    if (Sound.ac && Sound.ac.currentTime < this.finVoz) return true;
     try { return !!(window.speechSynthesis && window.speechSynthesis.speaking); } catch (e) { return false; }
   },
   /* partes: texto o lista de textos (o 'num:12' para un número). texto: lo que se lee si no hay grabación. */
@@ -151,12 +152,12 @@ var Voz = {
     this.parar();
     this.fuente = 'otro';
     if (Sound.muted) return false;
-    var cola = [];
-    for (var i = 0; i < partes.length; i++) {
-      var src = window.VOCES && VOCES[partes[i]];
-      if (src) { var a = new Audio(src); a.preload = 'auto'; cola.push(a); }
+    var srcs = this.archivos(partes);
+    if (srcs.length) {
+      if (Sound.ac) this.tocarWebAudio(srcs);
+      else this.tocarElementos(srcs);
+      return true;
     }
-    if (cola.length) { this.cola = cola; this.siguiente(); return true; }
     if (!this.disponible()) return false;
     try {
       if (!texto) {
@@ -170,6 +171,68 @@ var Voz = {
       return true;
     } catch (e) { return false; }
   },
+  archivos: function (partes) {
+    var out = [];
+    for (var i = 0; i < partes.length; i++) { var src = window.VOCES && VOCES[partes[i]]; if (src) out.push(src); }
+    return out;
+  },
+  /* --- Reproducción con WebAudio: carga todos los trozos y los encadena sin huecos. --- */
+  buffers: {}, orden: [], fuentes: [], finVoz: 0, turno: 0, cargando: false, salida: null,
+  cargar: function (src, cb) {
+    var self = this;
+    if (this.buffers[src]) { cb(this.buffers[src]); return; }
+    var x;
+    try { x = new XMLHttpRequest(); x.open('GET', src, true); x.responseType = 'arraybuffer'; } catch (e) { cb(null); return; }
+    x.onload = function () {
+      if (x.status !== 200 && x.status !== 0 || !x.response) { cb(null); return; }
+      try {
+        Sound.ac.decodeAudioData(x.response, function (b) { self.guardar(src, b); cb(b); }, function () { cb(null); });
+      } catch (e) { cb(null); }
+    };
+    x.onerror = function () { cb(null); };
+    try { x.send(); } catch (e) { cb(null); }
+  },
+  guardar: function (src, b) {
+    if (!this.buffers[src]) { this.orden.push(src); this.buffers[src] = b; }
+    while (this.orden.length > 60) delete this.buffers[this.orden.shift()];
+  },
+  /* Carga frases por adelantado para que suenen al momento cuando toquen. */
+  precargar: function (partes) {
+    if (!Sound.ac) return;
+    var srcs = this.archivos(typeof partes === 'string' ? [partes] : partes);
+    for (var i = 0; i < srcs.length; i++) this.cargar(srcs[i], function () {});
+  },
+  tocarWebAudio: function (srcs) {
+    var self = this, turno = ++this.turno, bufs = [], faltan = srcs.length, fallo = false;
+    this.cargando = true;
+    var listo = function () {
+      if (turno !== self.turno) return;
+      self.cargando = false;
+      if (fallo) { self.tocarElementos(srcs); return; }
+      var ac = Sound.ac;
+      if (!self.salida) { self.salida = ac.createGain(); self.salida.gain.value = 1; self.salida.connect(ac.destination); }
+      var t = ac.currentTime + 0.04;
+      for (var i = 0; i < bufs.length; i++) {
+        var n = ac.createBufferSource(); n.buffer = bufs[i]; n.connect(self.salida); n.start(t);
+        self.fuentes.push(n); t += bufs[i].duration + 0.12;
+      }
+      self.finVoz = t;
+    };
+    for (var i = 0; i < srcs.length; i++) {
+      (function (k) {
+        self.cargar(srcs[k], function (b) {
+          if (b) bufs[k] = b; else fallo = true;
+          if (--faltan === 0) listo();
+        });
+      })(i);
+    }
+  },
+  /* Plan B (sin WebAudio, o si no se pudo cargar): elementos <audio>, uno detrás de otro. */
+  tocarElementos: function (srcs) {
+    var cola = [];
+    for (var i = 0; i < srcs.length; i++) { var a = new Audio(srcs[i]); a.preload = 'auto'; cola.push(a); }
+    this.cola = cola; this.siguiente();
+  },
   siguiente: function () {
     var a = this.cola.shift(), self = this;
     this.audio = a || null;
@@ -182,6 +245,9 @@ var Voz = {
     } catch (e) { fin(); }
   },
   parar: function () {
+    this.turno++; this.cargando = false;
+    for (var i = 0; i < this.fuentes.length; i++) { try { this.fuentes[i].stop(0); } catch (e) { /* ya parado */ } }
+    this.fuentes = []; this.finVoz = 0;
     if (this.audio) { try { this.audio.pause(); } catch (e) { /* nada */ } }
     this.audio = null; this.cola = [];
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* sin voz */ }
@@ -189,7 +255,7 @@ var Voz = {
   /* Paneles de los minijuegos: se leen una vez al aparecer y la voz se corta al quitarlos.
      En las instrucciones se lee todo; en los de fallo y final, el título y lo que no cambia. */
   panel: function (titulo, lineas, todo) {
-    this.panelT = Date.now();
+    this.panelT = Date.now(); this.panelF = Game.frames || 0;
     var key = titulo + '|' + lineas.join('|');
     if (key === this.panelKey) return;
     this.panelKey = key;
@@ -204,7 +270,8 @@ if (window.speechSynthesis) {
   try { window.speechSynthesis.onvoiceschanged = function () { Voz.buscar(); }; } catch (e) { /* sin voz */ }
 }
 setInterval(function () {
-  if (Voz.fuente === 'panel' && Date.now() - Voz.panelT > 300) { Voz.parar(); Voz.fuente = null; }
+  /* el cartel ya no se dibuja (han pulsado para seguir): se calla */
+  if (Voz.fuente === 'panel' && (Game.frames || 0) - Voz.panelF > 2 && Date.now() - Voz.panelT > 120) { Voz.parar(); Voz.fuente = null; }
 }, 150);
 
 /* Frases que dice Manolo y que dependen de datos del juego (nombres, pruebas…). */
@@ -292,6 +359,7 @@ function IntroScene(onDone) {
 IntroScene.prototype.empezar = function () {
   this.pst = 0;
   this.d.decir(INTRO_PAGINAS[this.pag].msg);
+  if (INTRO_PAGINAS[this.pag + 1]) Voz.precargar(INTRO_PAGINAS[this.pag + 1].msg);
   Sound.swish();
 };
 IntroScene.prototype.update = function (dt) { this.t += dt; this.pst += dt; this.d.update(dt); };

@@ -513,6 +513,7 @@ function loop(now) {
     ctx.setTransform(k, 0, 0, k, view.dpr * view.ox, view.dpr * view.oy);
     ctx.save();
     ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+    Game.frames = (Game.frames || 0) + 1;
     if (s && s.draw) s.draw(ctx);
     Particles.draw(ctx);
     drawMute(ctx);

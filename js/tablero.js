@@ -483,6 +483,7 @@ BoardScene.prototype.toRiddle = function () {
   this.orbMsg = pick(RIMAS[tipo]);
   this.info = 'Pulsa para empezar la prueba.';
   Voz.decir([TIPOS[tipo].nombre, this.orbMsg]);
+  Voz.precargar([FRASES.bien(p.name), FRASES.superado(tipo), FRASES.sabras]);
   Sound.mystic();
 };
 BoardScene.prototype.toTrap = function (tipo) {
