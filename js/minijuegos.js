@@ -31,8 +31,9 @@ function nivelDe(p) { return NIVEL_NUM[CHARS[p.id].level]; }
 function miniPanel(c, title, lines, foot, t) {
   c.fillStyle = 'rgba(0,0,0,0.45)'; c.fillRect(0, 0, W, H);
   drawParchment(c, 220, 140, 840, 440);
-  text(c, title, 640, 215, 54, '#7a3b10', { title: true });
-  for (var i = 0; i < lines.length; i++) textBlock(c, lines[i], 640, 305 + i * 66, 740, 30, '#4a2a10');
+  text(c, title, 640, 215, fitSize(c, title, 760, 54, true), '#7a3b10', { title: true });
+  textParrafos(c, lines, 640, 262, 488, 740, 30, '#4a2a10');
+  if (window.Voz) Voz.panel(title, lines, foot === '¡Pulsa para empezar!');
   if (foot) {
     c.globalAlpha = 0.6 + 0.4 * Math.sin(t * 5);
     text(c, foot, 640, 520, 32, '#b4521a');
@@ -283,11 +284,24 @@ function RescueGame(player, onDone) {
 }
 RescueGame.prototype.reset = function () {
   this.pups = []; this.inTruck = []; this.saved = 0; this.missed = 0; this.spawnT = 0.6; this.px = 700; this.dir = 1;
+  this.auto = true; this.tx = null; this.moving = true;
+};
+/* Flechas ← →: andar mientras se mantienen pulsadas. */
+RescueGame.prototype.onKey = function (k) {
+  if (this.state !== 'play') return false;
+  if (k === 'ArrowLeft' || k === 'ArrowRight') { this.auto = false; this.tx = null; return true; }
+  return false;
+};
+/* Tocar o hacer clic con el puntero: ir hasta ese sitio. */
+RescueGame.prototype.onTap = function (x, y) {
+  if (this.state !== 'play') return false;
+  this.auto = false; this.tx = clamp(x, 300, 1200); Sound.click();
+  return true;
 };
 RescueGame.prototype.onRetry = function () { Sound.bark(); };
 RescueGame.prototype.onPress = function () {
   if (this.state === 'intro') { this.state = 'play'; this.st = 0; Sound.bark(); return; }
-  if (this.state === 'play') { this.dir *= -1; Sound.click(); return; }
+  if (this.state === 'play') { this.dir = this.auto ? -this.dir : this.dir; this.auto = true; this.tx = null; Sound.click(); return; }
   if (this.state === 'fallo') { miniFailPress(this, Math.floor(this.saved / 2)); return; }
   if (this.state === 'fin' && this.st > 0.8) this.onDone(Math.floor(this.saved / 2), true);
 };
@@ -321,9 +335,18 @@ RescueGame.prototype.update = function (dt) {
     }
   }
   if (this.state !== 'play') return;
-  this.px += this.dir * this.speed * dt;
-  if (this.px > 1200) { this.px = 1200; this.dir = -1; }
-  if (this.px < 300) { this.px = 300; this.dir = 1; }
+  var izq = Keys.ArrowLeft, der = Keys.ArrowRight;
+  this.moving = false;
+  if (izq || der) {
+    this.auto = false; this.tx = null;
+    if (izq !== der) { this.dir = izq ? -1 : 1; this.moving = true; this.px += this.dir * this.speed * dt; }
+  } else if (this.tx !== null) {
+    var d = this.tx - this.px;
+    if (Math.abs(d) < 6) this.tx = null;
+    else { this.dir = d > 0 ? 1 : -1; this.moving = true; this.px += this.dir * Math.min(Math.abs(d), this.speed * dt); }
+  } else if (this.auto) { this.moving = true; this.px += this.dir * this.speed * dt; }
+  if (this.px > 1200) { this.px = 1200; if (this.auto) this.dir = -1; }
+  if (this.px < 300) { this.px = 300; if (this.auto) this.dir = 1; }
   this.spawnT -= dt;
   var cayendo = 0;
   for (var j = 0; j < this.pups.length; j++) if (this.pups[j].state === 'cae') cayendo++;
@@ -384,7 +407,7 @@ RescueGame.prototype.draw = function (c) {
   miniTries(c, this);
   if (this.state === 'intro') {
     miniPanel(c, '¡Al rescate!', ['Los cachorros caen con sus paraguas. ¡Atrápalos con la cesta! Si se te caen ' + this.maxMiss + ', pierdes el intento.',
-      'Caminas solo. Toca la pantalla o pulsa ESPACIO / OK para cambiar de dirección.'], '¡Pulsa para empezar!', this.t);
+      'Muévete con las flechas ← → del mando, o toca la pantalla (o haz clic con el puntero) donde quieras ir.'], '¡Pulsa para empezar!', this.t);
   } else if (this.state === 'fallo') {
     miniFailPanel(c, this, '¡Se han escapado!', 'Se te han caído ' + this.missed + ' cachorros al suelo.');
   } else if (this.state === 'fin') {

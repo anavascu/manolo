@@ -41,35 +41,36 @@ TitleScene.prototype.onTap = function (x, y) {
 };
 
 /* ---------- ¿Cuántos jugadores? ---------- */
+var NUM_MAX_JUGADORES = 5;
 function NumPlayersScene() {
   this.t = 0; this.focus = 0;
   this.btns = [];
-  for (var i = 0; i < 3; i++) this.btns.push({ x: 175 + i * 330, y: 250, w: 270, h: 300, n: i + 1 });
+  for (var i = 0; i < NUM_MAX_JUGADORES; i++) this.btns.push({ x: 62 + i * 235, y: 250, w: 205, h: 300, n: i + 1 });
 }
 NumPlayersScene.prototype.update = function (dt) { this.t += dt; };
 NumPlayersScene.prototype.draw = function (c) {
   drawJungleBg(c, this.t);
   drawWood(c, 290, 60, 700, 120, 24);
   text(c, '¿Cuántos vais a jugar?', 640, 122, 52, '#ffe9b0', { title: true, stroke: '#3a1e08', strokeW: 8 });
-  var colors = ['#e2558f', '#e0892b', '#2f7fd8'];
-  for (var i = 0; i < 3; i++) {
+  var colors = ['#e2558f', '#e0892b', '#2f7fd8', '#8e44ad', '#16a085'];
+  for (var i = 0; i < this.btns.length; i++) {
     var b = this.btns[i], f = this.focus === i;
     b.color = colors[i];
     drawBtn(c, b, f, this.t);
     text(c, String(b.n), b.x + b.w / 2, b.y + 110, 120, '#fff', { stroke: 'rgba(60,30,10,0.9)', strokeW: 10 });
-    text(c, b.n === 1 ? 'jugador' : 'jugadores', b.x + b.w / 2, b.y + 200, 36, '#fff', { stroke: 'rgba(60,30,10,0.9)' });
-    for (var k = 0; k < b.n; k++) drawStar(c, b.x + b.w / 2 + (k - (b.n - 1) / 2) * 44, b.y + 255, 16, '#ffd23f');
+    text(c, b.n === 1 ? 'jugador' : 'jugadores', b.x + b.w / 2, b.y + 200, 32, '#fff', { stroke: 'rgba(60,30,10,0.9)' });
+    for (var k = 0; k < b.n; k++) drawStar(c, b.x + b.w / 2 + (k - (b.n - 1) / 2) * 36, b.y + 255, 14, '#ffd23f');
   }
   text(c, 'Usa las flechas y OK, o toca un botón', 640, 640, 26, '#fff', { stroke: '#1b2a12', strokeW: 5 });
 };
 NumPlayersScene.prototype.onKey = function (k) {
-  var j = navIndex(this.focus, 3, k);
+  var j = navIndex(this.focus, this.btns.length, k);
   if (j >= 0) { this.focus = j; Sound.click(); return true; }
   return false;
 };
 NumPlayersScene.prototype.onPress = function () { this.choose(this.focus); };
 NumPlayersScene.prototype.onTap = function (x, y) {
-  for (var i = 0; i < 3; i++) if (hitBtn(this.btns[i], x, y)) { this.choose(i); return true; }
+  for (var i = 0; i < this.btns.length; i++) if (hitBtn(this.btns[i], x, y)) { this.choose(i); return true; }
   return true;
 };
 NumPlayersScene.prototype.choose = function (i) {
@@ -148,7 +149,15 @@ function QuizScene(player, onAnswer) {
   var n = this.q.opciones.length, bw = n === 2 ? 340 : 300, gap = 50, total = n * bw + (n - 1) * gap;
   this.btns = [];
   for (var i = 0; i < n; i++) this.btns.push({ x: 640 - total / 2 + i * (bw + gap), y: 500, w: bw, h: 120, label: this.q.opciones[i], size: 52, color: '#e08a2c' });
+  var q = this.q, partes = [q.enunciado].concat(partesOperacion(q.grande));
+  if (q.ayuda) partes.push(q.ayuda);
+  Voz.decir(partes, q.enunciado + ' ' + (q.materia === 'Francés' ? '' : (q.grande || '')));
 }
+/* Lee en voz alta un número de las respuestas (para quien aún no lee). */
+QuizScene.prototype.leerOpcion = function (i) {
+  var v = String(this.q.opciones[i]);
+  if (/^\d+$/.test(v) && +v <= 100) Voz.decir(['num:' + v]);
+};
 QuizScene.prototype.update = function (dt) { this.t += dt; this.st += dt; };
 QuizScene.prototype.draw = function (c) {
   var t = this.t, q = this.q, ch = CHARS[this.p.id];
@@ -217,7 +226,7 @@ QuizScene.prototype.drawIcons = function (c, ic) {
 QuizScene.prototype.onKey = function (k) {
   if (this.state !== 'pregunta') return false;
   var j = navIndex(this.focus, this.btns.length, k);
-  if (j >= 0) { this.focus = j; Sound.click(); return true; }
+  if (j >= 0) { this.focus = j; Sound.click(); this.leerOpcion(j); return true; }
   return false;
 };
 QuizScene.prototype.onPress = function () {
@@ -233,8 +242,13 @@ QuizScene.prototype.onTap = function (x, y) {
 };
 QuizScene.prototype.answer = function (i) {
   this.chosen = i; this.state = 'respuesta'; this.st = 0;
-  if (i === this.q.correcta) { Sound.ok(); Particles.confetti(640, 420, 70); }
-  else Sound.bad();
+  var q = this.q, ok = i === q.correcta, sol = String(q.opciones[q.correcta]);
+  if (ok) { Sound.ok(); Particles.confetti(640, 420, 70); Voz.decir([FRASES.correcto, FRASES.muyBien(this.p.name)]); }
+  else {
+    Sound.bad();
+    var num = /^\d+$/.test(sol) && +sol <= 100;
+    Voz.decir(num ? [FRASES.casi, 'num:' + sol] : [FRASES.casi], FRASES.casi + ' ' + sol);
+  }
 };
 
 /* ---------- Victoria ---------- */
@@ -254,10 +268,11 @@ WinScene.prototype.draw = function (c) {
   var hop = Math.abs(Math.sin(t * 4)) * 40;
   drawCharacter(c, win.id, 640, 640 - hop, 1.6, { t: t, pose: hop > 20 ? 'up' : 'wave' });
   var sorted = ps.slice().sort(function (a, b) { return b.gems - a.gems; });
-  drawParchment(c, 900, 230, 330, 120 + sorted.length * 70);
-  text(c, 'Gemas', 1065, 280, 34, '#7a3b10', { title: true });
+  var sp = sorted.length > 3 ? 60 : 70;
+  drawParchment(c, 900, 220, 330, 110 + sorted.length * sp);
+  text(c, 'Gemas', 1065, 268, 34, '#7a3b10', { title: true });
   for (var i = 0; i < sorted.length; i++) {
-    var p = sorted[i], y = 340 + i * 70;
+    var p = sorted[i], y = 325 + i * sp;
     drawPortrait(c, p.id, 960, y, 28, t);
     text(c, p.name, 1000, y, 28, '#4a2a10', { align: 'left' });
     drawGem(c, 1140, y, 14, '#2ee6c9');
@@ -265,8 +280,8 @@ WinScene.prototype.draw = function (c) {
   }
   for (var k = 0, side = 0; k < ps.length; k++) {
     if (k === this.w) continue;
-    var x = side === 0 ? 330 : 190;
-    drawCharacter(c, ps[k].id, x, 640 - Math.abs(Math.sin(t * 4 + k)) * 20, 1.1, { t: t + k, pose: 'wave' });
+    var x = [360, 240, 120, 20][side] + (ps.length > 3 ? 40 : 0);
+    drawCharacter(c, ps[k].id, x, 640 - Math.abs(Math.sin(t * 4 + k)) * 20, ps.length > 3 ? 0.95 : 1.1, { t: t + k, pose: 'wave' });
     side++;
   }
   if (t > 2) {

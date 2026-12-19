@@ -80,12 +80,11 @@ function LlegadaScene(player, tipo, onGo) {
 }
 LlegadaScene.prototype.update = function (dt) {
   this.t += dt; this.st += dt;
-  if (!this.said && this.st >= this.walk) { this.said = true; Sound.mystic(); Particles.burst(930, 300, '#ffd23f', 16); this.d.decir(this.mensaje()); }
+  if (!this.said && this.st >= this.walk) { this.said = true; Sound.mystic(); Particles.burst(930, 300, '#ffd23f', 16); this.d.decir(this.partes().join(' '), this.partes()); }
   if (this.said) this.d.update(dt);
 };
-LlegadaScene.prototype.mensaje = function () {
-  var titulo = TIPOS[this.tipo] ? TIPOS[this.tipo].nombre : 'la prueba';
-  return '¡Bien hecho, ' + this.p.name + '! Has superado «' + titulo + '». ¿Sabrás responder a mi pregunta?';
+LlegadaScene.prototype.partes = function () {
+  return [FRASES.bien(this.p.name), FRASES.superado(this.tipo), FRASES.sabras];
 };
 LlegadaScene.prototype.onPress = function () {
   if (this.st < this.walk) { this.st = this.walk; return; }
@@ -118,11 +117,14 @@ LlegadaScene.prototype.draw = function (c) {
 };
 
 /* ---------- La voz de Manolo ----------
-   Usa la voz que trae el propio navegador (síntesis de voz), sin archivos de sonido.
-   Si el navegador (por ejemplo, el de algunas teles) no tiene voz en español,
-   Manolo «parlotea» con pitidos de loro mientras aparece el texto. */
+   1) Grabaciones: frases grabadas con voz de persona (carpeta voz/, lista en js/voces.js).
+      Funcionan en cualquier navegador, también en la Smart TV.
+   2) Si una frase no está grabada, la voz del navegador (si tiene voz en español).
+   3) Si no hay nada, Manolo «parlotea» con pitidos de loro mientras aparece el texto.
+   Cada frase se pide como una lista de «partes»; cada parte es una grabación.
+   Para grabar las frases nuevas: herramientas/LEEME.md */
 var Voz = {
-  voz: null, buscada: false,
+  voz: null, buscada: false, cola: [], audio: null, fuente: null, panelKey: null, panelT: 0,
   disponible: function () {
     if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return false;
     if (!this.voz || !this.buscada) this.buscar();
@@ -139,33 +141,123 @@ var Voz = {
     this.voz = mejor; this.buscada = vs.length > 0;
   },
   hablando: function () {
+    if (this.audio) return true;
     try { return !!(window.speechSynthesis && window.speechSynthesis.speaking); } catch (e) { return false; }
   },
-  decir: function (msg) {
+  /* partes: texto o lista de textos (o 'num:12' para un número). texto: lo que se lee si no hay grabación. */
+  decir: function (partes, texto) {
+    if (typeof partes === 'string') partes = [partes];
+    if (window.VOZ_LOG) for (var r = 0; r < partes.length; r++) window.VOZ_LOG[partes[r]] = 1;
     this.parar();
-    if (Sound.muted || !this.disponible()) return false;
+    this.fuente = 'otro';
+    if (Sound.muted) return false;
+    var cola = [];
+    for (var i = 0; i < partes.length; i++) {
+      var src = window.VOCES && VOCES[partes[i]];
+      if (src) { var a = new Audio(src); a.preload = 'auto'; cola.push(a); }
+    }
+    if (cola.length) { this.cola = cola; this.siguiente(); return true; }
+    if (!this.disponible()) return false;
     try {
-      var u = new SpeechSynthesisUtterance(msg.replace(/[«»]/g, ''));
-      u.voice = this.voz; u.lang = this.voz.lang; u.pitch = 1.6; u.rate = 1.05; u.volume = 1;
+      if (!texto) {
+        var ts = [];
+        for (var j = 0; j < partes.length; j++) ts.push(partes[j].indexOf('num:') === 0 ? partes[j].substring(4) : partes[j]);
+        texto = ts.join(' ');
+      }
+      var u = new SpeechSynthesisUtterance(texto.replace(/[«»]/g, ''));
+      u.voice = this.voz; u.lang = this.voz.lang; u.pitch = 1.3; u.rate = 1.0; u.volume = 1;
       window.speechSynthesis.speak(u);
       return true;
     } catch (e) { return false; }
   },
+  siguiente: function () {
+    var a = this.cola.shift(), self = this;
+    this.audio = a || null;
+    if (!a) return;
+    var fin = function () { if (self.audio === a) self.siguiente(); };
+    a.onended = fin; a.onerror = fin;
+    try {
+      var pr = a.play();
+      if (pr && pr.catch) pr.catch(fin);
+    } catch (e) { fin(); }
+  },
   parar: function () {
+    if (this.audio) { try { this.audio.pause(); } catch (e) { /* nada */ } }
+    this.audio = null; this.cola = [];
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* sin voz */ }
   },
+  /* Paneles de los minijuegos: se leen una vez al aparecer y la voz se corta al quitarlos.
+     En las instrucciones se lee todo; en los de fallo y final, el título y lo que no cambia. */
+  panel: function (titulo, lineas, todo) {
+    this.panelT = Date.now();
+    var key = titulo + '|' + lineas.join('|');
+    if (key === this.panelKey) return;
+    this.panelKey = key;
+    this.decir([titulo].concat(todo ? lineas : lineas.slice(1)), [titulo].concat(lineas).join('. '));
+    this.fuente = 'panel';
+  },
+  nuevaEscena: function () { this.panelKey = null; },
   /* pitido de loro para cuando no hay voz */
   parloteo: function () { Sound.tone(rand(900, 1500), 0.05, 'square', 0.035, rand(700, 1800)); }
 };
 if (window.speechSynthesis) {
   try { window.speechSynthesis.onvoiceschanged = function () { Voz.buscar(); }; } catch (e) { /* sin voz */ }
 }
+setInterval(function () {
+  if (Voz.fuente === 'panel' && Date.now() - Voz.panelT > 300) { Voz.parar(); Voz.fuente = null; }
+}, 150);
+
+/* Frases que dice Manolo y que dependen de datos del juego (nombres, pruebas…). */
+var FRASES = {
+  turno: function (n) { return '¡Turno de ' + n + '!'; },
+  bien: function (n) { return '¡Bien hecho, ' + n + '!'; },
+  superado: function (tipo) { return 'Has superado «' + (TIPOS[tipo] ? TIPOS[tipo].nombre : 'la prueba') + '».'; },
+  sabras: '¿Sabrás responder a mi pregunta?',
+  muyBien: function (n) { return '¡Muy bien, ' + n + '!'; },
+  correcto: '¡Correcto!', casi: '¡Casi! La respuesta era',
+  ganas3: 'Ganas 3 gemas.', superada: '¡Prueba superada!', ohNo: '¡Oh, no!', sinIntentos: '¡Sin intentos!',
+  centro: '¡Centro de la selva!',
+  llegado: function (n) { return '¡' + n + ' ha llegado al centro!'; },
+  grito: '¡Gritad todos juntos: «¡MANOLO\'S ADVENTURE!»',
+  trampa: function (tipo) { return '¡Trampa! ' + TIPOS[tipo].nombre; },
+  sigueEnredado: function (n) { return n + ' sigue ' + (n === 'Mami' || n === 'Adelyn' ? 'atrapada' : 'atrapado') + ' en las lianas y pierde este turno.'; },
+  monosNada: 'Los monos buscan gemas en tu mochila… ¡pero no tienes ninguna! Esta vez te libras.',
+  ops: { '+': 'más', '-': 'menos', '−': 'menos', '×': 'por', '÷': 'entre' }
+};
+/* Lee una operación como «12 + 5 = ?» con grabaciones de números (hasta 100). */
+function partesOperacion(str) {
+  var m = /^(\d+) ([+\-−×÷]) (\d+) = \?$/.exec(str || '');
+  if (!m || +m[1] > 100 || +m[3] > 100) return [];
+  return ['num:' + m[1], FRASES.ops[m[2]], 'num:' + m[3]];
+}
+/* Todas las frases fijas (para grabarlas). Las de los minijuegos se recogen jugando. */
+function frasesVoz() {
+  var f = [], i, k, t;
+  for (i = 0; i < INTRO_PAGINAS.length; i++) f.push(INTRO_PAGINAS[i].msg);
+  for (k in CHARS) {
+    var n = CHARS[k].name;
+    f.push(FRASES.turno(n), FRASES.bien(n), FRASES.muyBien(n), FRASES.llegado(n), FRASES.sigueEnredado(n));
+  }
+  for (t in TIPOS) {
+    if (TIPOS[t].trampa) f.push(FRASES.trampa(t)); else { f.push(TIPOS[t].nombre, FRASES.superado(t)); }
+  }
+  for (t in RIMAS) for (i = 0; i < RIMAS[t].length; i++) f.push(RIMAS[t][i]);
+  f.push(FRASES.sabras, FRASES.correcto, FRASES.casi, FRASES.ganas3, FRASES.superada, FRASES.ohNo,
+    FRASES.sinIntentos, FRASES.centro, '¡Enredado!', FRASES.grito, FRASES.monosNada, 'más', 'menos', 'por', 'entre');
+  for (i = 0; i < ICONOS.length; i++) {
+    var ic = ICONOS[i], cu = ic.f ? '¿Cuántas ' : '¿Cuántos ';
+    f.push(cu + ic.pl + ' hay?', cu + ic.pl + ' hay en total?');
+  }
+  f.push('¿Cuánto es?', '¿Cuánto es? (¡ojo con el orden!)', 'Elige la palabra que falta:', '¡Puedes pedir ayuda a tus hermanos!');
+  for (i = 0; i <= 100; i++) f.push('num:' + i);
+  return f;
+}
 
 /* Texto que va apareciendo letra a letra, con voz o parloteo. */
 function Dialogo() { this.msg = ''; this.st = 0; this.conVoz = false; this.ult = 0; }
-Dialogo.prototype.decir = function (msg) {
+Dialogo.prototype.decir = function (msg, partes) {
   this.msg = msg; this.st = 0; this.ult = 0;
-  this.conVoz = Voz.decir(msg);
+  this.conVoz = Voz.decir(partes || [msg], msg);
 };
 Dialogo.prototype.update = function (dt) {
   this.st += dt;

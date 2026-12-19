@@ -105,6 +105,29 @@ function textBlock(c, str, x, y, maxW, size, color, o) {
     text(c, lines[i], x, y0 + i * lh, size, color, o);
   }
 }
+/* Varios párrafos, uno debajo de otro, dentro de la franja y0–y1 (sin pisarse).
+   Si no caben, reduce el tamaño de letra. */
+function textParrafos(c, paras, x, y0, y1, maxW, size, color, o) {
+  o = o || {};
+  var all, lh, gap, total;
+  for (;;) {
+    setFont(c, size, o.bold, o.title);
+    all = []; lh = size * 1.22; gap = size * 0.55; total = 0;
+    for (var i = 0; i < paras.length; i++) {
+      if (!paras[i]) continue;
+      var ls = wrapLines(c, paras[i], maxW);
+      all.push(ls); total += ls.length * lh;
+    }
+    total += Math.max(0, all.length - 1) * gap;
+    if (total <= y1 - y0 || size <= 14) break;
+    size -= 2;
+  }
+  var y = y0 + (y1 - y0 - total) / 2 + lh / 2;
+  for (var p = 0; p < all.length; p++) {
+    for (var l = 0; l < all[p].length; l++) { text(c, all[p][l], x, y, size, color, o); y += lh; }
+    y += gap;
+  }
+}
 /* Ajusta el tamaño para que una línea quepa en maxW. */
 function fitSize(c, str, maxW, size, title) {
   setFont(c, size, true, title);
@@ -119,6 +142,7 @@ function setScene(s) {
   Particles.list.length = 0;
   if (s.enter) s.enter();
   if (window.Musica) Musica.escena(s);
+  if (window.Voz) Voz.nuevaEscena();
 }
 
 /* ---------- Entrada ---------- */
@@ -131,8 +155,13 @@ function keyName(e) {
   if (k === 'Left' || k === 'Right' || k === 'Up' || k === 'Down') return 'Arrow' + k;
   return k;
 }
+/* Teclas que están pulsadas ahora mismo (para moverse mientras se mantienen). */
+var Keys = {};
+window.addEventListener('keyup', function (e) { Keys[keyName(e)] = false; });
+window.addEventListener('blur', function () { Keys = {}; });
 window.addEventListener('keydown', function (e) {
   var k = keyName(e);
+  Keys[k] = true;
   Sound.unlock();
   if (k === 'm' || k === 'M') { Sound.toggle(); return; }
   if (k.indexOf('Arrow') === 0 || k === ' ' || k === 'Enter' || k === 'Back') e.preventDefault();

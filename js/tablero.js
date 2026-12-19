@@ -334,6 +334,7 @@ BoardScene.prototype.cur = function () { return this.g.players[this.g.turn]; };
 BoardScene.prototype.startTurn = function () {
   this.state = 'espera'; this.st = 0; this.orbTarget = 0;
   this.info = '¡Turno de ' + this.cur().name + '! Pulsa para tirar el dado.';
+  Voz.decir([FRASES.turno(this.cur().name)]);
 };
 BoardScene.prototype.onPress = function () {
   var p = this.cur();
@@ -366,14 +367,17 @@ BoardScene.prototype.afterChallenge = function (ok, gems) {
   if (ok) {
     p.gems += 3;
     this.needBack = false;
-    this.showResult('¡Prueba superada!', '¡Muy bien, ' + p.name + '! Ganas 3 gemas' + (gems ? ' (y ' + gems + ' del minijuego)' : '') + '.',
+    this.showResult(FRASES.superada, '¡Muy bien, ' + p.name + '! Ganas 3 gemas' + (gems ? ' (y ' + gems + ' del minijuego)' : '') + '.',
       '¡' + p.name + ' se queda en la casilla ' + p.pos + '!');
+    Voz.decir([FRASES.superada, FRASES.muyBien(p.name), FRASES.ganas3]);
     Particles.confetti(640, 360, 50);
   } else {
     this.backTo = this.prevPos;
     this.needBack = p.pos > this.backTo;
-    this.showResult('¡Oh, no!', pick(RIMAS.mal) + (gems ? ' (Te llevas ' + gems + ' gemas del minijuego.)' : ''),
+    var rimaMal = pick(RIMAS.mal);
+    this.showResult(FRASES.ohNo, rimaMal + (gems ? ' (Te llevas ' + gems + ' gemas del minijuego.)' : ''),
       p.name + ' vuelve a ' + (this.backTo ? 'la casilla ' + this.backTo : 'la salida') + '.');
+    Voz.decir([FRASES.ohNo, rimaMal]);
   }
 };
 BoardScene.prototype.afterFail = function (gems) {
@@ -382,8 +386,10 @@ BoardScene.prototype.afterFail = function (gems) {
   p.gems += gems || 0;
   this.backTo = Math.max(0, p.pos - RETROCESO_FALLO);
   this.needBack = p.pos > this.backTo;
-  this.showResult('¡Sin intentos!', pick(RIMAS.fallo),
+  var rimaFallo = pick(RIMAS.fallo);
+  this.showResult(FRASES.sinIntentos, rimaFallo,
     p.name + ' retrocede a ' + (this.backTo ? 'la casilla ' + this.backTo : 'la salida') + '.');
+  Voz.decir([FRASES.sinIntentos, rimaFallo]);
   Sound.bad();
 };
 BoardScene.prototype.nextTurn = function () {
@@ -391,7 +397,8 @@ BoardScene.prototype.nextTurn = function () {
   var p = this.cur();
   if (p.skip) {
     p.skip = false; this.needBack = false;
-    this.showResult('¡Enredado!', p.name + ' sigue atrapado en las lianas y pierde este turno.', p.name + ' no juega este turno.');
+    this.showResult('¡Enredado!', FRASES.sigueEnredado(p.name), p.name + ' no juega este turno.');
+    Voz.decir(['¡Enredado!', FRASES.sigueEnredado(p.name)]);
     Sound.bad();
     return;
   }
@@ -435,10 +442,11 @@ BoardScene.prototype.toRiddle = function () {
   this.orbTitle = TIPOS[tipo].nombre;
   this.orbMsg = pick(RIMAS[tipo]);
   this.info = 'Pulsa para empezar la prueba.';
+  Voz.decir([TIPOS[tipo].nombre, this.orbMsg]);
   Sound.mystic();
 };
 BoardScene.prototype.toTrap = function (tipo) {
-  var p = this.cur(), title = '¡Trampa! ' + TIPOS[tipo].nombre;
+  var p = this.cur(), title = FRASES.trampa(tipo);
   this.needBack = false;
   if (tipo === 'arenas') {
     this.backTo = Math.max(0, p.pos - 3);
@@ -447,18 +455,20 @@ BoardScene.prototype.toTrap = function (tipo) {
   } else if (tipo === 'monos') {
     var lost = Math.min(2, p.gems);
     p.gems -= lost;
-    this.showResult(title, lost ? pick(RIMAS.monos) : 'Los monos buscan gemas en tu mochila… ¡pero no tienes ninguna! Esta vez te libras.',
+    this.showResult(title, lost ? pick(RIMAS.monos) : FRASES.monosNada,
       lost ? p.name + ' pierde ' + lost + (lost === 1 ? ' gema.' : ' gemas.') : '¡' + p.name + ' se libra de los monos!');
   } else {
     p.skip = true;
     this.showResult(title, pick(RIMAS.lianas), p.name + ' pierde el próximo turno.');
   }
+  Voz.decir([title, this.orbMsg]);
   Sound.bad();
 };
 BoardScene.prototype.toFinal = function () {
   var p = this.cur();
   this.state = 'final'; this.st = 0; this.orbTarget = 1;
-  this.orbTitle = '¡Centro de la selva!';
+  this.orbTitle = FRASES.centro;
+  Voz.decir([FRASES.centro, FRASES.llegado(p.name), FRASES.grito]);
   this.orbMsg = p.name + ' ha llegado al centro. ¡Gritad todos juntos: «¡MANOLO\'S ADVENTURE!»';
   this.info = '¡' + p.name + ' ha ganado!';
   Sound.win(); Particles.confetti(640, 360, 90);
@@ -495,7 +505,7 @@ BoardScene.prototype.tokenPos = function (i) {
     var same = [];
     for (var j = 0; j < players.length; j++) if (players[j].pos === p.pos) same.push(j);
     if (same.length > 1) {
-      var offs = [[-15, -4], [15, -4], [0, 12]], k = same.indexOf(i);
+      var offs = [[-15, -6], [15, -6], [0, 10], [-26, 12], [26, 12]], k = same.indexOf(i);
       x += offs[k][0]; y += offs[k][1];
     }
   }
@@ -564,6 +574,7 @@ BoardScene.prototype.drawLeft = function (c) {
   text(c, 'ADVENTURE', 155, 98, 34, '#9b2c14', { title: true });
   text(c, 'Un juego para valientes que', 155, 134, 16, '#5a3a18', { bold: false });
   text(c, 'quieren llegar al centro', 155, 154, 16, '#5a3a18', { bold: false });
+  if (ps.length > 3) { this.drawLeftCompact(c); return; }
   for (var i = 0; i < ps.length; i++) {
     var p = ps[i], ch = CHARS[p.id], y = 182 + i * 168, cur = i === this.g.turn;
     c.fillStyle = cur ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.18)'; rr(c, 34, y, 242, 152, 16); c.fill();
@@ -578,6 +589,25 @@ BoardScene.prototype.drawLeft = function (c) {
     if (cur) {
       c.fillStyle = ch.color; rr(c, 166, y + 110, 98, 30, 15); c.fill();
       text(c, '¡TURNO!', 215, y + 125, 16, '#fff');
+    }
+  }
+};
+/* Con 4 o 5 jugadores, fichas más bajitas para que quepan todas. */
+BoardScene.prototype.drawLeftCompact = function (c) {
+  var ps = this.g.players, h = ps.length > 4 ? 96 : 120, gap = 8;
+  for (var i = 0; i < ps.length; i++) {
+    var p = ps[i], ch = CHARS[p.id], y = 176 + i * (h + gap), cur = i === this.g.turn;
+    c.fillStyle = cur ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.18)'; rr(c, 34, y, 242, h, 14); c.fill();
+    c.lineWidth = cur ? 5 : 2; c.strokeStyle = cur ? ch.color : 'rgba(122,59,16,0.5)'; rr(c, 34, y, 242, h, 14); c.stroke();
+    drawPortrait(c, p.id, 74, y + h / 2, 30, this.t);
+    text(c, p.name, 114, y + 24, 24, '#3a1e08', { align: 'left' });
+    var where = p.pos === 0 ? 'En la salida' : (p.pos > NUM_CASILLAS ? '¡En el centro!' : 'Casilla ' + p.pos + ' de ' + NUM_CASILLAS);
+    text(c, p.skip ? 'Pierde turno' : where, 114, y + 50, 15, p.skip ? '#9b2c14' : '#5a3a18', { align: 'left', bold: !!p.skip });
+    drawGem(c, 122, y + h - 22, 10, '#2ee6c9');
+    text(c, String(p.gems), 138, y + h - 21, 20, '#3a1e08', { align: 'left' });
+    if (cur) {
+      c.fillStyle = ch.color; rr(c, 180, y + h - 36, 86, 26, 13); c.fill();
+      text(c, '¡TURNO!', 223, y + h - 23, 14, '#fff');
     }
   }
 };

@@ -618,7 +618,7 @@ function drawTRex(c, x, y, s, t, o) {
   o = o || {};
   var run = o.run !== false, ph = run ? Math.sin(t * 10) : 0;
   var jaw = o.jaw !== undefined ? o.jaw : (0.18 + 0.14 * Math.sin(t * 5));
-  var G = '#4f8f2e', D = '#3a6e20', B = '#b6d77a';
+  var G = '#a3301c', D = '#5a120a', B = '#f4c98d';
   c.save(); c.translate(x, y); c.scale(s, s);
   c.fillStyle = 'rgba(0,0,0,0.25)'; ellipse(c, 0, 0, 120, 12); c.fill();
   c.fillStyle = G;

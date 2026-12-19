@@ -84,7 +84,7 @@ function drawLizard(c, x, y, ang, s, col, t, run) {
 }
 function drawCrab(c, x, y, s, angry, t) {
   c.save(); c.translate(x, y); c.scale(s, s);
-  var col = angry ? '#e02c2c' : '#f47a4a';
+  var col = angry ? '#e0201f' : '#ffb21f';
   for (var i = 0; i < 3; i++) {
     for (var sd = -1; sd <= 1; sd += 2) {
       var wig = Math.sin(t * 14 + i * 2) * 3;
@@ -501,15 +501,15 @@ function CangrejosGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
   this.target = [4, 5, 6, 7][L]; this.maxHits = [5, 4, 3, 3][L];
-  this.v = [140, 160, 180, 200][L]; this.duration = [26, 26, 26, 27][L];
-  this.calm = [1.6, 1.35, 1.15, 1.0][L]; this.angry = [0.8, 0.9, 1.0, 1.1][L];
+  this.v = [115, 140, 165, 190][L]; this.duration = [30, 28, 27, 27][L];
+  this.pAngry = [0.2, 0.25, 0.3, 0.35][L]; this.zona = 100;
   this.px = 360; this.ground = 610;
   this.reset();
 }
 miniDefine(CangrejosGame, {
   titulo: 'Cangrejeros',
   intro: ['Camina por las rocas de la playa y llena el cubo de cangrejos.',
-    'Pulsa cuando un cangrejo esté delante de ti y tranquilo. Si tiene las pinzas arriba y está rojo… ¡te pellizca!'],
+    'Pulsa cuando un cangrejo amarillo esté dentro del círculo (se pone verde). Los rojos enfadados pellizcan: ¡déjalos pasar!'],
   falloT: '¡Cubo medio vacío!',
   falloM: function (g) { return g.why === 'pinza' ? 'Los cangrejos te han pellizcado ' + g.hits + ' veces.' : 'Se acabó la playa antes de llenar el cubo.'; },
   finT: '¡Cubo lleno!', finM: function (g) { return 'Has cogido ' + g.caught + ' cangrejos y ganas ' + g.gems() + (g.gems() === 1 ? ' gema.' : ' gemas.'); }
@@ -530,13 +530,12 @@ CangrejosGame.prototype.step = function (dt) {
   this.time += dt; this.scroll += this.v * dt; this.grab -= dt;
   this.spawn -= dt;
   if (this.spawn <= 0 && this.time < this.duration - 2.5) {
-    this.crabs.push({ x: W + 40, angry: Math.random() < 0.35, tm: rand(0.3, 1.2), ph: rand(0, 6) });
+    this.crabs.push({ x: W + 40, angry: Math.random() < this.pAngry, ph: rand(0, 6) });
     this.spawn = rand(1.4, 2.1) * (160 / this.v);
   }
   for (var i = this.crabs.length - 1; i >= 0; i--) {
     var k = this.crabs[i];
-    k.x -= this.v * dt; k.tm -= dt;
-    if (k.tm <= 0) { k.angry = !k.angry; k.tm = (k.angry ? this.angry : this.calm) * rand(0.8, 1.2); }
+    k.x -= this.v * dt;
     if (k.x < -60) this.crabs.splice(i, 1);
   }
   if (this.time >= this.duration) this.lose('playa');
@@ -544,13 +543,20 @@ CangrejosGame.prototype.step = function (dt) {
 CangrejosGame.prototype.anim = function (dt) {
   for (var i = this.fly.length - 1; i >= 0; i--) { this.fly[i].k += dt / 0.6; if (this.fly[i].k >= 1) this.fly.splice(i, 1); }
 };
+/* El cangrejo que hay ahora dentro del círculo (primero los tranquilos). */
+CangrejosGame.prototype.enZona = function () {
+  var best = -1, bd = 1e9, angry = -1, ad = 1e9;
+  for (var i = 0; i < this.crabs.length; i++) {
+    var d = Math.abs(this.crabs[i].x - (this.px + 80));
+    if (d > this.zona) continue;
+    if (!this.crabs[i].angry) { if (d < bd) { bd = d; best = i; } }
+    else if (d < ad) { ad = d; angry = i; }
+  }
+  return best >= 0 ? best : angry;
+};
 CangrejosGame.prototype.tap = function () {
   this.grab = 0.3;
-  var best = -1, bd = 1e9;
-  for (var i = 0; i < this.crabs.length; i++) {
-    var d = this.crabs[i].x - (this.px + 80);
-    if (Math.abs(d) < 70 && Math.abs(d) < bd) { bd = Math.abs(d); best = i; }
-  }
+  var best = this.enZona();
   if (best < 0) { Sound.swish(); return; }
   var k = this.crabs[best];
   if (!k.angry) {
@@ -559,7 +565,7 @@ CangrejosGame.prototype.tap = function () {
     this.caught++; Sound.gem(); Particles.burst(k.x, this.ground - 20, '#ffd23f', 12);
     if (this.caught >= this.target) this.win();
   } else {
-    this.hits++; this.shake = 0.6; Sound.hit(); k.angry = true; k.tm = 0.5;
+    this.hits++; this.shake = 0.6; Sound.hit();
     Particles.burst(this.px + 40, this.ground - 60, '#ff6b6b', 10);
     if (this.hits >= this.maxHits) this.lose('pinza');
   }
@@ -588,8 +594,12 @@ CangrejosGame.prototype.world = function (c) {
     c.fillStyle = '#3e7a3a'; ellipse(c, rx + 40, 590, 22, 7); c.fill();
   }
   if (this.state === 'play') {
-    c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 3; c.setLineDash([8, 8]);
-    ellipse(c, this.px + 80, this.ground - 4, 70, 16); c.stroke(); c.setLineDash([]);
+    var z = this.enZona(), zk = z >= 0 ? this.crabs[z] : null;
+    var zc = !zk ? 'rgba(255,255,255,0.8)' : (zk.angry ? 'rgba(231,76,60,0.95)' : 'rgba(46,204,113,0.95)');
+    if (zk) { c.fillStyle = zk.angry ? 'rgba(231,76,60,0.2)' : 'rgba(46,204,113,0.3)'; ellipse(c, this.px + 80, this.ground - 4, this.zona, 24); c.fill(); }
+    c.strokeStyle = zc; c.lineWidth = zk ? 5 : 3; c.setLineDash(zk ? [] : [8, 8]);
+    ellipse(c, this.px + 80, this.ground - 4, this.zona, 24); c.stroke(); c.setLineDash([]);
+    if (zk && !zk.angry) text(c, '¡AHORA!', this.px + 80, this.ground - 120, 30, '#2ecc71', { stroke: '#0b3d1e', strokeW: 6 });
   }
   for (var i = 0; i < this.crabs.length; i++) {
     var k = this.crabs[i];
