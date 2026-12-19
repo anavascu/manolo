@@ -346,7 +346,7 @@ var INTRO_PAGINAS = [
   { msg: 'Para ganar hay que llegar al cristal mágico del centro del tablero. Jugáis por turnos: cada uno tira el dado y avanza.', dibujo: 'dado' },
   { msg: 'Cada casilla es un minijuego diferente: dinosaurios, cangrejos, esquí, ballet… ¡Y en las casillas moradas, enigmas para pensar!', dibujo: 'casillas' },
   { msg: 'Solo necesitáis un botón: tocar la pantalla, la barra espaciadora o el OK del mando de la tele.', dibujo: 'boton' },
-  { msg: 'En cada minijuego tenéis tres intentos. Si fallas los tres, retrocedes tres casillas.', dibujo: 'intentos' },
+  { msg: 'En cada minijuego tenéis tres intentos. Si fallas los tres, retrocedes: los niños, una casilla; Mami y Papi, tres.', dibujo: 'intentos' },
   { msg: 'Cuando superéis una prueba, venid a buscarme: os haré una pregunta de mates o de francés. ¡Con las gemas que ganéis seréis más ricos que un pirata!', dibujo: 'pregunta' },
   { msg: '¡Y cuidado con las casillas rojas! Son trampas: arenas movedizas, monos traviesos y lianas enredadas.', dibujo: 'trampas' },
   { msg: '¿Preparados? ¡Que empiece la aventura!', dibujo: 'fin' }

@@ -417,59 +417,91 @@ PescaGame.prototype.world = function (c) {
 function LagartijasGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
-  this.target = [4, 5, 6, 7][L]; this.maxMiss = [5, 4, 3, 3][L];
-  this.ringT = [2.6, 2.1, 1.8, 1.5][L]; this.w0 = [22, 24, 26, 28][L]; this.w1 = [58, 50, 46, 42][L];
+  this.target = [4, 6, 7, 8][L]; this.tiempo = [55, 48, 42, 36][L];
+  this.maxSim = [2, 3, 3, 4][L]; this.v = [95, 135, 170, 205][L];
+  this.netV = [1250, 1350, 1450, 1550][L]; this.catchR = [64, 54, 48, 44][L];
+  this.walkV = [150, 200, 240, 280][L]; this.pista = L <= 1;
   this.reset();
 }
 miniDefine(LagartijasGame, {
   titulo: 'Caza lagartijas',
-  intro: ['Las lagartijas toman el sol en la pared. Alrededor de cada una se va cerrando un círculo.',
-    'Pulsa cuando el círculo esté en la zona verde para atraparla. ¡Las azules dan 2 gemas!'],
-  falloT: '¡Se han escapado!', falloM: function (g) { return 'Se te han escapado ' + g.miss + ' lagartijas.'; },
+  intro: ['Las lagartijas corretean por la pared y, de vez en cuando, se paran a tomar el sol. Tú vas caminando con tu red.',
+    'Pulsa para lanzar la red hacia arriba. ¡Apunta un poco por delante de la lagartija! Las azules dan 2 gemas.'],
+  falloT: '¡Se acabó el tiempo!', falloM: function (g) { return 'Has atrapado ' + g.caught + ' de ' + g.target + ' lagartijas.'; },
   finT: '¡Bote lleno!', finM: function (g) { return 'Has atrapado ' + g.caught + ' lagartijas y ganas ' + g.got + (g.got === 1 ? ' gema.' : ' gemas.'); }
 });
-LagartijasGame.prototype.reset = function () { this.liz = null; this.caught = 0; this.miss = 0; this.got = 0; this.wait = 0.6; };
+LagartijasGame.prototype.reset = function () {
+  this.lizs = []; this.caught = 0; this.got = 0; this.wait = 0.3; this.left = this.tiempo;
+  this.px = 640; this.dir = 1; this.net = null; this.volando = [];
+};
 LagartijasGame.prototype.gems = function () { return this.got; };
-LagartijasGame.prototype.label = function () { return 'Lagartijas: ' + this.caught + ' de ' + this.target; };
+LagartijasGame.prototype.label = function () { return 'Lagartijas: ' + this.caught + ' de ' + this.target + '   ·   Tiempo: ' + Math.ceil(this.left); };
 LagartijasGame.prototype.frac = function () { return this.caught / this.target; };
-LagartijasGame.prototype.lives = function () { return [this.maxMiss, this.miss]; };
-LagartijasGame.prototype.ring = function () { return this.liz ? 110 * (1 - this.liz.k) : 0; };
+LagartijasGame.prototype.nueva = function () {
+  var blue = Math.random() < 0.2, desde = Math.random() < 0.5 ? -1 : 1;
+  this.lizs.push({ x: desde < 0 ? -60 : W + 60, y: rand(170, 500), dir: -desde, vy: rand(-40, 40),
+    corre: rand(0.7, 1.6), para: 0, blue: blue, rapida: blue ? 1.45 : rand(0.85, 1.15),
+    col: blue ? '#2f8fd8' : pick(['#6fa83a', '#8aa83a', '#7cb342']) });
+};
 LagartijasGame.prototype.step = function (dt) {
-  var z = this.liz;
-  if (!z) {
-    this.wait -= dt;
-    if (this.wait <= 0) {
-      var blue = Math.random() < 0.2;
-      this.liz = { x: rand(420, 1160), y: rand(170, 500), ang: rand(-Math.PI, Math.PI), k: 0, k2: 0, st: 'ring', blue: blue,
-        col: blue ? '#2f8fd8' : pick(['#6fa83a', '#8aa83a', '#7cb342']) };
+  this.left -= dt;
+  if (this.left <= 0) { this.left = 0; this.lose(); return; }
+  /* caminas de lado a lado */
+  this.px += this.dir * this.walkV * dt;
+  if (this.px > 1180) { this.px = 1180; this.dir = -1; }
+  if (this.px < 100) { this.px = 100; this.dir = 1; }
+  /* aparecen lagartijas */
+  this.wait -= dt;
+  if (this.wait <= 0 && this.lizs.length < this.maxSim) { this.nueva(); this.wait = rand(0.6, 1.6); }
+  /* corren a ratos y se paran a tomar el sol */
+  for (var i = this.lizs.length - 1; i >= 0; i--) {
+    var z = this.lizs[i];
+    if (z.para > 0) { z.para -= dt; if (z.para <= 0) { z.corre = rand(0.6, 1.5); z.vy = rand(-60, 60); } }
+    else {
+      z.corre -= dt;
+      var v = this.v * z.rapida * (z.susto ? 1.8 : 1);
+      z.x += z.dir * v * dt; z.y += z.vy * dt;
+      if (z.y < 150 || z.y > 530) { z.vy = -z.vy; z.y = clamp(z.y, 150, 530); }
+      if (z.corre <= 0) { z.para = rand(0.5, 1.3) * (z.blue ? 0.6 : 1); z.susto = false; }
     }
-  } else if (z.st === 'ring') {
-    z.k += dt / this.ringT;
-    if (z.k >= 1) this.escape();
+    if (z.x < -90 || z.x > W + 90) this.lizs.splice(i, 1);
   }
+  /* la red sube y baja */
+  var n = this.net;
+  if (n) {
+    if (n.up) {
+      n.y -= this.netV * dt;
+      for (var k = this.lizs.length - 1; k >= 0; k--) {
+        var q = this.lizs[k];
+        if (Math.abs(q.x - n.x) < this.catchR && Math.abs(q.y - n.y) < this.catchR * 0.8) {
+          this.lizs.splice(k, 1); this.cazar(q, n); n.up = false; break;
+        }
+      }
+      if (n.y <= 120) { n.up = false; Sound.click(); }
+    } else {
+      n.y += this.netV * 1.3 * dt;
+      if (n.y >= 560) this.net = null;
+    }
+  }
+};
+LagartijasGame.prototype.cazar = function (z, n) {
+  this.caught++; if (z.blue) this.got += 2;
+  Sound.gem(); Particles.burst(z.x, z.y, '#ffd23f', 14);
+  this.volando.push({ x0: z.x, y0: z.y, k: 0, col: z.col });
+  /* las demás se asustan y salen corriendo */
+  for (var i = 0; i < this.lizs.length; i++) {
+    var o = this.lizs[i];
+    if (Math.abs(o.x - z.x) < 260) { o.susto = true; o.para = 0; o.corre = 0.8; o.dir = o.x < z.x ? -1 : 1; }
+  }
+  if (this.caught >= this.target) this.win();
 };
 LagartijasGame.prototype.anim = function (dt) {
-  var z = this.liz;
-  if (z && z.st !== 'ring') {
-    z.k2 += dt / 0.7;
-    if (z.k2 >= 1) { this.liz = null; this.wait = rand(0.35, 0.8); }
-  }
-};
-LagartijasGame.prototype.escape = function () {
-  var z = this.liz; z.st = 'huye'; z.k2 = 0;
-  this.miss++; Sound.hit();
-  if (this.miss >= this.maxMiss) this.lose();
+  for (var i = this.volando.length - 1; i >= 0; i--) { this.volando[i].k += dt / 0.7; if (this.volando[i].k >= 1) this.volando.splice(i, 1); }
 };
 LagartijasGame.prototype.tap = function () {
-  var z = this.liz;
-  if (!z || z.st !== 'ring') return;
-  var r = this.ring();
-  if (r >= this.w0 && r <= this.w1) {
-    z.st = 'cazada'; z.k2 = 0; z.fx = z.x; z.fy = z.y;
-    this.caught++; if (z.blue) this.got += 2;
-    Sound.gem(); Particles.burst(z.x, z.y, '#ffd23f', 14);
-    if (this.caught >= this.target) this.win();
-  } else this.escape();
+  if (this.net) return;
+  this.net = { x: this.px + this.dir * 10, y: 560, up: true };
+  Sound.swish();
 };
 LagartijasGame.prototype.world = function (c) {
   var t = this.t;
@@ -489,23 +521,29 @@ LagartijasGame.prototype.world = function (c) {
   c.fillStyle = '#b05a30'; for (var tl = 0; tl < 14; tl++) c.fillRect(tl * 100, 610, 4, 110);
   c.fillStyle = '#c0663a'; rr(c, 1120, 540, 80, 70, 8); c.fill(); outline(c, 2);
   for (var lf = 0; lf < 5; lf++) drawLeaf(c, 1160, 545, 60, -Math.PI / 2 + (lf - 2) * 0.45, lf % 2 ? '#3d8a2c' : '#4f9f35');
-  var z = this.liz;
-  if (z) {
-    if (z.st === 'ring') {
-      var r = this.ring(), inWin = r >= this.w0 && r <= this.w1;
-      c.fillStyle = 'rgba(46,204,113,0.22)';
-      c.beginPath(); c.arc(z.x, z.y, this.w1, 0, Math.PI * 2); c.arc(z.x, z.y, this.w0, 0, Math.PI * 2, true); c.fill();
-      drawLizard(c, z.x, z.y, z.ang, 1.25, z.col, t, false);
-      c.strokeStyle = OUT; c.lineWidth = 9; ellipse(c, z.x, z.y, r, r); c.stroke();
-      c.strokeStyle = inWin ? '#2ecc71' : '#ffffff'; c.lineWidth = 5; ellipse(c, z.x, z.y, r, r); c.stroke();
-    } else if (z.st === 'huye') {
-      drawLizard(c, z.x + Math.cos(z.ang) * z.k2 * 500, z.y + Math.sin(z.ang) * z.k2 * 500, z.ang, 1.25, z.col, t, true);
-    } else {
-      var e = easeOut(z.k2);
-      drawLizard(c, lerp(z.fx, 255, e), lerp(z.fy, 600, e) - Math.sin(e * Math.PI) * 120, z.ang + e * 6, 1.25 * (1 - e * 0.5), z.col, t, true);
-    }
+  if (this.pista && !this.net && this.state === 'play') {
+    c.save(); if (c.setLineDash) c.setLineDash([10, 12]); c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(this.px + this.dir * 10, 540); c.lineTo(this.px + this.dir * 10, 130); c.stroke(); c.restore();
   }
-  drawCharacter(c, this.p.id, 140, 700, 0.85, { t: t, pose: z && z.st === 'cazada' ? 'jump' : 'idle', noProp: true });
+  for (var i = 0; i < this.lizs.length; i++) {
+    var z = this.lizs[i], quieta = z.para > 0;
+    drawLizard(c, z.x, z.y, z.dir > 0 ? Math.atan2(z.vy, 200) : Math.PI - Math.atan2(z.vy, 200), 1.25, z.col, t, !quieta);
+    if (quieta) { c.fillStyle = 'rgba(255,240,120,0.5)'; ellipse(c, z.x, z.y - 30, 14, 5); c.fill(); }
+  }
+  for (var v = 0; v < this.volando.length; v++) {
+    var f = this.volando[v], e = easeOut(f.k);
+    drawLizard(c, lerp(f.x0, 255, e), lerp(f.y0, 600, e) - Math.sin(e * Math.PI) * 120, e * 6, 1.25 * (1 - e * 0.5), f.col, t, true);
+  }
+  /* la red */
+  var nx = this.net ? this.net.x : this.px + this.dir * 10, ny = this.net ? this.net.y : 560;
+  c.strokeStyle = '#7a4a1e'; c.lineWidth = 7; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(nx, Math.max(ny + 40, 560)); c.lineTo(nx, ny + 40); c.stroke();
+  c.beginPath(); c.moveTo(nx, 640); c.lineTo(nx, Math.max(ny + 40, 560)); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,0.35)'; ellipse(c, nx, ny, this.catchR * 0.75, this.catchR * 0.55); c.fill();
+  c.strokeStyle = '#fff'; c.lineWidth = 2;
+  for (var g = -2; g <= 2; g++) { c.beginPath(); c.moveTo(nx + g * this.catchR * 0.28, ny - this.catchR * 0.5); c.lineTo(nx + g * this.catchR * 0.28, ny + this.catchR * 0.5); c.stroke(); }
+  c.strokeStyle = '#c0392b'; c.lineWidth = 6; ellipse(c, nx, ny, this.catchR * 0.75, this.catchR * 0.55); c.stroke();
+  drawCharacter(c, this.p.id, this.px, 700, 0.85, { t: t, pose: this.state === 'play' ? 'run' : 'idle', facing: this.dir, noProp: true, noFx: true });
   c.fillStyle = 'rgba(200,235,255,0.55)'; rr(c, 220, 600, 70, 90, 14); c.fill(); outline(c, 2.4);
   c.fillStyle = '#c98b3a'; rr(c, 216, 592, 78, 14, 5); c.fill(); outline(c, 2);
   for (var j = 0; j < Math.min(this.caught, 6); j++) drawLizard(c, 240 + (j % 2) * 24, 670 - Math.floor(j / 2) * 22, j * 1.3, 0.45, '#6fa83a', 0, false);

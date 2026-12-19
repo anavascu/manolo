@@ -247,6 +247,186 @@ function dibMurcielago(c, x, y, s, t) {
   c.restore();
 }
 
+function dibManzana(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = '#e53935';
+  c.beginPath(); c.moveTo(0, -26); c.bezierCurveTo(30, -46, 54, -10, 36, 22); c.bezierCurveTo(26, 44, 8, 44, 0, 38);
+  c.bezierCurveTo(-8, 44, -26, 44, -36, 22); c.bezierCurveTo(-54, -10, -30, -46, 0, -26); c.closePath(); c.fill(); outline(c, 2.5);
+  c.fillStyle = 'rgba(255,255,255,0.4)'; ellipse(c, -18, -8, 6, 12, 0.3); c.fill();
+  c.strokeStyle = '#6d4c41'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, -26); c.lineTo(3, -42); c.stroke();
+  c.fillStyle = '#43a047'; ellipse(c, 16, -40, 12, 6, -0.5); c.fill(); outline(c, 1.5);
+  c.restore();
+}
+function dibZanahoria(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s); c.rotate(0.5);
+  c.fillStyle = '#ff8f00';
+  c.beginPath(); c.moveTo(-16, -26); c.quadraticCurveTo(0, -32, 16, -26); c.lineTo(2, 46); c.quadraticCurveTo(0, 50, -2, 46); c.closePath(); c.fill(); outline(c, 2.5);
+  c.strokeStyle = 'rgba(120,60,0,0.5)'; c.lineWidth = 2;
+  for (var i = 0; i < 4; i++) { c.beginPath(); c.moveTo(-10 + i * 2, -10 + i * 13); c.lineTo(-2 + i * 2, -8 + i * 13); c.stroke(); }
+  c.fillStyle = '#43a047';
+  for (var h = -1; h <= 1; h++) { ellipse(c, h * 9, -40, 6, 16, h * 0.4); c.fill(); outline(c, 1.5); }
+  c.restore();
+}
+function dibGato(c, x, y, s, t) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  var col = '#ffa726';
+  c.strokeStyle = col; c.lineWidth = 8; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(24, 30); c.quadraticCurveTo(52, 20, 44, -8 + Math.sin((t || 0) * 3) * 4); c.stroke();
+  c.fillStyle = col; ellipse(c, 6, 22, 30, 22); c.fill(); outline(c, 2.5);
+  c.beginPath(); c.moveTo(-34, -22); c.lineTo(-28, -48); c.lineTo(-12, -30); c.moveTo(4, -30); c.lineTo(18, -48); c.lineTo(20, -20); c.fill();
+  ellipse(c, -8, -14, 26, 22); c.fill(); outline(c, 2.5);
+  c.fillStyle = '#fff3e0'; ellipse(c, -8, -6, 14, 10); c.fill();
+  c.fillStyle = '#2e7d32'; ellipse(c, -17, -18, 4, 5); c.fill(); ellipse(c, 1, -18, 4, 5); c.fill();
+  c.fillStyle = '#111'; ellipse(c, -17, -18, 1.5, 4); c.fill(); ellipse(c, 1, -18, 1.5, 4); c.fill();
+  c.fillStyle = '#e91e63'; ellipse(c, -8, -9, 3, 2); c.fill();
+  c.strokeStyle = '#5d4037'; c.lineWidth = 1.5;
+  for (var b = -1; b <= 1; b += 2) for (var k = 0; k < 2; k++) { c.beginPath(); c.moveTo(-8 + b * 6, -6 + k * 4); c.lineTo(-8 + b * 26, -10 + k * 8); c.stroke(); }
+  c.restore();
+}
+function dibRana(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = '#4caf50';
+  ellipse(c, -30, 30, 18, 9); c.fill(); outline(c, 2); ellipse(c, 30, 30, 18, 9); c.fill(); outline(c, 2);
+  ellipse(c, 0, 10, 40, 28); c.fill(); outline(c, 2.5);
+  ellipse(c, -18, -18, 14, 14); c.fill(); outline(c, 2); ellipse(c, 18, -18, 14, 14); c.fill(); outline(c, 2);
+  c.fillStyle = '#fff'; ellipse(c, -18, -18, 9, 9); c.fill(); ellipse(c, 18, -18, 9, 9); c.fill();
+  c.fillStyle = '#111'; ellipse(c, -17, -17, 4.5, 4.5); c.fill(); ellipse(c, 17, -17, 4.5, 4.5); c.fill();
+  c.fillStyle = '#c5e1a5'; ellipse(c, 0, 18, 24, 14); c.fill();
+  c.strokeStyle = '#1b5e20'; c.lineWidth = 3; c.beginPath(); c.arc(0, 2, 18, 0.25, Math.PI - 0.25); c.stroke();
+  c.restore();
+}
+function dibMariposa(c, x, y, s, t) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  var f = 0.75 + 0.25 * Math.cos((t || 0) * 6);
+  for (var sd = -1; sd <= 1; sd += 2) {
+    c.save(); c.scale(sd * f, 1);
+    c.fillStyle = '#ab47bc'; ellipse(c, 22, -14, 24, 22, -0.4); c.fill(); outline(c, 2);
+    c.fillStyle = '#ffca28'; ellipse(c, 20, 20, 16, 14, 0.4); c.fill(); outline(c, 2);
+    c.fillStyle = '#fff'; ellipse(c, 26, -16, 7, 7); c.fill();
+    c.restore();
+  }
+  c.fillStyle = '#4e342e'; ellipse(c, 0, 4, 5, 26); c.fill();
+  c.strokeStyle = '#4e342e'; c.lineWidth = 2; c.beginPath(); c.moveTo(-2, -20); c.quadraticCurveTo(-10, -36, -16, -38); c.moveTo(2, -20); c.quadraticCurveTo(10, -36, 16, -38); c.stroke();
+  c.restore();
+}
+function dibTortuga(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = '#8bc34a';
+  ellipse(c, 44, 6, 14, 11); c.fill(); outline(c, 2);
+  for (var p = 0; p < 2; p++) { rr(c, -30 + p * 40, 12, 16, 18, 6); c.fill(); outline(c, 2); }
+  c.fillStyle = '#111'; ellipse(c, 49, 2, 2.5, 2.5); c.fill();
+  c.fillStyle = '#6d4c41';
+  c.beginPath(); c.moveTo(-44, 18); c.bezierCurveTo(-44, -40, 36, -40, 36, 18); c.closePath(); c.fill(); outline(c, 2.5);
+  c.strokeStyle = '#a1887f'; c.lineWidth = 3;
+  c.beginPath(); c.moveTo(-20, 16); c.lineTo(-14, -8); c.lineTo(6, -8); c.lineTo(12, 16); c.moveTo(-14, -8); c.lineTo(-4, -24); c.lineTo(6, -8); c.stroke();
+  c.restore();
+}
+function dibNube(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.strokeStyle = '#42a5f5'; c.lineWidth = 4; c.lineCap = 'round';
+  for (var g = 0; g < 4; g++) { c.beginPath(); c.moveTo(-24 + g * 16, 22); c.lineTo(-30 + g * 16, 40); c.stroke(); }
+  c.fillStyle = '#eceff1';
+  ellipse(c, -22, 4, 22, 18); c.fill(); ellipse(c, 2, -10, 26, 24); c.fill(); ellipse(c, 26, 4, 22, 18); c.fill();
+  c.fillRect(-22, 4, 48, 18);
+  c.beginPath(); c.arc(-22, 4, 22, Math.PI * 0.5, Math.PI * 1.5); c.arc(2, -10, 26, Math.PI * 1.1, Math.PI * 1.9); c.arc(26, 4, 22, Math.PI * 1.5, Math.PI * 0.5); c.closePath(); outline(c, 2.5);
+  c.restore();
+}
+function dibFlor(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.strokeStyle = '#388e3c'; c.lineWidth = 5; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 46); c.stroke();
+  c.fillStyle = '#4caf50'; ellipse(c, 12, 30, 12, 5, -0.5); c.fill();
+  c.fillStyle = '#ec407a';
+  for (var i = 0; i < 6; i++) { var a = i * Math.PI / 3; ellipse(c, Math.cos(a) * 18, -10 + Math.sin(a) * 18, 13, 13); c.fill(); outline(c, 1.5); }
+  c.fillStyle = '#ffd54f'; ellipse(c, 0, -10, 12, 12); c.fill(); outline(c, 2);
+  c.restore();
+}
+function dibAbeja(c, x, y, s, t) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  var f = Math.sin((t || 0) * 30) * 4;
+  c.fillStyle = 'rgba(220,240,255,0.85)'; ellipse(c, -6, -22 - f, 14, 20, -0.4); c.fill(); outline(c, 1.5); ellipse(c, 10, -22 - f, 14, 20, 0.4); c.fill(); outline(c, 1.5);
+  c.fillStyle = '#ffca28'; ellipse(c, 0, 4, 34, 22); c.fill(); outline(c, 2.5);
+  c.save(); ellipse(c, 0, 4, 34, 22); c.clip(); c.fillStyle = '#3e2723'; c.fillRect(-14, -20, 9, 50); c.fillRect(4, -20, 9, 50); c.restore();
+  c.fillStyle = '#3e2723'; c.beginPath(); c.moveTo(-34, 4); c.lineTo(-46, 8); c.lineTo(-33, 10); c.fill();
+  c.fillStyle = '#ffca28'; ellipse(c, 34, 0, 13, 13); c.fill(); outline(c, 2);
+  c.fillStyle = '#111'; ellipse(c, 38, -3, 3, 3.5); c.fill();
+  c.restore();
+}
+function dibSerpiente(c, x, y, s, t) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.lineCap = 'round';
+  c.strokeStyle = OUT; c.lineWidth = 17;
+  c.beginPath(); c.moveTo(-46, 30); c.bezierCurveTo(-20, 50, -10, 0, 10, 20); c.bezierCurveTo(30, 40, 40, 10, 30, -14); c.stroke();
+  c.strokeStyle = '#7cb342'; c.lineWidth = 12; c.stroke();
+  c.strokeStyle = '#fdd835'; c.lineWidth = 3; c.setLineDash && c.setLineDash([6, 10]); c.stroke(); c.setLineDash && c.setLineDash([]);
+  c.fillStyle = '#7cb342'; ellipse(c, 30, -22, 15, 12); c.fill(); outline(c, 2.5);
+  c.fillStyle = '#111'; ellipse(c, 25, -26, 2.5, 3); c.fill(); ellipse(c, 36, -26, 2.5, 3); c.fill();
+  c.strokeStyle = '#e53935'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(30, -10); c.lineTo(30, 0); c.lineTo(26, 5); c.moveTo(30, 0); c.lineTo(34, 5); c.stroke();
+  c.restore();
+}
+function dibPina(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = '#43a047';
+  for (var h = -2; h <= 2; h++) { c.beginPath(); c.moveTo(h * 5, -20); c.lineTo(h * 12, -50 + Math.abs(h) * 6); c.lineTo(h * 5 + 6, -20); c.fill(); outline(c, 1.5); }
+  c.fillStyle = '#f9a825'; ellipse(c, 0, 12, 26, 36); c.fill(); outline(c, 2.5);
+  c.save(); ellipse(c, 0, 12, 26, 36); c.clip();
+  c.strokeStyle = '#a66b00'; c.lineWidth = 2.5;
+  for (var d = -5; d <= 5; d++) { c.beginPath(); c.moveTo(-30, -24 + d * 14); c.lineTo(30, 6 + d * 14); c.stroke(); c.beginPath(); c.moveTo(30, -24 + d * 14); c.lineTo(-30, 6 + d * 14); c.stroke(); }
+  c.restore();
+  c.restore();
+}
+function dibBalon(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = '#fff'; ellipse(c, 0, 0, 40, 40); c.fill(); outline(c, 2.5);
+  c.fillStyle = '#222';
+  function pent(px, py, r) { c.beginPath(); for (var i = 0; i < 5; i++) { var a = -Math.PI / 2 + i * 2 * Math.PI / 5; c.lineTo(px + Math.cos(a) * r, py + Math.sin(a) * r); } c.closePath(); c.fill(); }
+  pent(0, 0, 12);
+  c.save(); ellipse(c, 0, 0, 40, 40); c.clip();
+  for (var k = 0; k < 5; k++) { var a = -Math.PI / 2 + k * 2 * Math.PI / 5; pent(Math.cos(a) * 34, Math.sin(a) * 34, 11); }
+  c.restore();
+  c.restore();
+}
+function dibSandia(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.beginPath(); c.moveTo(-48, -12); c.arc(0, -12, 48, 0, Math.PI); c.closePath();
+  c.fillStyle = '#2e7d32'; c.fill(); outline(c, 2.5);
+  c.beginPath(); c.moveTo(-42, -12); c.arc(0, -12, 42, 0, Math.PI); c.closePath(); c.fillStyle = '#f1f8e9'; c.fill();
+  c.beginPath(); c.moveTo(-38, -12); c.arc(0, -12, 38, 0, Math.PI); c.closePath(); c.fillStyle = '#ef5350'; c.fill();
+  c.fillStyle = '#212121';
+  var pip = [[-20, 0], [0, 6], [20, 0], [-10, 16], [10, 16], [0, -4]];
+  for (var i = 0; i < pip.length; i++) { ellipse(c, pip[i][0], pip[i][1], 2.5, 4); c.fill(); }
+  c.restore();
+}
+function dibCebolla(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = '#ce93d8';
+  c.beginPath(); c.moveTo(0, -42); c.bezierCurveTo(8, -24, 40, -14, 38, 12); c.bezierCurveTo(36, 36, 16, 42, 0, 42);
+  c.bezierCurveTo(-16, 42, -36, 36, -38, 12); c.bezierCurveTo(-40, -14, -8, -24, 0, -42); c.closePath(); c.fill(); outline(c, 2.5);
+  c.strokeStyle = 'rgba(106,27,154,0.5)'; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(0, -36); c.quadraticCurveTo(-20, 0, -6, 40); c.moveTo(0, -36); c.quadraticCurveTo(20, 0, 6, 40); c.stroke();
+  c.strokeStyle = '#8d6e63'; c.lineWidth = 2; for (var r = -2; r <= 2; r++) { c.beginPath(); c.moveTo(r * 4, 42); c.lineTo(r * 6, 50); c.stroke(); }
+  c.restore();
+}
+function dibSilla(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = '#a1662f';
+  rr(c, -30, -48, 8, 96, 3); c.fill(); outline(c, 2); rr(c, 22, -48, 8, 96, 3); c.fill(); outline(c, 2);
+  c.fillStyle = '#c58a4a'; rr(c, -30, -46, 60, 12, 4); c.fill(); outline(c, 2);
+  rr(c, -30, -26, 60, 8, 3); c.fill(); outline(c, 2);
+  c.fillStyle = '#d7a063'; rr(c, -36, 2, 72, 14, 5); c.fill(); outline(c, 2.5);
+  c.fillStyle = '#a1662f'; rr(c, -34, 16, 8, 32, 3); c.fill(); outline(c, 2); rr(c, 26, 16, 8, 32, 3); c.fill(); outline(c, 2);
+  c.restore();
+}
+function dibCampana(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = '#fbc02d';
+  c.beginPath(); c.moveTo(-6, -36); c.bezierCurveTo(-30, -34, -26, 10, -40, 26); c.lineTo(40, 26); c.bezierCurveTo(26, 10, 30, -34, 6, -36); c.closePath(); c.fill(); outline(c, 2.5);
+  c.fillStyle = '#f9a825'; rr(c, -44, 22, 88, 10, 5); c.fill(); outline(c, 2);
+  c.fillStyle = '#6d4c41'; ellipse(c, 0, 38, 8, 8); c.fill(); outline(c, 2);
+  c.strokeStyle = '#6d4c41'; c.lineWidth = 4; c.beginPath(); c.arc(0, -40, 7, Math.PI, 0); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,0.45)'; ellipse(c, -12, -6, 4, 14, 0.2); c.fill();
+  c.restore();
+}
+
 var DIBUJOS = {
   elefante: { n: 'el elefante', d: dibElefante },
   sol: { n: 'el sol', d: dibSol },
@@ -273,7 +453,23 @@ var DIBUJOS = {
   regalo: { n: 'el regalo', d: function (c, x, y, s) { drawGift(c, x, y + 46 * s, 2.5 * s, '#e53935', '#ffd23f'); } },
   medusa: { n: 'la medusa', d: function (c, x, y, s, t) { drawJelly(c, x, y - 14 * s, 1.25 * s, t, '#f78fb3'); } },
   gema: { n: 'la gema', d: function (c, x, y, s) { drawGem(c, x, y, 40 * s, '#2ee6c9'); } },
-  hueso: { n: 'el hueso', d: function (c, x, y, s) { drawBone(c, x, y, 40 * s); } }
+  hueso: { n: 'el hueso', d: function (c, x, y, s) { drawBone(c, x, y, 40 * s); } },
+  manzana: { n: 'la manzana', d: dibManzana },
+  zanahoria: { n: 'la zanahoria', d: dibZanahoria },
+  gato: { n: 'el gato', d: dibGato },
+  rana: { n: 'la rana', d: dibRana },
+  mariposa: { n: 'la mariposa', d: dibMariposa },
+  tortuga: { n: 'la tortuga', d: dibTortuga },
+  nube: { n: 'la nube', d: dibNube },
+  flor: { n: 'la flor', d: dibFlor },
+  abeja: { n: 'la abeja', d: dibAbeja },
+  serpiente: { n: 'la serpiente', d: dibSerpiente },
+  pina: { n: 'la piña', d: dibPina },
+  balon: { n: 'el balón', d: dibBalon },
+  sandia: { n: 'la sandía', d: dibSandia },
+  cebolla: { n: 'la cebolla', d: dibCebolla },
+  silla: { n: 'la silla', d: dibSilla },
+  campana: { n: 'la campana', d: dibCampana }
 };
 function dibujar(c, k, x, y, s, t) { c.save(); DIBUJOS[k].d(c, x, y, s, t || 0); c.restore(); }
 function nombreDib(k) { var n = DIBUJOS[k].n; n = n.substring(n.indexOf(' ') + 1); return n.charAt(0).toUpperCase() + n.substring(1); }
@@ -427,16 +623,87 @@ var ADIVINANZAS = [
   { t: 'Una cajita blanca como la cal: todos la saben abrir, nadie la sabe cerrar.', r: 'huevo', f: 1 },
   { t: 'Salgo de noche, redonda como un queso; unas veces estoy entera y otras, a medias.', r: 'luna', f: 1 },
   { t: 'Tiene ojos y no ve, tiene agua y no la bebe, tiene carne y no la come.', r: 'coco', f: 1 },
-  { t: 'Vuelo de noche, duermo de día, y nunca verás plumas en el ala mía.', r: 'murcielago', f: 1 }
+  { t: 'Vuelo de noche, duermo de día, y nunca verás plumas en el ala mía.', r: 'murcielago', f: 1 },
+  /* más fáciles */
+  { t: 'Soy roja y redonda, crezco en un árbol y a Blancanieves le sentó fatal comerme. ¿Qué soy?', r: 'manzana', f: 0 },
+  { t: 'Soy naranja y alargada, crezco debajo de la tierra y a los conejos les encanto. ¿Qué soy?', r: 'zanahoria', f: 0 },
+  { t: 'Digo miau, tengo bigotes y me encanta dormir al sol. ¿Quién soy?', r: 'gato', f: 0 },
+  { t: 'Soy verde, salto muy alto y vivo en la charca diciendo croac. ¿Quién soy?', r: 'rana', f: 0 },
+  { t: 'Antes era una oruga y ahora tengo alas de colores. ¿Quién soy?', r: 'mariposa', f: 0 },
+  { t: 'Camino muy despacito y llevo mi casa en la espalda: un caparazón muy duro. ¿Quién soy?', r: 'tortuga', f: 0 },
+  { t: 'Floto en el cielo, soy blanca o gris, y cuando lloro, cae la lluvia. ¿Qué soy?', r: 'nube', f: 0 },
+  { t: 'Tengo pétalos de colores, huelo muy bien y crezco en el jardín. ¿Qué soy?', r: 'flor', f: 0 },
+  { t: 'Hago bzzz, vuelo de flor en flor y fabrico miel. ¿Quién soy?', r: 'abeja', f: 0 },
+  { t: 'No tengo patas, soy muy larga y hago sssss. ¿Quién soy?', r: 'serpiente', f: 0 },
+  { t: 'Vivo en el mar, soy blandita y transparente y, si me tocas, ¡pico! ¿Quién soy?', r: 'medusa', f: 0 },
+  { t: 'A los perros les encanto: soy blanco y duro, y me esconden enterrado en el jardín. ¿Qué soy?', r: 'hueso', f: 0 },
+  { t: 'Brillo mucho, soy de colores y Manolo me busca por toda la selva. ¿Qué soy?', r: 'gema', f: 0 },
+  { t: 'Hago tic tac, tic tac, y te digo la hora. ¿Qué soy?', r: 'reloj', f: 0 },
+  { t: 'Tengo páginas llenas de cuentos y de dibujos. ¿Qué soy?', r: 'libro', f: 0 },
+  { t: 'Las gallinas me ponen y de mí sale un pollito. ¿Qué soy?', r: 'huevo', f: 0 },
+  { t: 'Tengo ocho patas y tejo telarañas. ¿Quién soy?', r: 'arana', f: 0 },
+  { t: 'Duermo colgado boca abajo y salgo a volar por la noche. ¿Quién soy?', r: 'murcielago', f: 0 },
+  { t: 'Salgo por la noche, cuando el sol se va a dormir. ¿Quién soy?', r: 'luna', f: 0 },
+  { t: 'Soy redondo, salto y bota que bota, y con los pies me dan patadas. ¿Qué soy?', r: 'balon', f: 0 },
+  { t: 'Por fuera soy verde y por dentro roja, con pepitas negras, y en verano estoy fresquita. ¿Qué soy?', r: 'sandia', f: 0 },
+  { t: 'Tengo cuatro patas, pero no ando, y en mí te sientas para comer. ¿Qué soy?', r: 'silla', f: 0 },
+  { t: 'Hago din don, din don, y estoy colgada en lo alto de la torre. ¿Qué soy?', r: 'campana', f: 0 },
+  { t: 'Me abro si llueve para que no te mojes. ¿Qué soy?', r: 'paraguas', f: 0 },
+  { t: 'Soy un animal que dice guau guau y mueve la cola cuando está contento. ¿Quién soy?', r: 'perro', f: 0 },
+  { t: 'Llevo mi casita a cuestas y saco los cuernos cuando llueve. ¿Quién soy?', r: 'caracol', f: 0 },
+  /* más difíciles */
+  { t: 'Tengo corona y no soy rey; tengo escamas y no soy pez.', r: 'pina', f: 1 },
+  { t: 'En el campo me crié, atada con verdes lazos; y aquel que llora por mí me está partiendo en pedazos.', r: 'cebolla', f: 1 },
+  { t: 'Verde por fuera, roja por dentro, y con bailarines negros en el centro.', r: 'sandia', f: 1 },
+  { t: 'Tengo cuatro patas y no puedo andar; tengo respaldo y no me puedo acostar.', r: 'silla', f: 1 },
+  { t: 'Una vieja con un diente que llama a toda la gente.', r: 'campana', f: 1 },
+  { t: 'Tiene alas y no es pájaro; vuela de flor en flor y es la más hermosa del jardín.', r: 'mariposa', f: 1 },
+  { t: 'Mi madre es tartamuda, mi padre es buen cantor; tengo blanco mi vestido y amarillo el corazón.', r: 'huevo', f: 1 },
+  { t: 'Salta y salta por la charca, y si una princesa le da un beso, quizá se convierta en príncipe.', r: 'rana', f: 1 },
+  { t: 'Anda muy despacio, lleva escudo y no es soldado, y vive más años que nadie.', r: 'tortuga', f: 1 },
+  { t: 'Soy de muchos colores, nazco en primavera y las abejas me visitan sin parar.', r: 'flor', f: 1 },
+  { t: 'Agua soy, en el cielo vivo; cuando me pongo triste, lloro sobre vosotros.', r: 'nube', f: 1 },
+  { t: 'Vuela, vuela, zumba, zumba; con las flores hace un dulce que te untas en el pan.', r: 'abeja', f: 1 },
+  { t: 'Tengo bigotes y no soy señor; ando de puntillas y cazo ratones.', r: 'gato', f: 1 },
+  { t: 'Me patean y no me quejo; cuando entro en la portería, todos gritan de alegría.', r: 'balon', f: 1 },
+  { t: 'Soy redonda y brillante, y cuando me muerdes haces crac; dicen que, si comes una al día, no vas al médico.', r: 'manzana', f: 1 },
+  { t: 'Me arrastro sin tener patas, cambio de piel como de vestido y saco la lengua sin ser maleducada.', r: 'serpiente', f: 1 },
+  { t: 'Por fuera soy naranja, por dentro también; los conejos me adoran y dicen que ayudo a ver bien.', r: 'zanahoria', f: 1 },
+  { t: 'Era el rey de los dinosaurios: de dientes afilados y brazos cortitos, vivió hace millones de años.', r: 'trex', f: 1 },
+  { t: 'Viste de frac, no va a ninguna fiesta, y vive donde hace mucho, mucho frío.', r: 'pinguino', f: 1 },
+  { t: 'Tengo trompa y no soy músico; tengo colmillos y no soy vampiro.', r: 'elefante', f: 1 }
 ];
+/* Respuestas que se parecen: nunca salen juntas como opciones. */
+var PARECIDOS = [['luna', 'estrella', 'murcielago'], ['abeja', 'mariposa'], ['caracol', 'tortuga'], ['platano', 'pina'], ['pez', 'medusa']];
+function parecidos(a, b) {
+  for (var i = 0; i < PARECIDOS.length; i++) if (PARECIDOS[i].indexOf(a) >= 0 && PARECIDOS[i].indexOf(b) >= 0) return true;
+  return false;
+}
+/* Mazo de adivinanzas: no se repite ninguna hasta que hayan salido todas (se recuerda aunque se recargue). */
+var MazoAdiv = {
+  sacar: function (dificil) {
+    var clave = 'manolo_adiv_' + (dificil ? 1 : 0), vistas = {};
+    try { var g = JSON.parse(localStorage.getItem(clave) || '[]'); for (var i = 0; i < g.length; i++) vistas[g[i]] = 1; } catch (e) { /* sin almacenamiento */ }
+    var libres = [];
+    for (var k = 0; k < ADIVINANZAS.length; k++) if ((ADIVINANZAS[k].f === 1) === !!dificil && !vistas[k] && !this.ahora[k]) libres.push(k);
+    if (!libres.length) {
+      vistas = {};
+      for (var j = 0; j < ADIVINANZAS.length; j++) if ((ADIVINANZAS[j].f === 1) === !!dificil && !this.ahora[j]) libres.push(j);
+    }
+    var n = pick(libres);
+    vistas[n] = 1; this.ahora[n] = 1;
+    var lista = []; for (var v in vistas) lista.push(+v);
+    try { localStorage.setItem(clave, JSON.stringify(lista)); } catch (e2) { /* sin almacenamiento */ }
+    return ADIVINANZAS[n];
+  },
+  ahora: {}
+};
 function AdivinanzasGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
   this.nOp = [3, 3, 4, 4][L]; this.target = [2, 3, 3, 3][L]; this.periodo = [1.8, 1.6, 1.4, 1.3][L];
-  this.sel = new Selector();
-  var pool = [];
-  for (var i = 0; i < ADIVINANZAS.length; i++) if ((ADIVINANZAS[i].f === 1) === (L >= 2)) pool.push(ADIVINANZAS[i]);
-  this.pool = shuffle(pool); this.usadas = 0;
+  this.sel = new Selector(); this.dificil = L >= 2;
+  MazoAdiv.ahora = {};
   this.reset();
 }
 miniDefine(AdivinanzasGame, {
@@ -453,9 +720,8 @@ AdivinanzasGame.prototype.reset = function () {
 };
 AdivinanzasGame.prototype.start = function () { this.ronda(); };
 AdivinanzasGame.prototype.ronda = function () {
-  if (this.usadas >= this.pool.length) { this.pool = shuffle(this.pool); this.usadas = 0; }
-  var a = this.pool[this.usadas++], otros = [];
-  for (var k in DIBUJOS) if (k !== a.r) otros.push(k);
+  var a = MazoAdiv.sacar(this.dificil), otros = [];
+  for (var k in DIBUJOS) if (k !== a.r && !parecidos(k, a.r)) otros.push(k);
   otros = shuffle(otros);
   this.adiv = a; this.ops = shuffle([a.r].concat(otros.slice(0, this.nOp - 1)));
   this.fase = 'elegir'; this.elegida = -1;

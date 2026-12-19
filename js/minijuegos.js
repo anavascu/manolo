@@ -21,7 +21,7 @@ function miniFailPress(g, gems) {
 function miniFailPanel(c, g, title, why) {
   var last = g.tries >= MAX_INTENTOS, left = MAX_INTENTOS - g.tries;
   miniPanel(c, last ? '¡Sin intentos!' : title,
-    last ? [why, 'Has usado los ' + MAX_INTENTOS + ' intentos: en el tablero retrocederás ' + RETROCESO_FALLO + ' casillas.']
+    last ? [why, 'Has usado los ' + MAX_INTENTOS + ' intentos: en el tablero retrocederás ' + retrocesoDe(g.p) + (retrocesoDe(g.p) === 1 ? ' casilla.' : ' casillas.')]
       : [why, '¡No pasa nada! Te ' + (left === 1 ? 'queda 1 intento.' : 'quedan ' + left + ' intentos.')],
     g.st > 1 ? (last ? 'Pulsa para volver al tablero' : 'Pulsa para intentarlo otra vez') : '', g.t);
 }

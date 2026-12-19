@@ -5,6 +5,9 @@
 var NUM_CASILLAS = 24;
 var BOARD_C = { x: 640, y: 360 };
 var RETROCESO_FALLO = 3;
+/* Los niños solo retroceden 1 casilla al fallar (un minijuego o la pregunta); Mami y Papi, más. */
+function esAdulto(p) { return nivelDe(p) >= 3; }
+function retrocesoDe(p) { return esAdulto(p) ? RETROCESO_FALLO : 1; }
 var TIPOS = {
   trex: { nombre: 'Pesadilla Jurásica', color: '#5f8f2f', borde: '#2f5214' },
   cachorros: { nombre: '¡Al rescate!', color: '#2f73c4', borde: '#163e70' },
@@ -88,6 +91,10 @@ var RIMAS = {
     'Una liana verde te ata sin piedad: un turno quieto te vas a quedar.'],
   fallo: ['La selva hoy ha podido más: ¡retrocede 3 casillas y vuelve a intentarlo después!',
     'Tres intentos y no pudo ser: 3 casillas atrás… ¡la próxima vas a vencer!'],
+  falloPeque: ['La selva hoy ha podido más: ¡una casilla atrás, y a intentarlo después!',
+    'Tres intentos y no pudo ser: una casilla atrás… ¡la próxima vas a vencer!'],
+  malPeque: ['¡Casi, casi! Un pasito atrás, ¡y a la próxima lo conseguirás!',
+    'No pasa nada, aventurero: una casilla atrás y sigue el sendero.'],
   mal: [
     'La selva no te deja pasar: a tu casilla debes regresar.',
     'Esta vez no ha podido ser: ¡vuelve atrás y a intentarlo otra vez!'
@@ -457,9 +464,9 @@ BoardScene.prototype.afterChallenge = function (ok, gems) {
     Voz.decir([FRASES.superada, FRASES.muyBien(p.name), FRASES.ganas3]);
     Particles.confetti(640, 360, 50);
   } else {
-    this.backTo = this.prevPos;
+    this.backTo = esAdulto(p) ? this.prevPos : Math.max(0, p.pos - 1);
     this.needBack = p.pos > this.backTo;
-    var rimaMal = pick(RIMAS.mal);
+    var rimaMal = pick(esAdulto(p) ? RIMAS.mal : RIMAS.malPeque);
     this.showResult(FRASES.ohNo, rimaMal + (gems ? ' (Te llevas ' + gems + ' gemas del minijuego.)' : ''),
       p.name + ' vuelve a ' + (this.backTo ? 'la casilla ' + this.backTo : 'la salida') + '.');
     Voz.decir([FRASES.ohNo, rimaMal]);
@@ -469,9 +476,9 @@ BoardScene.prototype.afterFail = function (gems) {
   var p = this.cur();
   setScene(this);
   p.gems += gems || 0;
-  this.backTo = Math.max(0, p.pos - RETROCESO_FALLO);
+  this.backTo = Math.max(0, p.pos - retrocesoDe(p));
   this.needBack = p.pos > this.backTo;
-  var rimaFallo = pick(RIMAS.fallo);
+  var rimaFallo = pick(esAdulto(p) ? RIMAS.fallo : RIMAS.falloPeque);
   this.showResult(FRASES.sinIntentos, rimaFallo,
     p.name + ' retrocede a ' + (this.backTo ? 'la casilla ' + this.backTo : 'la salida') + '.');
   Voz.decir([FRASES.sinIntentos, rimaFallo]);
