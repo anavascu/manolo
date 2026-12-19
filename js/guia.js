@@ -248,6 +248,7 @@ function frasesVoz() {
     var ic = ICONOS[i], cu = ic.f ? '¿Cuántas ' : '¿Cuántos ';
     f.push(cu + ic.pl + ' hay?', cu + ic.pl + ' hay en total?');
   }
+  f.push('¡Preparados!', '¡Listos!', '¡Ya!');
   f.push('¿Cuánto es?', '¿Cuánto es? (¡ojo con el orden!)', 'Elige la palabra que falta:', '¡Puedes pedir ayuda a tus hermanos!');
   for (i = 0; i <= 100; i++) f.push('num:' + i);
   return f;

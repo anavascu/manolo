@@ -120,6 +120,22 @@ var CANCIONES = {
          '- - - - E4+G4+C#5 - - - E4+G4+C#5 - - - | - - - - F#4+A4+D5 - - - F#4+A4+D5 - - -',
     k: 'k...........', h: '....h...h...' },
 
+  /* ¡Torpedos a babor!: canción de piratas (6/8) */
+  piratas: { bpm: 120, paso: 12, mw: 'square', mv: 0.045, bw: 'triangle', bv: 0.2, aw: 'triangle', av: 0.035, pluck: true,
+    mel: 'D5 _ _ _ A4 _ D5 _ F5 _ E5 _ | D5 _ _ _ C5 _ A4 _ _ _ - - |' +
+         'Bb4 _ _ _ D5 _ F5 _ _ _ A5 _ | G5 _ F5 _ E5 _ D5 _ _ _ - -',
+    bas: 'D2 _ _ - - - A2 _ _ - - - | C3 _ _ - - - A2 _ _ - - - | Bb2 _ _ - - - F2 _ _ - - - | A2 _ _ - - - D2 _ _ - - -',
+    acc: '- - - D4+F4+A4 - - - - - D4+F4+A4 - - | - - - C4+E4+G4 - - - - - C4+E4+G4 - - |' +
+         '- - - Bb3+D4+F4 - - - - - Bb3+D4+F4 - - | - - - A3+C#4+E4 - - - - - D4+F4+A4 - -',
+    k: 'k.....k.....', h: '...h.....h..' },
+
+  /* Ready, set, go!: olímpica */
+  olimpica: { bpm: 150, mw: 'square', mv: 0.05, bw: 'triangle', bv: 0.2,
+    mel: 'G4 - C5 - E5 - G5 _ _ - E5 - G5 _ _ - | A5 - G5 - F5 - E5 - D5 _ _ - - - - - |' +
+         'F4 - B4 - D5 - F5 _ _ - D5 - F5 _ _ - | G5 - F5 - E5 - D5 - C5 _ _ - - - - -',
+    bas: ochos('C3', 8) + ' ' + ochos('F2', 8) + ' ' + ochos('G2', 8) + ' ' + ochos('C3', 8),
+    k: 'k...k...k...k...', s: '....s.......s...', h: 'h.h.h.h.h.h.h.h.' },
+
   /* Llegada a Manolo y pregunta: para pensar */
   pensar: { bpm: 84, mw: 'sine', mv: 0.1, pluck: true, bw: 'triangle', bv: 0.16, aw: 'sine', av: 0.03,
     mel: 'C5 - - - E5 - - - G5 - - - E5 - - - | D5 - - - F5 - - - A5 - - - F5 - - - |' +
@@ -142,7 +158,7 @@ var CANCIONES = {
 /* Qué sintonía suena en cada escena (se completa en Musica.asignar). */
 var MUSICA_MINI = { trex: 'tension', cachorros: 'patrulla', esqui: 'nieve', pesca: 'estanque',
   lagartijas: 'verano', cangrejos: 'playa', halloween: 'miedo', natacion: 'agua', bici: 'rock',
-  patinaje: 'navidad', ballet: 'vals' };
+  patinaje: 'navidad', ballet: 'vals', bolas: 'nieve', jungla: 'aventura', piratas: 'piratas', carrera: 'olimpica' };
 
 var NOTAS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 function notaHz(n) {

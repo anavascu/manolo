@@ -17,6 +17,10 @@ var TIPOS = {
   bici: { nombre: 'Bici Loca en el Pumptrack', color: '#57606f', borde: '#2f3542' },
   patinaje: { nombre: 'Patines en Nochebuena', color: '#f1f6ff', borde: '#7f8fa6' },
   ballet: { nombre: 'Ballet con Constantina', color: '#f78fb3', borde: '#a83f6b' },
+  bolas: { nombre: 'Guerra de Bolas de Nieve', color: '#cfe6fb', borde: '#4a78a8' },
+  jungla: { nombre: 'George de la jungla', color: '#3f9b4f', borde: '#1f5a2a' },
+  piratas: { nombre: '¡Torpedos a babor!', color: '#2c3e50', borde: '#0e151c' },
+  carrera: { nombre: 'Ready, set, go!', color: '#f2b632', borde: '#8a6510' },
   arenas: { nombre: 'Arenas movedizas', corto: 'Retrocedes 3', color: '#c0392b', borde: '#6e1a12', trampa: true },
   monos: { nombre: 'Monos traviesos', corto: 'Pierdes 2 gemas', color: '#c0392b', borde: '#6e1a12', trampa: true },
   lianas: { nombre: 'Lianas enredadas', corto: 'Pierdes un turno', color: '#c0392b', borde: '#6e1a12', trampa: true }
@@ -53,6 +57,14 @@ var RIMAS = {
     'Campanas suenan, el hielo brilla: ¡recoge regalos sin perder la silla!'],
   ballet: ['Constantina da una palmada: ¡a bailar sin perder la pisada!',
     'Un, dos, tres, y una pirueta: ¡sigue el ritmo como una cometa!'],
+  bolas: ['Nieve blanda, nieve fría: ¡derriba al muñeco con puntería!',
+    'Aprieta fuerte, suelta ya: ¡la bola de nieve volando va!'],
+  jungla: ['Liana va y liana viene: ¡suelta a tiempo, que el río te tiene!',
+    'Cocodrilos en el río, mucho ojo, ¡qué lío!: ¡vuela de liana en liana con mucho brío!'],
+  piratas: ['Banderas negras en el mar: ¡con tus torpedos los vas a hundir sin dudar!',
+    '¡Piratas a la vista, capitán!: apunta bien y a pique se irán.'],
+  carrera: ['Preparados, listos… ¡ya!: ¡pulsa rápido y la medalla llegará!',
+    'Cien metros, pista roja: ¡corre veloz y que nadie te coja!'],
   arenas: ['El suelo se hunde, la arena te traga: ¡retrocede 3 casillas deprisa!',
     'Arena que traga, arena que hunde: ¡retrocede 3 casillas y no te hundas!'],
   monos: ['Monos traviesos bajan de la palmera: ¡se llevan 2 gemas a la carrera!',
@@ -103,7 +115,8 @@ function buildPath(n) {
   return { pts: pts, dense: dense, acc: acc, total: total, at: at };
 }
 
-var PRUEBAS = ['trex', 'cachorros', 'esqui', 'pesca', 'lagartijas', 'cangrejos', 'halloween', 'natacion', 'bici', 'patinaje', 'ballet'];
+var PRUEBAS = ['trex', 'cachorros', 'esqui', 'pesca', 'lagartijas', 'cangrejos', 'halloween', 'natacion', 'bici', 'patinaje', 'ballet',
+  'bolas', 'jungla', 'piratas', 'carrera'];
 function createGame(ids) {
   var players = ids.map(function (id) { return { id: id, name: CHARS[id].name, pos: 0, gems: 0, recent: [], skip: false }; });
   /* Casillas trampa: 5, separadas entre sí, nunca en la primera ni en la última. */
@@ -192,6 +205,29 @@ function drawTutu(c, x, y, s) {
   c.strokeStyle = '#ffffff'; c.lineWidth = s * 0.12;
   c.beginPath(); c.moveTo(x - s * 0.25, y - s * 0.85); c.lineTo(x - s * 0.35, y - s * 1.1); c.moveTo(x + s * 0.25, y - s * 0.85); c.lineTo(x + s * 0.35, y - s * 1.1); c.stroke();
 }
+function drawSwingIcon(c, x, y, s) {
+  c.strokeStyle = '#ffffff'; c.lineWidth = s * 0.14; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(x - s * 0.7, y - s); c.lineTo(x + s * 0.2, y + s * 0.3); c.stroke();
+  c.fillStyle = '#ffffff'; ellipse(c, x + s * 0.3, y + s * 0.45, s * 0.22, s * 0.22); c.fill();
+  c.lineWidth = s * 0.08; c.setLineDash([s * 0.15, s * 0.15]);
+  c.beginPath(); c.arc(x - s * 0.7, y - s, s * 1.75, 0.35, 1.25); c.stroke(); c.setLineDash([]);
+}
+function drawSkullIcon(c, x, y, s) {
+  c.strokeStyle = '#ffffff'; c.lineWidth = s * 0.16; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(x - s * 0.8, y + s * 0.2); c.lineTo(x + s * 0.8, y + s * 0.9); c.moveTo(x + s * 0.8, y + s * 0.2); c.lineTo(x - s * 0.8, y + s * 0.9); c.stroke();
+  c.fillStyle = '#ffffff'; ellipse(c, x, y - s * 0.25, s * 0.6, s * 0.55); c.fill();
+  c.fillRect(x - s * 0.3, y, s * 0.6, s * 0.4);
+  c.fillStyle = '#2c3e50'; ellipse(c, x - s * 0.22, y - s * 0.25, s * 0.15, s * 0.17); c.fill(); ellipse(c, x + s * 0.22, y - s * 0.25, s * 0.15, s * 0.17); c.fill();
+}
+function drawMedalIcon(c, x, y, s) {
+  c.fillStyle = '#e74c3c';
+  c.beginPath(); c.moveTo(x - s * 0.6, y - s); c.lineTo(x - s * 0.15, y - s); c.lineTo(x + s * 0.15, y); c.lineTo(x - s * 0.25, y); c.closePath(); c.fill();
+  c.fillStyle = '#2f73c4';
+  c.beginPath(); c.moveTo(x + s * 0.6, y - s); c.lineTo(x + s * 0.15, y - s); c.lineTo(x - s * 0.15, y); c.lineTo(x + s * 0.25, y); c.closePath(); c.fill();
+  c.fillStyle = '#ffd23f'; ellipse(c, x, y + s * 0.35, s * 0.55, s * 0.55); c.fill();
+  c.strokeStyle = '#8a6510'; c.lineWidth = s * 0.1; c.stroke();
+  c.fillStyle = '#8a6510'; setFont(c, s * 0.6, true); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('1', x, y + s * 0.38);
+}
 function drawTipoIcon(c, tipo, x, y, s) {
   if (tipo === 'trex') drawFootprint(c, x, y, s, 'rgba(255,255,255,0.95)');
   else if (tipo === 'cachorros') drawPaw(c, x, y, s, 'rgba(255,255,255,0.95)');
@@ -204,6 +240,10 @@ function drawTipoIcon(c, tipo, x, y, s) {
   else if (tipo === 'bici') drawBikeIcon(c, x, y, s);
   else if (tipo === 'patinaje') drawTreeIcon(c, x, y, s);
   else if (tipo === 'ballet') drawTutu(c, x, y, s);
+  else if (tipo === 'bolas') drawSnowman(c, x, y + s * 1.05, s * 0.028, 0);
+  else if (tipo === 'jungla') drawSwingIcon(c, x, y, s);
+  else if (tipo === 'piratas') drawSkullIcon(c, x, y, s);
+  else if (tipo === 'carrera') drawMedalIcon(c, x, y, s);
   else if (tipo === 'arenas') drawSwirl(c, x, y, s, '#ffe2a8');
   else if (tipo === 'monos') drawBanana(c, x - s * 0.1, y + s * 0.9, s * 1.5);
   else if (tipo === 'lianas') drawVine(c, x, y, s * 0.9, '#c4ff8f');
@@ -617,13 +657,14 @@ BoardScene.prototype.drawRight = function (c) {
   text(c, 'AVENTUREROS!', 1125, 84, 28, '#9b2c14', { title: true });
   text(c, PRUEBAS.length + ' pruebas distintas', 1125, 120, 19, '#5a3a18');
   for (var i = 0; i < PRUEBAS.length; i++) {
-    var col = i % 4, row = Math.floor(i / 4), inRow = row < 2 ? 4 : PRUEBAS.length - 8;
-    drawTile(c, PRUEBAS[i], 1125 + (col - (inRow - 1) / 2) * 54, 158 + row * 50, 40, 0);
+    var filas = Math.ceil(PRUEBAS.length / 4), col = i % 4, row = Math.floor(i / 4);
+    var inRow = row < filas - 1 ? 4 : PRUEBAS.length - 4 * (filas - 1);
+    drawTile(c, PRUEBAS[i], 1125 + (col - (inRow - 1) / 2) * 50, 152 + row * 44, 36, 0);
   }
-  text(c, 'Trampas', 1125, 300, 19, '#9b2c14');
+  text(c, 'Trampas', 1125, 334, 19, '#9b2c14');
   var tr = ['arenas', 'monos', 'lianas'];
   for (var j = 0; j < 3; j++) {
-    var yy = 330 + j * 34;
+    var yy = 362 + j * 32;
     drawTile(c, tr[j], 1036, yy, 28, 0);
     text(c, TIPOS[tr[j]].corto, 1058, yy, 16, '#3a1e08', { align: 'left' });
   }

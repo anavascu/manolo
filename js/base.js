@@ -157,7 +157,13 @@ function keyName(e) {
 }
 /* Teclas que están pulsadas ahora mismo (para moverse mientras se mantienen). */
 var Keys = {};
-window.addEventListener('keyup', function (e) { Keys[keyName(e)] = false; });
+window.addEventListener('keyup', function (e) {
+  var k = keyName(e);
+  Keys[k] = false;
+  if ((k === ' ' || k === 'Enter') && Game.scene && Game.scene.onRelease) Game.scene.onRelease();
+});
+/* Soltar el botón (para los juegos de mantener pulsado). */
+function onRelease() { if (Game.scene && Game.scene.onRelease) Game.scene.onRelease(); }
 window.addEventListener('blur', function () { Keys = {}; });
 window.addEventListener('keydown', function (e) {
   var k = keyName(e);
@@ -184,11 +190,15 @@ function onPointer(cx, cy) {
 }
 if (window.PointerEvent) {
   canvas.addEventListener('pointerdown', function (e) { e.preventDefault(); onPointer(e.clientX, e.clientY); });
+  window.addEventListener('pointerup', onRelease);
+  window.addEventListener('pointercancel', onRelease);
 } else {
   canvas.addEventListener('touchstart', function (e) {
     e.preventDefault(); var t = e.changedTouches[0]; onPointer(t.clientX, t.clientY);
   }, { passive: false });
   canvas.addEventListener('mousedown', function (e) { onPointer(e.clientX, e.clientY); });
+  window.addEventListener('touchend', onRelease);
+  window.addEventListener('mouseup', onRelease);
 }
 
 /* Navegación por menús con flechas. Devuelve el nuevo índice o -1. */
