@@ -1,0 +1,904 @@
+'use strict';
+/* Casillas de ENIGMA: pruebas para pensar, observar y recordar (no de reflejos).
+   - Los tres cocos: seguir con la vista el coco que esconde el cristal.
+   - Las adivinanzas de Manolo: escuchar una adivinanza y elegir el dibujo.
+   - ¿Quién se llevó el cristal?: escuchar las pistas y señalar al ladrón.
+   - El loro repite: repetir la secuencia de tambores de Manolo.
+   - ¿Qué ha cambiado?: mirar una escena y descubrir qué ha cambiado.
+   Para elegir: tocar la respuesta (o hacer clic con el puntero), mover el marco con las flechas y
+   pulsar OK, o con un solo botón: el marco va pasando solo y se pulsa cuando esté en la buena. */
+
+/* ---------- Marco que elige ---------- */
+function Selector() { this.n = 0; this.i = 0; this.prev = 0; this.on = false; this.manual = false; this.mov = -9; this.acc = 0; this.periodo = 1.5; }
+Selector.prototype.empezar = function (n, periodo) {
+  this.n = n; this.i = 0; this.prev = 0; this.on = true; this.acc = 0; this.periodo = periodo; this.mov = -9;
+};
+/* El marco avanza solo (salvo si ya se han usado las flechas o mientras Manolo habla). */
+Selector.prototype.update = function (dt, t, pausa) {
+  if (!this.on || this.manual || pausa || this.n < 2) return;
+  this.acc += dt;
+  if (this.acc >= this.periodo) { this.acc = 0; this.prev = this.i; this.i = (this.i + 1) % this.n; this.mov = t; }
+};
+Selector.prototype.mover = function (d) { this.manual = true; this.i = (this.i + d + this.n) % this.n; Sound.click(); };
+/* Si el marco acababa de moverse solo, se entiende que querías la opción anterior. */
+Selector.prototype.elegido = function (t) { return (!this.manual && t - this.mov < 0.3) ? this.prev : this.i; };
+
+function drawCursor(c, r, t) {
+  var a = 0.65 + 0.35 * Math.sin(t * 7);
+  c.save();
+  c.strokeStyle = 'rgba(255,215,64,' + a + ')'; c.lineWidth = 9;
+  rr(c, r.x - 6, r.y - 6, r.w + 12, r.h + 12, 22); c.stroke();
+  c.strokeStyle = '#fff'; c.lineWidth = 3;
+  rr(c, r.x - 6, r.y - 6, r.w + 12, r.h + 12, 22); c.stroke();
+  /* flechita que bota */
+  var bx = r.x + r.w / 2, by = r.y - 30 + Math.sin(t * 6) * 6;
+  c.fillStyle = '#ffd740';
+  c.beginPath(); c.moveTo(bx - 18, by - 14); c.lineTo(bx + 18, by - 14); c.lineTo(bx, by + 8); c.closePath(); c.fill();
+  outline(c, 3);
+  c.restore();
+}
+function enRect(r, x, y) { return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h; }
+/* Cajas en filas, centradas en el área (x0..x1, y0..y1). */
+function rejilla(n, cols, x0, x1, y0, y1, w, h) {
+  var filas = Math.ceil(n / cols), out = [], gy = (y1 - y0 - filas * h) / (filas + 1);
+  for (var i = 0; i < n; i++) {
+    var f = Math.floor(i / cols), enFila = f < filas - 1 ? cols : n - cols * (filas - 1), k = i - f * cols;
+    var gx = (x1 - x0 - enFila * w) / (enFila + 1);
+    out.push({ x: x0 + gx + k * (w + gx), y: y0 + gy + f * (h + gy), w: w, h: h });
+  }
+  return out;
+}
+
+/* ---------- Voz y subtítulo ---------- */
+function enigmaDecir(g, partes, texto) {
+  if (typeof partes === 'string') partes = [partes];
+  texto = texto || partes.join(' ');
+  g.msg = texto;
+  g.vozOk = window.Voz ? Voz.decir(partes, texto) : false;
+  g.vozIni = g.t; g.vozMin = g.vozOk ? 0.5 : 1 + texto.length * 0.05;
+}
+function enigmaCallado(g) { return g.t - (g.vozIni || 0) > (g.vozMin || 0) && !(g.vozOk && Voz.hablando()); }
+function drawSubtitulo(c, msg, y) {
+  if (!msg) return;
+  setFont(c, 28, true);
+  var ls = wrapLines(c, msg, 1000), h = ls.length * 34 + 22;
+  c.fillStyle = 'rgba(255,248,225,0.94)'; rr(c, 120, y, 1040, h, 18); c.fill();
+  c.strokeStyle = '#7a3b10'; c.lineWidth = 3; rr(c, 120, y, 1040, h, 18); c.stroke();
+  for (var i = 0; i < ls.length; i++) text(c, ls[i], 640, y + 28 + i * 34, 28, '#3a1e08', { bold: true });
+}
+function fondoEnigma(c, t, col) {
+  drawJungleBg(c, t);
+  c.fillStyle = col || 'rgba(40,10,60,0.35)'; c.fillRect(0, 0, W, H);
+}
+
+/* Lo que tienen en común: flechas, OK y toques para elegir. */
+function enigmaMix(C) {
+  var P = C.prototype;
+  P.tap = function () {
+    if (this.fase === 'elegir') this.elegir(this.sel.elegido(this.t));
+  };
+  P.onKey = function (k) {
+    if (this.state !== 'play') return false;
+    var izq = k === 'ArrowLeft' || k === 'ArrowUp', der = k === 'ArrowRight' || k === 'ArrowDown';
+    if (!izq && !der) return false;
+    if (this.flecha) return this.flecha(k);
+    if (this.fase === 'elegir') this.sel.mover(izq ? -1 : 1);
+    return true;
+  };
+  P.onTap = function (x, y) {
+    if (this.state !== 'play') return false;
+    if (this.tocar && this.tocar(x, y)) return true;
+    if (this.fase !== 'elegir') return true;
+    var r = this.opciones();
+    for (var i = 0; i < r.length; i++) if (enRect(r[i], x, y)) { this.sel.i = i; this.elegir(i); return true; }
+    return true;
+  };
+  P.anim = function (dt) {
+    this.sel.update(dt, this.t, this.vozOk && Voz.hablando());
+    if (this.state === 'play' && this.espera > 0) {
+      this.espera -= dt;
+      if (this.espera <= 0 && this.luego) { var f = this.luego; this.luego = null; f.call(this); }
+    }
+    if (this.anim2) this.anim2(dt);
+  };
+  P.step = function () {};
+  P.despues = function (seg, f) { this.espera = seg; this.luego = f; };
+  P.gems = function () { return this.ok; };
+  P.frac = function () { return this.ok / this.target; };
+  P.label = function () { return 'Aciertos: ' + this.ok + ' de ' + this.target; };
+  P.acierto = function () {
+    this.ok++; Sound.gem(); Particles.burst(640, 360, '#ffd23f', 24);
+    enigmaDecir(this, [FRASES.correcto]);
+  };
+  P.error = function (why) {
+    Sound.bad(); this.fase = 'error'; this.shake = 0.6;
+    enigmaDecir(this, [FRASES.ohNo]);
+    this.despues(2.2, function () { this.lose(why); });
+  };
+  P.siguiente = function () {
+    if (this.ok >= this.target) { this.win(); return; }
+    this.ronda();
+  };
+}
+
+/* ---------- Dibujos para adivinanzas y para «¿Qué ha cambiado?» ----------
+   Cada dibujo cabe en un cuadrado de unos 100 × 100 centrado en (x, y) cuando s = 1. */
+function dibElefante(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s * 0.9, s * 0.9);
+  c.fillStyle = '#9aa5b1';
+  for (var p = 0; p < 4; p++) { rr(c, -34 + p * 16, 10, 12, 30, 5); c.fill(); outline(c, 2); }
+  ellipse(c, -4, 0, 40, 28); c.fill(); outline(c, 2.5);
+  ellipse(c, 30, -14, 22, 20); c.fill(); outline(c, 2.5);
+  c.fillStyle = '#b8c2cc'; ellipse(c, 20, -12, 14, 20); c.fill(); outline(c, 2);
+  c.strokeStyle = '#9aa5b1'; c.lineWidth = 9; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(46, -8); c.quadraticCurveTo(56, 18, 46, 34); c.stroke();
+  c.strokeStyle = OUT; c.lineWidth = 2;
+  c.fillStyle = '#111'; ellipse(c, 36, -20, 3, 3.5); c.fill();
+  c.strokeStyle = '#9aa5b1'; c.lineWidth = 4; c.beginPath(); c.moveTo(-44, -4); c.lineTo(-52, 8); c.stroke();
+  c.restore();
+}
+function dibSol(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.strokeStyle = '#ffb300'; c.lineWidth = 6; c.lineCap = 'round';
+  for (var i = 0; i < 12; i++) { var a = i * Math.PI / 6; c.beginPath(); c.moveTo(Math.cos(a) * 34, Math.sin(a) * 34); c.lineTo(Math.cos(a) * 48, Math.sin(a) * 48); c.stroke(); }
+  c.fillStyle = '#ffd740'; ellipse(c, 0, 0, 30, 30); c.fill(); outline(c, 2.5);
+  c.fillStyle = '#5a3a08'; ellipse(c, -10, -6, 3, 4); c.fill(); ellipse(c, 10, -6, 3, 4); c.fill();
+  c.strokeStyle = '#5a3a08'; c.lineWidth = 3; c.beginPath(); c.arc(0, 4, 12, 0.3, Math.PI - 0.3); c.stroke();
+  c.restore();
+}
+function dibLuna(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = '#fff3b0';
+  c.beginPath(); c.arc(0, 0, 40, Math.PI * 0.35, Math.PI * 1.65); c.quadraticCurveTo(-6, 0, 13, 38); c.closePath(); c.fill(); outline(c, 2.5);
+  c.fillStyle = '#e8d77c'; ellipse(c, -20, -10, 6, 6); c.fill(); ellipse(c, -12, 16, 4, 4); c.fill();
+  c.fillStyle = '#fff'; drawStar(c, 32, -30, 8, '#fff'); drawStar(c, 36, 20, 6, '#fff');
+  c.restore();
+}
+function dibPera(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = '#9ccc65';
+  c.beginPath(); c.moveTo(0, -36); c.bezierCurveTo(16, -36, 12, -6, 30, 12); c.bezierCurveTo(44, 30, 26, 46, 0, 46);
+  c.bezierCurveTo(-26, 46, -44, 30, -30, 12); c.bezierCurveTo(-12, -6, -16, -36, 0, -36); c.closePath(); c.fill(); outline(c, 2.5);
+  c.fillStyle = 'rgba(255,255,255,0.35)'; ellipse(c, -14, 16, 6, 12, 0.3); c.fill();
+  c.strokeStyle = '#6d4c41'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, -36); c.lineTo(4, -48); c.stroke();
+  c.fillStyle = '#43a047'; ellipse(c, 14, -44, 11, 5, -0.4); c.fill(); outline(c, 1.5);
+  c.restore();
+}
+function dibReloj(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = '#e53935'; ellipse(c, -26, -36, 11, 11); c.fill(); outline(c, 2); ellipse(c, 26, -36, 11, 11); c.fill(); outline(c, 2);
+  c.fillStyle = '#e53935'; ellipse(c, 0, 4, 40, 40); c.fill(); outline(c, 2.5);
+  c.fillStyle = '#fffdf5'; ellipse(c, 0, 4, 32, 32); c.fill(); outline(c, 1.5);
+  c.fillStyle = '#3a2a1a';
+  for (var i = 0; i < 12; i++) { var a = i * Math.PI / 6; ellipse(c, Math.cos(a) * 26, 4 + Math.sin(a) * 26, i % 3 ? 1.6 : 3, i % 3 ? 1.6 : 3); c.fill(); }
+  c.strokeStyle = '#3a2a1a'; c.lineWidth = 4; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(0, 4); c.lineTo(0, -16); c.stroke();
+  c.beginPath(); c.moveTo(0, 4); c.lineTo(14, 10); c.stroke();
+  c.restore();
+}
+function dibLibro(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = '#1e63c7'; rr(c, -40, -34, 80, 70, 6); c.fill(); outline(c, 2.5);
+  c.fillStyle = '#fffdf5'; c.fillRect(-36, 28, 74, 6);
+  c.fillStyle = '#0d3f86'; c.fillRect(-40, -34, 12, 70);
+  c.fillStyle = '#ffd740'; drawStar(c, 6, -2, 16, '#ffd740');
+  c.restore();
+}
+function dibParaguas(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.strokeStyle = '#5d4037'; c.lineWidth = 5; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(0, -30); c.lineTo(0, 34); c.arc(-9, 34, 9, 0, Math.PI); c.stroke();
+  var cols = ['#e53935', '#fdd835', '#1e88e5', '#43a047'];
+  for (var i = 0; i < 4; i++) {
+    c.fillStyle = cols[i];
+    c.beginPath(); c.moveTo(0, -38);
+    c.arc(0, -4, 46, Math.PI + i * Math.PI / 4, Math.PI + (i + 1) * Math.PI / 4); c.closePath(); c.fill();
+  }
+  c.beginPath(); c.arc(0, -4, 46, Math.PI, 0); c.closePath(); outline(c, 2.5);
+  c.fillStyle = '#5d4037'; ellipse(c, 0, -42, 4, 4); c.fill();
+  c.restore();
+}
+function dibCaracol(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = '#c5a880';
+  c.beginPath(); c.moveTo(-46, 30); c.quadraticCurveTo(-10, 22, 30, 26); c.quadraticCurveTo(44, 20, 44, 0); c.quadraticCurveTo(50, -6, 52, 10);
+  c.quadraticCurveTo(52, 36, 20, 36); c.lineTo(-46, 36); c.closePath(); c.fill(); outline(c, 2);
+  c.strokeStyle = '#c5a880'; c.lineWidth = 3; c.beginPath(); c.moveTo(42, -2); c.lineTo(38, -22); c.moveTo(48, 0); c.lineTo(56, -18); c.stroke();
+  c.fillStyle = '#111'; ellipse(c, 38, -24, 3, 3); c.fill(); ellipse(c, 56, -20, 3, 3); c.fill();
+  c.fillStyle = '#e67e22'; ellipse(c, -6, -2, 32, 30); c.fill(); outline(c, 2.5);
+  drawSwirl(c, -6, -2, 30, '#a04000');
+  c.restore();
+}
+function dibArana(c, x, y, s, t) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, -50); c.lineTo(0, -10); c.stroke();
+  c.strokeStyle = '#2b2b2b'; c.lineWidth = 4; c.lineCap = 'round';
+  for (var i = 0; i < 4; i++) for (var sd = -1; sd <= 1; sd += 2) {
+    var yy = -6 + i * 7;
+    c.beginPath(); c.moveTo(sd * 10, yy); c.lineTo(sd * 30, yy - 14 + i * 3); c.lineTo(sd * 42, yy + 8 + i * 6); c.stroke();
+  }
+  c.fillStyle = '#3d3d3d'; ellipse(c, 0, 10, 18, 20); c.fill(); outline(c, 2);
+  ellipse(c, 0, -12, 12, 11); c.fill(); outline(c, 2);
+  c.fillStyle = '#fff'; ellipse(c, -5, -13, 4, 5); c.fill(); ellipse(c, 5, -13, 4, 5); c.fill();
+  c.fillStyle = '#111'; ellipse(c, -4, -12, 2, 2.5); c.fill(); ellipse(c, 6, -12, 2, 2.5); c.fill();
+  c.restore();
+}
+function dibCoco(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = '#7b4a26'; ellipse(c, 0, 0, 38, 40); c.fill(); outline(c, 2.5);
+  c.strokeStyle = 'rgba(40,20,5,0.45)'; c.lineWidth = 2;
+  for (var i = 0; i < 9; i++) { c.beginPath(); c.moveTo(-30 + i * 7, -26 + (i % 3) * 6); c.lineTo(-26 + i * 7, -14 + (i % 3) * 6); c.stroke(); }
+  c.fillStyle = '#2b160a'; ellipse(c, -9, -16, 5, 6); c.fill(); ellipse(c, 9, -16, 5, 6); c.fill(); ellipse(c, 0, -4, 5, 6); c.fill();
+  c.restore();
+}
+function dibMurcielago(c, x, y, s, t) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  var f = Math.sin((t || 0) * 8) * 6;
+  c.fillStyle = '#4a3b5c';
+  for (var sd = -1; sd <= 1; sd += 2) {
+    c.beginPath(); c.moveTo(sd * 8, -6); c.quadraticCurveTo(sd * 30, -30 - f, sd * 52, -18 - f);
+    c.quadraticCurveTo(sd * 44, -4, sd * 46, 6); c.quadraticCurveTo(sd * 36, 0, sd * 32, 10);
+    c.quadraticCurveTo(sd * 22, 4, sd * 18, 14); c.quadraticCurveTo(sd * 12, 6, sd * 6, 10); c.closePath(); c.fill(); outline(c, 2);
+  }
+  ellipse(c, 0, 2, 14, 18); c.fill(); outline(c, 2);
+  c.beginPath(); c.moveTo(-10, -10); c.lineTo(-7, -26); c.lineTo(-2, -12); c.moveTo(10, -10); c.lineTo(7, -26); c.lineTo(2, -12); c.fill();
+  c.fillStyle = '#ffeb3b'; ellipse(c, -5, -4, 3.5, 3.5); c.fill(); ellipse(c, 5, -4, 3.5, 3.5); c.fill();
+  c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-4, 6); c.lineTo(-2, 11); c.lineTo(0, 6); c.moveTo(4, 6); c.lineTo(2, 11); c.lineTo(0, 6); c.fill();
+  c.restore();
+}
+
+var DIBUJOS = {
+  elefante: { n: 'el elefante', d: dibElefante },
+  sol: { n: 'el sol', d: dibSol },
+  platano: { n: 'el plátano', d: function (c, x, y, s) { drawBanana(c, x - 8 * s, y + 6 * s, 60 * s); } },
+  pez: { n: 'el pez', d: function (c, x, y, s, t) { drawFish(c, x + 6 * s, y, 1, 1.7 * s, '#ff9f1c', t); } },
+  cangrejo: { n: 'el cangrejo', d: function (c, x, y, s, t) { drawCrab(c, x, y + 30 * s, 1.2 * s, false, t); } },
+  muneco: { n: 'el muñeco de nieve', d: function (c, x, y, s, t) { drawSnowman(c, x, y + 46 * s, 1.45 * s, t); } },
+  calabaza: { n: 'la calabaza', d: function (c, x, y, s) { drawPumpkin(c, x, y + 30 * s, 1.85 * s, true); } },
+  loro: { n: 'el loro', d: function (c, x, y, s, t) { drawManolo(c, x + 4 * s, y + 44 * s, 0.56 * s, t); } },
+  perro: { n: 'el perro', d: function (c, x, y, s, t) { drawPuppy(c, x - 6 * s, y + 42 * s, 1.6 * s, { t: t, noShadow: true }); } },
+  estrella: { n: 'la estrella', d: function (c, x, y, s) { drawStar(c, x, y + 4 * s, 46 * s, '#ffd23f'); outline(c, 2.5); } },
+  trex: { n: 'el T-Rex', d: function (c, x, y, s, t) { drawTRex(c, x - 2 * s, y + 40 * s, 0.26 * s, t, { run: false }); } },
+  pinguino: { n: 'el pingüino', d: function (c, x, y, s, t) { drawPenguin(c, x, y + 44 * s, 1.75 * s, t); } },
+  pera: { n: 'la pera', d: dibPera },
+  reloj: { n: 'el reloj', d: dibReloj },
+  libro: { n: 'el libro', d: dibLibro },
+  paraguas: { n: 'el paraguas', d: dibParaguas },
+  caracol: { n: 'el caracol', d: dibCaracol },
+  arana: { n: 'la araña', d: dibArana },
+  huevo: { n: 'el huevo', d: function (c, x, y, s) { drawEgg(c, x, y, 40 * s); } },
+  luna: { n: 'la luna', d: dibLuna },
+  coco: { n: 'el coco', d: dibCoco },
+  murcielago: { n: 'el murciélago', d: dibMurcielago },
+  regalo: { n: 'el regalo', d: function (c, x, y, s) { drawGift(c, x, y + 46 * s, 2.5 * s, '#e53935', '#ffd23f'); } },
+  medusa: { n: 'la medusa', d: function (c, x, y, s, t) { drawJelly(c, x, y - 14 * s, 1.25 * s, t, '#f78fb3'); } },
+  gema: { n: 'la gema', d: function (c, x, y, s) { drawGem(c, x, y, 40 * s, '#2ee6c9'); } },
+  hueso: { n: 'el hueso', d: function (c, x, y, s) { drawBone(c, x, y, 40 * s); } }
+};
+function dibujar(c, k, x, y, s, t) { c.save(); DIBUJOS[k].d(c, x, y, s, t || 0); c.restore(); }
+function nombreDib(k) { var n = DIBUJOS[k].n; n = n.substring(n.indexOf(' ') + 1); return n.charAt(0).toUpperCase() + n.substring(1); }
+
+/* =====================================================================
+   LOS TRES COCOS
+   ===================================================================== */
+function TrileroGame(player, onDone) {
+  miniSetup(this, player, onDone);
+  var L = this.L;
+  this.n = [3, 3, 3, 4][L]; this.cambios = [3, 5, 7, 10][L]; this.dur = [0.95, 0.7, 0.5, 0.36][L];
+  this.target = [2, 2, 3, 3][L]; this.periodo = [1.7, 1.5, 1.3, 1.2][L];
+  this.sel = new Selector();
+  this.reset();
+}
+miniDefine(TrileroGame, {
+  titulo: 'Los tres cocos',
+  intro: ['Manolo esconde el cristal mágico debajo de un coco y luego los mezcla.',
+    '¡No le quites el ojo de encima! Cuando paren, elige el coco donde está el cristal.'],
+  falloT: '¡Se escapó el cristal!', falloM: function (g) { return g.why || 'El cristal estaba en otro coco.'; },
+  finT: '¡Qué buena vista!', finM: function (g) { return 'Has encontrado el cristal ' + g.ok + ' veces y ganas ' + g.ok + (g.ok === 1 ? ' gema.' : ' gemas.'); }
+});
+enigmaMix(TrileroGame);
+TrileroGame.frases = ['¡Mira bien dónde escondo el cristal!', '¿Dónde está el cristal?', '¡Allá vamos!'];
+TrileroGame.prototype.reset = function () {
+  this.ok = 0; this.fase = 'espera'; this.msg = ''; this.espera = 0; this.luego = null; this.sel.on = false;
+  this.cocos = []; for (var i = 0; i < this.n; i++) this.cocos.push({ slot: i, lift: 0, up: false });
+  this.conGema = 0; this.mov = null;
+};
+TrileroGame.prototype.start = function () { this.ronda(); };
+TrileroGame.prototype.slotX = function (i) { var sep = this.n === 4 ? 240 : 270; return 640 + (i - (this.n - 1) / 2) * sep; };
+TrileroGame.prototype.ronda = function () {
+  for (var i = 0; i < this.n; i++) { this.cocos[i].up = false; this.cocos[i].slot = i; }
+  this.conGema = randInt(0, this.n - 1);
+  this.cocos[this.conGema].up = true;
+  this.fase = 'mostrar'; this.sel.on = false; this.mov = null;
+  enigmaDecir(this, '¡Mira bien dónde escondo el cristal!');
+  this.despues(2.6, function () {
+    this.cocos[this.conGema].up = false;
+    this.despues(0.8, function () { this.fase = 'mezclar'; this.quedan = this.cambios; this.nuevoCambio(); enigmaDecir(this, '¡Allá vamos!'); });
+  });
+};
+TrileroGame.prototype.nuevoCambio = function () {
+  var a = randInt(0, this.n - 1), b = randInt(0, this.n - 2);
+  if (b >= a) b++;
+  this.mov = { a: a, b: b, k: 0 };
+  Sound.swish();
+};
+TrileroGame.prototype.step = function (dt) {
+  if (this.fase !== 'mezclar' || !this.mov) return;
+  this.mov.k += dt / this.dur;
+  if (this.mov.k >= 1) {
+    for (var i = 0; i < this.n; i++) {
+      var co = this.cocos[i];
+      if (co.slot === this.mov.a) co.slot = this.mov.b; else if (co.slot === this.mov.b) co.slot = this.mov.a;
+    }
+    this.quedan--;
+    if (this.quedan > 0) this.nuevoCambio();
+    else {
+      this.mov = null; this.fase = 'elegir';
+      this.sel.empezar(this.n, this.periodo);
+      enigmaDecir(this, '¿Dónde está el cristal?');
+    }
+  }
+};
+TrileroGame.prototype.anim2 = function (dt) {
+  for (var i = 0; i < this.n; i++) { var co = this.cocos[i]; co.lift = clamp(co.lift + (co.up ? dt : -dt) * 4, 0, 1); }
+};
+TrileroGame.prototype.opciones = function () {
+  var r = [];
+  for (var i = 0; i < this.n; i++) r.push({ x: this.slotX(i) - 105, y: 330, w: 210, h: 250 });
+  return r;
+};
+TrileroGame.prototype.cocoEn = function (slot) { for (var i = 0; i < this.n; i++) if (this.cocos[i].slot === slot) return i; return 0; };
+TrileroGame.prototype.elegir = function (slot) {
+  if (this.fase !== 'elegir') return;
+  this.fase = 'revelar'; this.sel.on = false;
+  var i = this.cocoEn(slot);
+  this.cocos[i].up = true;
+  if (i === this.conGema) {
+    this.acierto();
+    this.despues(2, this.siguiente);
+  } else {
+    var self = this;
+    this.error('El cristal estaba en otro coco.');
+    setTimeout(function () { self.cocos[self.conGema].up = true; }, 700);
+  }
+};
+function drawCocoMitad(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = 'rgba(0,0,0,0.25)'; ellipse(c, 0, 4, 84, 14); c.fill();
+  c.beginPath(); c.moveTo(-80, 0); c.bezierCurveTo(-80, -120, 80, -120, 80, 0); c.closePath();
+  var g = c.createLinearGradient(-80, -100, 80, 0); g.addColorStop(0, '#9a6136'); g.addColorStop(1, '#5d3418');
+  c.fillStyle = g; c.fill(); outline(c, 3);
+  c.strokeStyle = 'rgba(30,15,5,0.4)'; c.lineWidth = 2.5;
+  for (var i = 0; i < 14; i++) { var px = -60 + i * 9, py = -30 - Math.sin((i / 13) * Math.PI) * 50; c.beginPath(); c.moveTo(px, py); c.lineTo(px + 5, py + 16); c.stroke(); }
+  c.fillStyle = '#2b160a'; ellipse(c, -14, -66, 7, 8); c.fill(); ellipse(c, 14, -66, 7, 8); c.fill(); ellipse(c, 0, -52, 7, 8); c.fill();
+  c.fillStyle = '#fff6e0'; c.fillRect(-80, -6, 160, 7);
+  c.restore();
+}
+TrileroGame.prototype.world = function (c) {
+  fondoEnigma(c, this.t, 'rgba(30,10,40,0.25)');
+  drawWood(c, 120, 560, 1040, 120, 20);
+  drawManolo(c, 1200, 575, 1.2, this.t, { talk: this.vozOk && Voz.hablando(), facing: 1, flap: this.fase === 'mezclar' });
+  var orden = [];
+  for (var i = 0; i < this.n; i++) orden.push(i);
+  var m = this.mov, self = this;
+  /* el que pasa por detrás se dibuja primero */
+  if (m) orden.sort(function (a, b) { return (self.cocos[a].slot === m.b ? 0 : 1) - (self.cocos[b].slot === m.b ? 0 : 1); });
+  var base = 580;
+  /* cristal */
+  var cg = this.cocos[this.conGema], gx = this.slotX(cg.slot);
+  if (cg.lift > 0.05 || this.fase === 'revelar' || this.fase === 'error') drawGem(c, gx, base - 40, 30, '#2ee6c9');
+  for (var q = 0; q < orden.length; q++) {
+    var co = this.cocos[orden[q]], x = this.slotX(co.slot), y = base;
+    if (m && (co.slot === m.a || co.slot === m.b)) {
+      var e = 0.5 - 0.5 * Math.cos(Math.PI * clamp(m.k, 0, 1)), dest = co.slot === m.a ? m.b : m.a;
+      x = lerp(this.slotX(co.slot), this.slotX(dest), e);
+      y = base + (co.slot === m.a ? -1 : 0.4) * Math.sin(Math.PI * e) * 70;
+    }
+    drawCocoMitad(c, x, y - co.lift * 150, 1);
+  }
+  if (this.fase === 'elegir') drawCursor(c, this.opciones()[this.sel.i], this.t);
+  if (this.msg && this.fase !== 'mezclar') drawSubtitulo(c, this.msg, 120);
+};
+
+/* =====================================================================
+   LAS ADIVINANZAS DE MANOLO
+   ===================================================================== */
+var ADIVINANZAS = [
+  { t: 'Tengo una trompa muy larga, unas orejas enormes y soy grande y gris. ¿Quién soy?', r: 'elefante', f: 0 },
+  { t: 'Salgo por el día, me escondo por la noche, y doy luz y calor. ¿Quién soy?', r: 'sol', f: 0 },
+  { t: 'Soy amarillo, tengo forma de luna y a los monos les encanto. ¿Qué soy?', r: 'platano', f: 0 },
+  { t: 'Vivo en el agua, tengo aletas y escamas, y nado sin parar. ¿Quién soy?', r: 'pez', f: 0 },
+  { t: 'Camino de lado, tengo dos pinzas y vivo en la playa. ¿Quién soy?', r: 'cangrejo', f: 0 },
+  { t: 'Soy blanco y frío, tengo nariz de zanahoria y con el sol me derrito. ¿Quién soy?', r: 'muneco', f: 0 },
+  { t: 'Soy redonda y naranja, y en Halloween me ponen una cara. ¿Qué soy?', r: 'calabaza', f: 0 },
+  { t: 'Tengo plumas de colores, sé hablar y repito todo lo que dices. ¿Quién soy?', r: 'loro', f: 0 },
+  { t: 'Ladro, muevo la cola y me encanta jugar con los niños. ¿Quién soy?', r: 'perro', f: 0 },
+  { t: 'Brillo de noche en el cielo y tengo cinco puntas. ¿Qué soy?', r: 'estrella', f: 0 },
+  { t: 'Soy un dinosaurio enorme, con los brazos cortitos y unos dientes muy grandes. ¿Quién soy?', r: 'trex', f: 0 },
+  { t: 'Soy un pájaro blanco y negro: no sé volar, pero nado muy bien entre el hielo. ¿Quién soy?', r: 'pinguino', f: 0 },
+  { t: 'Soy una caja con un lazo, y en tu cumpleaños te pongo muy contento. ¿Qué soy?', r: 'regalo', f: 0 },
+  { t: 'Oro parece, plata no es. ¿Qué es?', r: 'platano', f: 1 },
+  { t: 'Blanca por dentro, verde por fuera; si quieres que te lo diga, espera.', r: 'pera', f: 1 },
+  { t: 'Tiene agujas y no sabe coser; tiene números y no sabe leer.', r: 'reloj', f: 1 },
+  { t: 'Tiene hojas y no es árbol; tiene lomo y no es caballo.', r: 'libro', f: 1 },
+  { t: 'Me abro cuando llueve y me cierro cuando sale el sol.', r: 'paraguas', f: 1 },
+  { t: 'Lleva su casa a cuestas, camina sin tener patas y deja un rastro de plata.', r: 'caracol', f: 1 },
+  { t: 'En lo alto vive, en lo alto mora, en lo alto teje la tejedora.', r: 'arana', f: 1 },
+  { t: 'Una cajita blanca como la cal: todos la saben abrir, nadie la sabe cerrar.', r: 'huevo', f: 1 },
+  { t: 'Salgo de noche, redonda como un queso; unas veces estoy entera y otras, a medias.', r: 'luna', f: 1 },
+  { t: 'Tiene ojos y no ve, tiene agua y no la bebe, tiene carne y no la come.', r: 'coco', f: 1 },
+  { t: 'Vuelo de noche, duermo de día, y nunca verás plumas en el ala mía.', r: 'murcielago', f: 1 }
+];
+function AdivinanzasGame(player, onDone) {
+  miniSetup(this, player, onDone);
+  var L = this.L;
+  this.nOp = [3, 3, 4, 4][L]; this.target = [2, 3, 3, 3][L]; this.periodo = [1.8, 1.6, 1.4, 1.3][L];
+  this.sel = new Selector();
+  var pool = [];
+  for (var i = 0; i < ADIVINANZAS.length; i++) if ((ADIVINANZAS[i].f === 1) === (L >= 2)) pool.push(ADIVINANZAS[i]);
+  this.pool = shuffle(pool); this.usadas = 0;
+  this.reset();
+}
+miniDefine(AdivinanzasGame, {
+  titulo: 'Las adivinanzas de Manolo',
+  intro: ['Manolo te dirá una adivinanza. ¡Escucha con atención!',
+    'Después, elige el dibujo con la respuesta. Si quieres oírla otra vez, toca a Manolo.'],
+  falloT: '¡Uy, esa no era!', falloM: function (g) { return g.why || 'Esa no era la respuesta.'; },
+  finT: '¡Eres un genio!', finM: function (g) { return 'Has acertado ' + g.ok + ' adivinanzas y ganas ' + g.ok + ' gemas.'; }
+});
+enigmaMix(AdivinanzasGame);
+AdivinanzasGame.frases = (function () { var f = []; for (var i = 0; i < ADIVINANZAS.length; i++) f.push(ADIVINANZAS[i].t); return f; })();
+AdivinanzasGame.prototype.reset = function () {
+  this.ok = 0; this.fase = 'espera'; this.msg = ''; this.espera = 0; this.luego = null; this.sel.on = false; this.adiv = null; this.ops = [];
+};
+AdivinanzasGame.prototype.start = function () { this.ronda(); };
+AdivinanzasGame.prototype.ronda = function () {
+  if (this.usadas >= this.pool.length) { this.pool = shuffle(this.pool); this.usadas = 0; }
+  var a = this.pool[this.usadas++], otros = [];
+  for (var k in DIBUJOS) if (k !== a.r) otros.push(k);
+  otros = shuffle(otros);
+  this.adiv = a; this.ops = shuffle([a.r].concat(otros.slice(0, this.nOp - 1)));
+  this.fase = 'elegir'; this.elegida = -1;
+  this.sel.empezar(this.nOp, this.periodo);
+  enigmaDecir(this, a.t);
+};
+AdivinanzasGame.prototype.opciones = function () {
+  var w = this.nOp === 4 ? 200 : 230;
+  return rejilla(this.nOp, this.nOp, 60, 1060, 330, 680, w, 250);
+};
+AdivinanzasGame.prototype.tocar = function (x, y) {
+  if (Math.abs(x - 1160) < 90 && y > 300 && y < 560 && this.adiv && this.fase === 'elegir') { enigmaDecir(this, this.adiv.t); return true; }
+  return false;
+};
+AdivinanzasGame.prototype.elegir = function (i) {
+  if (this.fase !== 'elegir') return;
+  this.fase = 'revelar'; this.elegida = i; this.sel.on = false;
+  if (this.ops[i] === this.adiv.r) { this.acierto(); this.despues(2, this.siguiente); }
+  else this.error('Era ' + DIBUJOS[this.adiv.r].n + '.');
+};
+AdivinanzasGame.prototype.world = function (c) {
+  fondoEnigma(c, this.t);
+  var habla = this.vozOk && Voz.hablando();
+  drawManolo(c, 1160, 540, 1.5, this.t, { talk: habla, facing: 1 });
+  if (this.fase === 'elegir') text(c, 'Tócame para oírla otra vez', 1160, 580, 17, '#fff', { stroke: '#000', strokeW: 4 });
+  if (this.adiv) drawSubtitulo(c, this.adiv.t, 112);
+  var r = this.opciones();
+  for (var i = 0; i < this.ops.length; i++) {
+    var b = r[i], bueno = this.ops[i] === this.adiv.r, fin = this.fase === 'revelar' || this.fase === 'error';
+    c.fillStyle = fin && bueno ? '#c8f7c5' : (fin && i === this.elegida ? '#ffc9c9' : 'rgba(255,248,225,0.95)');
+    rr(c, b.x, b.y, b.w, b.h, 20); c.fill();
+    c.strokeStyle = '#7a3b10'; c.lineWidth = 3; rr(c, b.x, b.y, b.w, b.h, 20); c.stroke();
+    dibujar(c, this.ops[i], b.x + b.w / 2, b.y + 105, 1.3, this.t);
+    text(c, nombreDib(this.ops[i]), b.x + b.w / 2, b.y + b.h - 28, fitSize(c, nombreDib(this.ops[i]), b.w - 20, 26), '#3a1e08', { bold: true });
+  }
+  if (this.fase === 'elegir') drawCursor(c, r[this.sel.i], this.t);
+};
+
+/* =====================================================================
+   ¿QUIÉN SE LLEVÓ EL CRISTAL? (detective)
+   ===================================================================== */
+var CAMISETAS = [{ n: 'roja', c: '#e74c3c' }, { n: 'azul', c: '#2f73c4' }, { n: 'verde', c: '#2ecc71' }, { n: 'amarilla', c: '#f1c40f' }];
+var RASGOS = [
+  { k: 'sombrero', si: 'El ladrón lleva sombrero.', no: 'El ladrón no lleva sombrero.' },
+  { k: 'gafas', si: 'El ladrón lleva gafas.', no: 'El ladrón no lleva gafas.' },
+  { k: 'bufanda', si: 'El ladrón lleva bufanda.', no: 'El ladrón no lleva bufanda.' }
+];
+function drawSospechoso(c, x, y, s, a, t, gris) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  if (gris) c.globalAlpha = 0.3;
+  var fur = '#8d5a3b', cara = '#f1c79b', bob = Math.sin(t * 2 + x) * 2;
+  c.fillStyle = 'rgba(0,0,0,0.25)'; ellipse(c, 0, 0, 44, 8); c.fill();
+  /* cola */
+  c.strokeStyle = fur; c.lineWidth = 7; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(24, -30); c.bezierCurveTo(70, -30, 60, -90, 40, -80); c.stroke();
+  c.translate(0, bob);
+  /* piernas y cuerpo con camiseta */
+  c.fillStyle = fur; rr(c, -22, -40, 16, 40, 7); c.fill(); outline(c, 2); rr(c, 6, -40, 16, 40, 7); c.fill(); outline(c, 2);
+  c.fillStyle = CAMISETAS[a.color].c; rr(c, -30, -104, 60, 70, 20); c.fill(); outline(c, 2.5);
+  c.fillStyle = fur; rr(c, -44, -98, 16, 50, 8); c.fill(); outline(c, 2); rr(c, 28, -98, 16, 50, 8); c.fill(); outline(c, 2);
+  /* cabeza */
+  var hy = -132;
+  c.fillStyle = fur; ellipse(c, -32, hy, 12, 12); c.fill(); outline(c, 2); ellipse(c, 32, hy, 12, 12); c.fill(); outline(c, 2);
+  ellipse(c, 0, hy, 34, 32); c.fill(); outline(c, 2.5);
+  c.fillStyle = cara; ellipse(c, 0, hy + 6, 24, 22); c.fill();
+  c.fillStyle = '#111'; ellipse(c, -9, hy - 2, 3.5, 4.5); c.fill(); ellipse(c, 9, hy - 2, 3.5, 4.5); c.fill();
+  c.strokeStyle = '#5a3a1a'; c.lineWidth = 2.5; c.beginPath(); c.arc(0, hy + 10, 9, 0.3, Math.PI - 0.3); c.stroke();
+  if (a.gafas) {
+    c.strokeStyle = '#111'; c.lineWidth = 3;
+    ellipse(c, -10, hy - 2, 9, 8); c.stroke(); ellipse(c, 10, hy - 2, 9, 8); c.stroke();
+    c.beginPath(); c.moveTo(-1, hy - 2); c.lineTo(1, hy - 2); c.stroke();
+    c.fillStyle = 'rgba(150,210,255,0.35)'; ellipse(c, -10, hy - 2, 8, 7); c.fill(); ellipse(c, 10, hy - 2, 8, 7); c.fill();
+  }
+  if (a.bufanda) {
+    c.fillStyle = '#8e44ad'; rr(c, -30, hy + 24, 60, 14, 7); c.fill(); outline(c, 2);
+    rr(c, 10, hy + 30, 13, 36, 5); c.fill(); outline(c, 2);
+    c.fillStyle = '#d2a8e8'; c.fillRect(-20, hy + 27, 6, 8); c.fillRect(0, hy + 27, 6, 8); c.fillRect(13, hy + 48, 8, 5);
+  }
+  if (a.sombrero) {
+    c.fillStyle = '#3e2723'; ellipse(c, 0, hy - 26, 42, 8); c.fill(); outline(c, 2);
+    rr(c, -24, hy - 62, 48, 38, 6); c.fill(); outline(c, 2);
+    c.fillStyle = '#d32f2f'; c.fillRect(-24, hy - 34, 48, 7);
+  }
+  c.restore();
+}
+function DetectiveGame(player, onDone) {
+  miniSetup(this, player, onDone);
+  var L = this.L;
+  this.nS = [3, 4, 6, 8][L]; this.grisAuto = L <= 1; this.negativas = L >= 1; this.dificil = L >= 2;
+  this.target = 2; this.periodo = [1.8, 1.6, 1.4, 1.3][L];
+  this.sel = new Selector();
+  this.reset();
+}
+miniDefine(DetectiveGame, {
+  titulo: '¿Quién se llevó el cristal?',
+  intro: ['¡Alguien ha robado el cristal mágico! Manolo te dará unas pistas.',
+    'Escúchalas bien, piensa y señala al ladrón.'],
+  falloT: '¡El ladrón se escapa!', falloM: function (g) { return g.why || 'No era ese.'; },
+  finT: '¡Gran detective!', finM: function (g) { return 'Has atrapado a ' + g.ok + ' ladrones y ganas ' + g.ok + ' gemas.'; }
+});
+enigmaMix(DetectiveGame);
+DetectiveGame.frases = (function () {
+  var f = ['¡Alguien se ha llevado el cristal! Escucha las pistas.', '¿Quién ha sido?', '¡Pillado!'];
+  for (var i = 0; i < RASGOS.length; i++) f.push(RASGOS[i].si, RASGOS[i].no);
+  for (var j = 0; j < CAMISETAS.length; j++) f.push('La camiseta del ladrón es ' + CAMISETAS[j].n + '.', 'La camiseta del ladrón no es ' + CAMISETAS[j].n + '.');
+  return f;
+})();
+DetectiveGame.prototype.reset = function () {
+  this.ok = 0; this.fase = 'espera'; this.msg = ''; this.espera = 0; this.luego = null; this.sel.on = false;
+  this.sos = []; this.pistas = []; this.dichas = 0; this.elegida = -1;
+};
+DetectiveGame.prototype.start = function () { this.ronda(); };
+/* Todas las pistas posibles sobre el culpable, cada una con su comprobación. */
+DetectiveGame.prototype.posibles = function (cu) {
+  var out = [], i;
+  for (i = 0; i < RASGOS.length; i++) (function (r, tiene, neg) {
+    if (tiene) out.push({ t: r.si, f: function (s) { return !!s[r.k]; } });
+    else if (neg) out.push({ t: r.no, f: function (s) { return !s[r.k]; } });
+  })(RASGOS[i], cu[RASGOS[i].k], this.negativas);
+  out.push({ t: 'La camiseta del ladrón es ' + CAMISETAS[cu.color].n + '.', f: function (s) { return s.color === cu.color; } });
+  if (this.negativas) for (i = 0; i < CAMISETAS.length; i++) if (i !== cu.color) (function (col) {
+    out.push({ t: 'La camiseta del ladrón no es ' + CAMISETAS[col].n + '.', f: function (s) { return s.color !== col; } });
+  })(i);
+  return out;
+};
+DetectiveGame.prototype.generar = function (tope) {
+  tope = tope || 4;
+  for (var intento = 0; intento < 200; intento++) {
+    var vistos = {}, sos = [];
+    while (sos.length < this.nS) {
+      var a = { sombrero: Math.random() < 0.5, gafas: Math.random() < 0.5, bufanda: Math.random() < 0.5, color: randInt(0, 3) };
+      var key = [a.sombrero, a.gafas, a.bufanda, a.color].join();
+      if (!vistos[key]) { vistos[key] = 1; sos.push(a); }
+    }
+    var cu = randInt(0, this.nS - 1), quedan = [], pistas = [], pos = this.posibles(sos[cu]);
+    for (var i = 0; i < sos.length; i++) if (i !== cu) quedan.push(sos[i]);
+    while (quedan.length && pistas.length < tope) {
+      var mejores = [], mejor = this.dificil ? 99 : 0;
+      for (var p = 0; p < pos.length; p++) {
+        var quita = 0;
+        for (var q = 0; q < quedan.length; q++) if (!pos[p].f(quedan[q])) quita++;
+        if (!quita) continue;
+        if (this.dificil ? quita < mejor : quita > mejor) { mejor = quita; mejores = [pos[p]]; }
+        else if (quita === mejor) mejores.push(pos[p]);
+      }
+      if (!mejores.length) break;
+      var el = pick(mejores);
+      pistas.push(el);
+      quedan = quedan.filter(function (s) { return el.f(s); });
+    }
+    if (!quedan.length && pistas.length >= (this.L === 0 ? 1 : 2)) { this.sos = sos; this.culpable = cu; this.pistas = pistas; return; }
+  }
+  /* Casi imposible: si no sale, se permiten pistas con «no» y todas las que hagan falta. */
+  this.negativas = true; this.dificil = false;
+  this.generar(20);
+};
+DetectiveGame.prototype.ronda = function () {
+  this.generar();
+  this.dichas = 0; this.elegida = -1; this.fase = 'pistas'; this.sel.on = false;
+  for (var i = 0; i < this.sos.length; i++) this.sos[i].gris = false;
+  enigmaDecir(this, '¡Alguien se ha llevado el cristal! Escucha las pistas.');
+  this.despues(0.4, this.esperarPista);
+};
+/* Espera a que Manolo acabe de hablar y dice la siguiente pista. */
+DetectiveGame.prototype.esperarPista = function () {
+  if (!enigmaCallado(this)) { this.despues(0.15, this.esperarPista); return; }
+  this.despues(0.5, function () {
+    if (this.dichas > 0 && this.grisAuto) {
+      var pi = this.pistas[this.dichas - 1];
+      for (var i = 0; i < this.sos.length; i++) if (!pi.f(this.sos[i])) this.sos[i].gris = true;
+    }
+    if (this.dichas >= this.pistas.length) {
+      this.fase = 'elegir'; this.sel.empezar(this.sos.length, this.periodo);
+      enigmaDecir(this, '¿Quién ha sido?');
+      return;
+    }
+    var p = this.pistas[this.dichas++];
+    Sound.click();
+    enigmaDecir(this, p.t);
+    this.despues(0.3, this.esperarPista);
+  });
+};
+DetectiveGame.prototype.opciones = function () {
+  var cols = this.nS <= 4 ? this.nS : (this.nS === 6 ? 3 : 4), w = this.nS <= 4 ? 170 : 150;
+  return rejilla(this.nS, cols, 480, 1270, 100, 700, w, this.nS <= 4 ? 260 : 250);
+};
+DetectiveGame.prototype.elegir = function (i) {
+  if (this.fase !== 'elegir') return;
+  this.fase = 'revelar'; this.elegida = i; this.sel.on = false;
+  if (i === this.culpable) { this.acierto(); enigmaDecir(this, ['¡Pillado!']); this.despues(2.2, this.siguiente); }
+  else this.error('El ladrón era otro. ¡Repasa las pistas!');
+};
+DetectiveGame.prototype.world = function (c) {
+  fondoEnigma(c, this.t, 'rgba(10,10,40,0.45)');
+  /* tablón de pistas */
+  drawParchment(c, 24, 110, 440, 580);
+  text(c, 'PISTAS', 244, 160, 34, '#7a3b10', { title: true });
+  var y = 205;
+  for (var i = 0; i < this.dichas; i++) {
+    setFont(c, 24, true);
+    var ls = wrapLines(c, (i + 1) + '. ' + this.pistas[i].t, 360);
+    for (var l = 0; l < ls.length; l++) { text(c, ls[l], 64, y, 24, '#3a1e08', { align: 'left', bold: true }); y += 30; }
+    y += 12;
+  }
+  drawManolo(c, 380, 680, 0.9, this.t, { talk: this.vozOk && Voz.hablando(), facing: 1 });
+  drawGem(c, 120, 640, 26, this.fase === 'revelar' ? '#2ee6c9' : 'rgba(46,230,201,0.25)');
+  var r = this.opciones(), fin = this.fase === 'revelar' || this.fase === 'error';
+  for (var k = 0; k < this.sos.length; k++) {
+    var b = r[k];
+    if (fin && k === this.culpable) { c.fillStyle = 'rgba(255,215,64,0.35)'; rr(c, b.x, b.y, b.w, b.h, 18); c.fill(); }
+    else if (fin && k === this.elegida) { c.fillStyle = 'rgba(255,80,80,0.3)'; rr(c, b.x, b.y, b.w, b.h, 18); c.fill(); }
+    drawSospechoso(c, b.x + b.w / 2, b.y + b.h - 14, this.nS <= 4 ? 1.25 : 1.05, this.sos[k], this.t, this.sos[k].gris && !fin);
+    if (fin && k === this.culpable) text(c, '¡LADRÓN!', b.x + b.w / 2, b.y + 18, 24, '#ffd740', { stroke: '#000', strokeW: 5, title: true });
+  }
+  if (this.fase === 'elegir') drawCursor(c, r[this.sel.i], this.t);
+};
+
+/* =====================================================================
+   EL LORO REPITE
+   ===================================================================== */
+var TAMBORES = [
+  { col: '#e74c3c', luz: '#ff9e94', f: 392, x: 760, y: 235, tecla: 'ArrowUp' },
+  { col: '#2f73c4', luz: '#8fc3ff', f: 523, x: 960, y: 420, tecla: 'ArrowRight' },
+  { col: '#2ecc71', luz: '#a8f5c8', f: 659, x: 760, y: 605, tecla: 'ArrowDown' },
+  { col: '#f1c40f', luz: '#fff09a', f: 784, x: 560, y: 420, tecla: 'ArrowLeft' }
+];
+function LoroGame(player, onDone) {
+  miniSetup(this, player, onDone);
+  var L = this.L;
+  this.ini = [2, 3, 3, 4][L]; this.meta = [4, 5, 6, 8][L]; this.vel = [0.85, 0.7, 0.55, 0.45][L];
+  this.periodo = [1.4, 1.2, 1.0, 0.9][L];
+  this.target = this.meta - this.ini + 1;
+  this.sel = new Selector();
+  this.reset();
+}
+miniDefine(LoroGame, {
+  titulo: 'El loro repite',
+  intro: ['Manolo tocará los tambores de colores. ¡Mira y escucha bien!',
+    'Luego te toca a ti: toca los mismos tambores, en el mismo orden. Con las flechas del mando, cada flecha es un tambor.'],
+  falloT: '¡Ese tambor no era!', falloM: function (g) { return g.why || 'Te has equivocado de tambor.'; },
+  finT: '¡Memoria de loro!', finM: function (g) { return 'Has repetido ' + g.ok + ' canciones y ganas ' + g.ok + ' gemas.'; }
+});
+enigmaMix(LoroGame);
+LoroGame.frases = ['¡Escucha y mira!', '¡Ahora tú!', '¡Muy bien!'];
+LoroGame.prototype.label = function () { return 'Canciones: ' + this.ok + ' de ' + this.target; };
+LoroGame.prototype.reset = function () {
+  this.ok = 0; this.fase = 'espera'; this.msg = ''; this.espera = 0; this.luego = null; this.sel.on = false;
+  this.seq = []; this.pos = 0; this.luz = [0, 0, 0, 0];
+};
+LoroGame.prototype.start = function () { this.ronda(); };
+LoroGame.prototype.ronda = function () {
+  var largo = this.ini + this.ok;
+  if (!this.seq.length || this.seq.length > largo) { this.seq = []; for (var i = 0; i < largo; i++) this.seq.push(randInt(0, 3)); }
+  while (this.seq.length < largo) this.seq.push(randInt(0, 3));
+  this.fase = 'escucha'; this.sel.on = false; this.pos = 0;
+  enigmaDecir(this, '¡Escucha y mira!');
+  this.despues(0.3, this.esperarYTocar);
+};
+LoroGame.prototype.esperarYTocar = function () {
+  if (!enigmaCallado(this)) { this.despues(0.15, this.esperarYTocar); return; }
+  this.despues(0.4, this.tocarSiguiente);
+};
+LoroGame.prototype.tocarSiguiente = function () {
+  if (this.pos >= this.seq.length) {
+    this.fase = 'elegir'; this.pos = 0;
+    this.sel.empezar(4, this.periodo);
+    enigmaDecir(this, '¡Ahora tú!');
+    return;
+  }
+  this.golpe(this.seq[this.pos++]);
+  this.despues(this.vel, this.tocarSiguiente);
+};
+LoroGame.prototype.golpe = function (i) {
+  this.luz[i] = 1;
+  Sound.tone(TAMBORES[i].f, 0.4, 'triangle', 0.2); Sound.tone(TAMBORES[i].f / 2, 0.25, 'sine', 0.25);
+};
+LoroGame.prototype.anim2 = function (dt) { for (var i = 0; i < 4; i++) this.luz[i] = Math.max(0, this.luz[i] - dt * 3); };
+LoroGame.prototype.opciones = function () {
+  var r = [];
+  for (var i = 0; i < 4; i++) r.push({ x: TAMBORES[i].x - 85, y: TAMBORES[i].y - 80, w: 170, h: 160 });
+  return r;
+};
+/* Cada flecha toca su tambor directamente. */
+LoroGame.prototype.flecha = function (k) {
+  if (this.fase !== 'elegir') return true;
+  for (var i = 0; i < 4; i++) if (TAMBORES[i].tecla === k) { this.sel.manual = true; this.sel.i = i; this.elegir(i); }
+  return true;
+};
+LoroGame.prototype.elegir = function (i) {
+  if (this.fase !== 'elegir') return;
+  this.golpe(i);
+  if (i !== this.seq[this.pos]) { this.sel.on = false; this.error('Te has equivocado de tambor.'); return; }
+  this.pos++;
+  if (this.pos >= this.seq.length) {
+    this.fase = 'bien'; this.sel.on = false;
+    var self = this;
+    this.despues(0.5, function () {
+      self.ok++; Sound.ok(); Particles.burst(760, 420, '#ffd23f', 24);
+      if (self.ok >= self.target) { self.despues(0.8, self.siguiente); return; }
+      enigmaDecir(self, '¡Muy bien!');
+      self.despues(1.4, self.siguiente);
+    });
+  }
+};
+LoroGame.prototype.world = function (c) {
+  fondoEnigma(c, this.t, 'rgba(20,10,40,0.35)');
+  drawManolo(c, 220, 560, 1.7, this.t, { talk: this.vozOk && Voz.hablando(), facing: 1, flap: this.fase === 'escucha' && this.pos > 0 });
+  for (var i = 0; i < 4; i++) {
+    var d = TAMBORES[i], l = this.luz[i], s = 1 + l * 0.08;
+    c.save(); c.translate(d.x, d.y); c.scale(s, s);
+    if (l > 0) { c.fillStyle = 'rgba(255,255,200,' + l * 0.5 + ')'; ellipse(c, 0, -10, 110, 80); c.fill(); }
+    c.fillStyle = '#6d4c41'; rr(c, -70, -20, 140, 80, 14); c.fill(); outline(c, 3);
+    c.strokeStyle = '#ffd740'; c.lineWidth = 4;
+    for (var z = 0; z < 6; z++) { c.beginPath(); c.moveTo(-60 + z * 24, -16); c.lineTo(-48 + z * 24, 54); c.stroke(); }
+    c.fillStyle = l > 0.2 ? d.luz : d.col; ellipse(c, 0, -20, 72, 30); c.fill(); outline(c, 3);
+    c.fillStyle = 'rgba(255,255,255,0.35)'; ellipse(c, -20, -28, 26, 8); c.fill();
+    c.restore();
+  }
+  text(c, '↑', 880, 235, 34, '#fff', { stroke: '#000', strokeW: 5 });
+  text(c, '↓', 880, 605, 34, '#fff', { stroke: '#000', strokeW: 5 });
+  text(c, '←', 455, 420, 34, '#fff', { stroke: '#000', strokeW: 5 });
+  text(c, '→', 1065, 420, 34, '#fff', { stroke: '#000', strokeW: 5 });
+  if (this.fase === 'elegir') {
+    for (var p = 0; p < this.seq.length; p++) {
+      c.fillStyle = p < this.pos ? '#ffd740' : 'rgba(255,255,255,0.35)';
+      ellipse(c, 760 - (this.seq.length - 1) * 16 + p * 32, 700, 10, 10); c.fill();
+    }
+    if (!this.sel.manual) drawCursor(c, this.opciones()[this.sel.i], this.t);
+  }
+  if (this.msg) text(c, this.msg, 1090, 130, 34, '#fff', { stroke: '#000', strokeW: 6, title: true });
+};
+
+/* =====================================================================
+   ¿QUÉ HA CAMBIADO?
+   ===================================================================== */
+function CambioGame(player, onDone) {
+  miniSetup(this, player, onDone);
+  var L = this.L;
+  this.nO = [4, 6, 8, 9][L]; this.mirar = [7, 7, 6, 5][L]; this.target = [2, 2, 3, 3][L];
+  this.periodo = [1.6, 1.4, 1.3, 1.2][L];
+  this.tipos = [['quita'], ['quita', 'cambia'], ['quita', 'cambia', 'cambia'], ['cambia', 'cambia', 'quita']][L];
+  this.sel = new Selector();
+  this.reset();
+}
+miniDefine(CambioGame, {
+  titulo: '¿Qué ha cambiado?',
+  intro: ['Mira bien todas las cosas que hay. Luego Manolo las tapará con sus alas…',
+    '…¡y algo cambiará! Señala dónde ha cambiado algo.'],
+  falloT: '¡Uy, no era ahí!', falloM: function (g) { return g.why || 'El cambio estaba en otro sitio.'; },
+  finT: '¡Ojo de halcón!', finM: function (g) { return 'Has descubierto ' + g.ok + ' cambios y ganas ' + g.ok + ' gemas.'; }
+});
+enigmaMix(CambioGame);
+CambioGame.frases = ['¡Mira bien todo lo que hay!', '¿Qué ha cambiado?'];
+CambioGame.prototype.reset = function () {
+  this.ok = 0; this.fase = 'espera'; this.msg = ''; this.espera = 0; this.luego = null; this.sel.on = false;
+  this.cosas = []; this.antes = null; this.cambio = -1; this.tapa = 0; this.reloj = 0; this.elegida = -1;
+};
+CambioGame.prototype.start = function () { this.ronda(); };
+CambioGame.prototype.ronda = function () {
+  var ks = shuffle(Object.keys(DIBUJOS));
+  this.cosas = ks.slice(0, this.nO); this.libres = ks.slice(this.nO);
+  this.antes = null; this.cambio = -1; this.elegida = -1;
+  this.fase = 'mirar'; this.sel.on = false; this.reloj = this.mirar;
+  enigmaDecir(this, '¡Mira bien todo lo que hay!');
+};
+CambioGame.prototype.step = function (dt) {
+  if (this.fase === 'mirar') {
+    this.reloj -= dt;
+    if (this.reloj <= 0) { this.fase = 'tapar'; this.tapa = 0; Sound.swish(); }
+  } else if (this.fase === 'tapar') {
+    this.tapa += dt;
+    if (this.tapa >= 0.7 && this.cambio < 0) {
+      this.antes = this.cosas.slice();
+      this.cambio = randInt(0, this.nO - 1);
+      this.que = pick(this.tipos);
+      this.cosas[this.cambio] = this.que === 'quita' ? null : this.libres[0];
+    }
+    if (this.tapa >= 1.6) {
+      this.fase = 'elegir'; this.sel.empezar(this.nO, this.periodo);
+      enigmaDecir(this, '¿Qué ha cambiado?');
+    }
+  }
+};
+CambioGame.prototype.opciones = function () {
+  var cols = [2, 3, 4, 3][this.L], sz = [190, 170, 160, 140][this.L];
+  return rejilla(this.nO, cols, 300, 1260, 90, 710, sz, sz);
+};
+/* Tocar la pantalla mientras miras: ya lo has visto, se tapa antes. */
+CambioGame.prototype.tocar = function (x, y) {
+  if (this.fase === 'mirar' && this.reloj < this.mirar - 2) this.reloj = 0;
+  return false;
+};
+CambioGame.prototype.tap = function () {
+  if (this.fase === 'mirar' && this.reloj < this.mirar - 2) { this.reloj = 0; return; }
+  if (this.fase === 'elegir') this.elegir(this.sel.elegido(this.t));
+};
+CambioGame.prototype.elegir = function (i) {
+  if (this.fase !== 'elegir') return;
+  this.fase = 'revelar'; this.elegida = i; this.sel.on = false;
+  if (i === this.cambio) { this.acierto(); this.despues(2.4, this.siguiente); }
+  else this.error(this.que === 'quita' ? 'Había desaparecido ' + DIBUJOS[this.antes[this.cambio]].n + '.'
+    : DIBUJOS[this.antes[this.cambio]].n.charAt(0).toUpperCase() + DIBUJOS[this.antes[this.cambio]].n.substring(1) + ' se había convertido en ' + DIBUJOS[this.cosas[this.cambio]].n + '.');
+};
+CambioGame.prototype.world = function (c) {
+  fondoEnigma(c, this.t, 'rgba(10,30,20,0.35)');
+  var habla = this.vozOk && Voz.hablando();
+  drawManolo(c, 150, 600, 1.5, this.t, { talk: habla, facing: 1, flap: this.fase === 'tapar' });
+  var r = this.opciones(), fin = this.fase === 'revelar' || this.fase === 'error';
+  for (var i = 0; i < this.nO; i++) {
+    var b = r[i];
+    c.fillStyle = fin && i === this.cambio ? '#c8f7c5' : (fin && i === this.elegida ? '#ffc9c9' : 'rgba(255,248,225,0.92)');
+    rr(c, b.x, b.y, b.w, b.h, 18); c.fill();
+    c.strokeStyle = '#7a3b10'; c.lineWidth = 3; rr(c, b.x, b.y, b.w, b.h, 18); c.stroke();
+    var k = this.cosas[i];
+    if (fin && i === this.cambio && this.antes) {
+      c.globalAlpha = 0.35; dibujar(c, this.antes[i], b.x + b.w * 0.3, b.y + b.h * 0.35, b.w / 260, this.t); c.globalAlpha = 1;
+      if (k) dibujar(c, k, b.x + b.w * 0.62, b.y + b.h * 0.6, b.w / 210, this.t);
+    } else if (k) dibujar(c, k, b.x + b.w / 2, b.y + b.h / 2, b.w / 150, this.t);
+  }
+  if (this.fase === 'mirar') {
+    c.fillStyle = 'rgba(0,0,0,0.35)'; rr(c, 340, 690, 880, 16, 8); c.fill();
+    c.fillStyle = '#ffd740'; rr(c, 340, 690, 880 * clamp(this.reloj / this.mirar, 0, 1), 16, 8); c.fill();
+  }
+  if (this.fase === 'tapar') {
+    /* las alas de Manolo (hojas) tapan todo */
+    var k2 = Math.sin(Math.PI * clamp(this.tapa / 1.6, 0, 1));
+    c.save(); c.globalAlpha = Math.min(1, k2 * 1.6);
+    c.fillStyle = '#1e63c7'; c.fillRect(290, 80, 980, 640);
+    for (var f = 0; f < 14; f++) {
+      c.fillStyle = ['#fdd835', '#43a047', '#e53935'][f % 3];
+      ellipse(c, 320 + f * 70, 400 + Math.sin(f * 1.7 + this.t * 6) * 40, 60, 300, 0.2); c.fill();
+    }
+    c.restore();
+  }
+  if (this.fase === 'elegir') drawCursor(c, r[this.sel.i], this.t);
+  if (this.msg && (this.fase === 'mirar' || this.fase === 'elegir')) {
+    c.fillStyle = 'rgba(255,248,225,0.94)'; rr(c, 20, 250, 270, 120, 18); c.fill();
+    c.strokeStyle = '#7a3b10'; c.lineWidth = 3; rr(c, 20, 250, 270, 120, 18); c.stroke();
+    textBlock(c, this.msg, 155, 310, 240, 28, '#3a1e08', { bold: true });
+  }
+};
+
+(function () {
+  var mas = { trilero: TrileroGame, adivinanzas: AdivinanzasGame, detective: DetectiveGame, loro: LoroGame, cambio: CambioGame };
+  for (var k in mas) MINIJUEGOS[k] = mas[k];
+})();

@@ -318,6 +318,7 @@ function frasesVoz() {
   f.push('¡Preparados!', '¡Listos!', '¡Ya!');
   f.push('¿Cuánto es?', '¿Cuánto es? (¡ojo con el orden!)', 'Elige la palabra que falta:', '¡Puedes pedir ayuda a tus hermanos!');
   for (i = 0; i <= 100; i++) f.push('num:' + i);
+  for (k in MINIJUEGOS) if (MINIJUEGOS[k].frases) f = f.concat(MINIJUEGOS[k].frases);
   return f;
 }
 
@@ -343,7 +344,7 @@ var INTRO_VISTA = false;
 var INTRO_PAGINAS = [
   { msg: '¡Hola, aventureros! Soy Manolo, el loro explorador. ¡Bienvenidos a mi selva mágica!', dibujo: 'hola' },
   { msg: 'Para ganar hay que llegar al cristal mágico del centro del tablero. Jugáis por turnos: cada uno tira el dado y avanza.', dibujo: 'dado' },
-  { msg: 'Cada casilla es un minijuego diferente: dinosaurios, cangrejos, esquí, ballet… ¡y muchos más!', dibujo: 'casillas' },
+  { msg: 'Cada casilla es un minijuego diferente: dinosaurios, cangrejos, esquí, ballet… ¡Y en las casillas moradas, enigmas para pensar!', dibujo: 'casillas' },
   { msg: 'Solo necesitáis un botón: tocar la pantalla, la barra espaciadora o el OK del mando de la tele.', dibujo: 'boton' },
   { msg: 'En cada minijuego tenéis tres intentos. Si fallas los tres, retrocedes tres casillas.', dibujo: 'intentos' },
   { msg: 'Cuando superéis una prueba, venid a buscarme: os haré una pregunta de mates o de francés. ¡Con las gemas que ganéis seréis más ricos que un pirata!', dibujo: 'pregunta' },

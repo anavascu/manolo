@@ -21,6 +21,11 @@ var TIPOS = {
   jungla: { nombre: 'George de la jungla', color: '#3f9b4f', borde: '#1f5a2a' },
   piratas: { nombre: '¡Torpedos a babor!', color: '#2c3e50', borde: '#0e151c' },
   carrera: { nombre: 'Ready, set, go!', color: '#f2b632', borde: '#8a6510' },
+  trilero: { nombre: 'Los tres cocos', color: '#7d3c98', borde: '#f4d03f', enigma: true },
+  adivinanzas: { nombre: 'Las adivinanzas de Manolo', color: '#7d3c98', borde: '#f4d03f', enigma: true },
+  detective: { nombre: '¿Quién se llevó el cristal?', color: '#7d3c98', borde: '#f4d03f', enigma: true },
+  loro: { nombre: 'El loro repite', color: '#7d3c98', borde: '#f4d03f', enigma: true },
+  cambio: { nombre: '¿Qué ha cambiado?', color: '#7d3c98', borde: '#f4d03f', enigma: true },
   arenas: { nombre: 'Arenas movedizas', corto: 'Retrocedes 3', color: '#c0392b', borde: '#6e1a12', trampa: true },
   monos: { nombre: 'Monos traviesos', corto: 'Pierdes 2 gemas', color: '#c0392b', borde: '#6e1a12', trampa: true },
   lianas: { nombre: 'Lianas enredadas', corto: 'Pierdes un turno', color: '#c0392b', borde: '#6e1a12', trampa: true }
@@ -65,6 +70,16 @@ var RIMAS = {
     '¡Piratas a la vista, capitán!: apunta bien y a pique se irán.'],
   carrera: ['Preparados, listos… ¡ya!: ¡pulsa rápido y la medalla llegará!',
     'Cien metros, pista roja: ¡corre veloz y que nadie te coja!'],
+  trilero: ['Tres cocos y un cristal escondido: ¡no lo pierdas de vista, que se ha movido!',
+    'Gira que gira, mezcla que mezcla: ¡mira bien dónde se esconde la gema!'],
+  adivinanzas: ['Adivina, adivinanza: ¡piensa bien y avanza!',
+    'Manolo tiene una pregunta curiosa: ¡adivina qué es la cosa!'],
+  detective: ['¡Alguien se ha llevado el cristal! Escucha las pistas, detective, y atrapa al ladrón.',
+    'Sombreros, gafas y bufandas: ¡descubre al ladrón entre la banda!'],
+  loro: ['El loro toca y tú repites: ¡mira y escucha, y no te despistes!',
+    'Pom, pom, pom, suenan los tambores: ¡repite la canción de los colores!'],
+  cambio: ['Mira, mira con atención: ¡algo cambiará en un rincón!',
+    'Ojos abiertos, memoria despierta: ¡descubre qué ha cambiado y acierta!'],
   arenas: ['El suelo se hunde, la arena te traga: ¡retrocede 3 casillas deprisa!',
     'Arena que traga, arena que hunde: ¡retrocede 3 casillas y no te hundas!'],
   monos: ['Monos traviesos bajan de la palmera: ¡se llevan 2 gemas a la carrera!',
@@ -117,6 +132,8 @@ function buildPath(n) {
 
 var PRUEBAS = ['trex', 'cachorros', 'esqui', 'pesca', 'lagartijas', 'cangrejos', 'halloween', 'natacion', 'bici', 'patinaje', 'ballet',
   'bolas', 'jungla', 'piratas', 'carrera'];
+/* Casillas de enigma (moradas): pruebas para pensar. Una de cada tres pruebas del camino es un enigma. */
+var ENIGMAS = ['trilero', 'adivinanzas', 'detective', 'loro', 'cambio'];
 function createGame(ids) {
   var players = ids.map(function (id) { return { id: id, name: CHARS[id].name, pos: 0, gems: 0, recent: [], skip: false }; });
   /* Casillas trampa: 5, separadas entre sí, nunca en la primera ni en la última. */
@@ -130,12 +147,13 @@ function createGame(ids) {
   }
   var trapKinds = shuffle(['arenas', 'monos', 'lianas']).concat(shuffle(['arenas', 'monos', 'lianas']));
   for (var k = 0; k < chosen.length; k++) traps[chosen[k]] = trapKinds[k];
-  var kinds = PRUEBAS.slice(), tipos = [null], bolsa = [], prev = null;
+  var tipos = [null], bolsa = [], bolsaE = [], prev = null, ci = randInt(0, 2);
   for (var n = 1; n <= NUM_CASILLAS; n++) {
     if (traps[n]) { tipos.push(traps[n]); continue; }
-    if (!bolsa.length) bolsa = shuffle(kinds.slice());
-    var kk = bolsa.shift();
-    if (kk === prev && bolsa.length) { bolsa.push(kk); kk = bolsa.shift(); }
+    var enig = ci++ % 3 === 2, b = enig ? bolsaE : bolsa;
+    if (!b.length) { var nueva = shuffle((enig ? ENIGMAS : PRUEBAS).slice()); for (var q = 0; q < nueva.length; q++) b.push(nueva[q]); }
+    var kk = b.shift();
+    if (kk === prev && b.length) { b.push(kk); kk = b.shift(); }
     tipos.push(kk); prev = kk;
   }
   return { players: players, turn: 0, path: buildPath(NUM_CASILLAS), tipos: tipos };
@@ -228,6 +246,28 @@ function drawMedalIcon(c, x, y, s) {
   c.strokeStyle = '#8a6510'; c.lineWidth = s * 0.1; c.stroke();
   c.fillStyle = '#8a6510'; setFont(c, s * 0.6, true); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('1', x, y + s * 0.38);
 }
+function drawCocoIcon(c, x, y, s) {
+  c.fillStyle = '#8a5a2e';
+  c.beginPath(); c.moveTo(x - s, y + s * 0.6); c.bezierCurveTo(x - s, y - s * 1.1, x + s, y - s * 1.1, x + s, y + s * 0.6); c.closePath(); c.fill();
+  c.fillStyle = '#fff6e0'; c.fillRect(x - s, y + s * 0.5, s * 2, s * 0.18);
+  c.fillStyle = '#2b160a'; ellipse(c, x - s * 0.25, y - s * 0.35, s * 0.12, s * 0.14); c.fill(); ellipse(c, x + s * 0.25, y - s * 0.35, s * 0.12, s * 0.14); c.fill();
+}
+function drawLupa(c, x, y, s) {
+  c.strokeStyle = '#5d3418'; c.lineWidth = s * 0.32; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(x + s * 0.3, y + s * 0.3); c.lineTo(x + s * 0.9, y + s * 0.9); c.stroke();
+  c.fillStyle = 'rgba(190,230,255,0.85)'; ellipse(c, x - s * 0.15, y - s * 0.15, s * 0.6, s * 0.6); c.fill();
+  c.strokeStyle = '#ffe680'; c.lineWidth = s * 0.2; c.stroke();
+}
+function drawTamboresIcon(c, x, y, s) {
+  var cols = ['#e74c3c', '#2f73c4', '#2ecc71', '#f1c40f'], pos = [[0, -0.55], [0.55, 0], [0, 0.55], [-0.55, 0]];
+  for (var i = 0; i < 4; i++) { c.fillStyle = cols[i]; ellipse(c, x + pos[i][0] * s, y + pos[i][1] * s, s * 0.36, s * 0.36); c.fill(); }
+}
+function drawOjo(c, x, y, s) {
+  c.fillStyle = '#fff';
+  c.beginPath(); c.moveTo(x - s, y); c.quadraticCurveTo(x, y - s * 0.95, x + s, y); c.quadraticCurveTo(x, y + s * 0.95, x - s, y); c.closePath(); c.fill();
+  c.fillStyle = '#2f73c4'; ellipse(c, x, y, s * 0.4, s * 0.4); c.fill();
+  c.fillStyle = '#111'; ellipse(c, x, y, s * 0.2, s * 0.2); c.fill();
+}
 function drawTipoIcon(c, tipo, x, y, s) {
   if (tipo === 'trex') drawFootprint(c, x, y, s, 'rgba(255,255,255,0.95)');
   else if (tipo === 'cachorros') drawPaw(c, x, y, s, 'rgba(255,255,255,0.95)');
@@ -244,6 +284,11 @@ function drawTipoIcon(c, tipo, x, y, s) {
   else if (tipo === 'jungla') drawSwingIcon(c, x, y, s);
   else if (tipo === 'piratas') drawSkullIcon(c, x, y, s);
   else if (tipo === 'carrera') drawMedalIcon(c, x, y, s);
+  else if (tipo === 'trilero') drawCocoIcon(c, x, y, s);
+  else if (tipo === 'adivinanzas') { setFont(c, s * 2.3, true, true); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffe680'; c.fillText('?', x, y + s * 0.15); }
+  else if (tipo === 'detective') drawLupa(c, x, y, s);
+  else if (tipo === 'loro') drawTamboresIcon(c, x, y, s);
+  else if (tipo === 'cambio') drawOjo(c, x, y, s);
   else if (tipo === 'arenas') drawSwirl(c, x, y, s, '#ffe2a8');
   else if (tipo === 'monos') drawBanana(c, x - s * 0.1, y + s * 0.9, s * 1.5);
   else if (tipo === 'lianas') drawVine(c, x, y, s * 0.9, '#c4ff8f');
@@ -253,7 +298,7 @@ function drawTile(c, tipo, x, y, size, ang) {
   c.save(); c.translate(x, y); c.rotate(ang || 0);
   c.fillStyle = 'rgba(0,0,0,0.35)'; rr(c, -h + 2, -h + 5, size, size, size * 0.2); c.fill();
   c.fillStyle = tp.color; rr(c, -h, -h, size, size, size * 0.2); c.fill();
-  c.strokeStyle = tp.borde; c.lineWidth = 3.5; rr(c, -h, -h, size, size, size * 0.2); c.stroke();
+  c.strokeStyle = tp.borde; c.lineWidth = tp.enigma ? 5 : 3.5; rr(c, -h, -h, size, size, size * 0.2); c.stroke();
   c.fillStyle = 'rgba(255,255,255,0.2)'; rr(c, -h + 5, -h + 4, size - 10, size * 0.3, 8); c.fill();
   c.restore();
   drawTipoIcon(c, tipo, x, y, size * 0.26);
@@ -656,11 +701,12 @@ BoardScene.prototype.drawRight = function (c) {
   var t = this.t;
   text(c, '¡CUIDADO,', 1125, 52, 28, '#9b2c14', { title: true });
   text(c, 'AVENTUREROS!', 1125, 84, 28, '#9b2c14', { title: true });
-  text(c, PRUEBAS.length + ' pruebas distintas', 1125, 120, 19, '#5a3a18');
-  for (var i = 0; i < PRUEBAS.length; i++) {
-    var filas = Math.ceil(PRUEBAS.length / 4), col = i % 4, row = Math.floor(i / 4);
-    var inRow = row < filas - 1 ? 4 : PRUEBAS.length - 4 * (filas - 1);
-    drawTile(c, PRUEBAS[i], 1125 + (col - (inRow - 1) / 2) * 50, 152 + row * 44, 36, 0);
+  text(c, PRUEBAS.length + ' pruebas y ' + ENIGMAS.length + ' enigmas', 1125, 118, 19, '#5a3a18');
+  var todas = PRUEBAS.concat(ENIGMAS), porFila = 5;
+  for (var i = 0; i < todas.length; i++) {
+    var filas = Math.ceil(todas.length / porFila), col = i % porFila, row = Math.floor(i / porFila);
+    var inRow = row < filas - 1 ? porFila : todas.length - porFila * (filas - 1);
+    drawTile(c, todas[i], 1125 + (col - (inRow - 1) / 2) * 44, 148 + row * 42, 34, 0);
   }
   text(c, 'Trampas', 1125, 334, 19, '#9b2c14');
   var tr = ['arenas', 'monos', 'lianas'];
