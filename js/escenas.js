@@ -26,9 +26,8 @@ TitleScene.prototype.draw = function (c) {
 };
 TitleScene.prototype.onPress = function () {
   Sound.drum();
-  var vista = false;
-  try { vista = localStorage.getItem('manolo_intro_vista') === '1'; } catch (e) { /* sin almacenamiento */ }
-  if (vista && this.focus !== 1) setScene(new NumPlayersScene());
+  /* La presentación sale cada vez que se abre el juego (no al volver a jugar). */
+  if (INTRO_VISTA && this.focus !== 1) setScene(new NumPlayersScene());
   else setScene(new IntroScene(function () { setScene(new NumPlayersScene()); }));
 };
 TitleScene.prototype.onKey = function (k) {

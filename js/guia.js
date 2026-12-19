@@ -339,6 +339,7 @@ Dialogo.prototype.texto = function () { return this.msg.substring(0, this.letras
 Dialogo.prototype.habla = function () { return !this.terminado() || (this.conVoz && Voz.hablando()); };
 
 /* ---------- Presentación de Manolo al empezar la partida ---------- */
+var INTRO_VISTA = false;
 var INTRO_PAGINAS = [
   { msg: '¡Hola, aventureros! Soy Manolo, el loro explorador. ¡Bienvenidos a mi selva mágica!', dibujo: 'hola' },
   { msg: 'Para ganar hay que llegar al cristal mágico del centro del tablero. Jugáis por turnos: cada uno tira el dado y avanza.', dibujo: 'dado' },
@@ -365,7 +366,7 @@ IntroScene.prototype.empezar = function () {
 IntroScene.prototype.update = function (dt) { this.t += dt; this.pst += dt; this.d.update(dt); };
 IntroScene.prototype.terminar = function () {
   Voz.parar();
-  try { localStorage.setItem('manolo_intro_vista', '1'); } catch (e) { /* sin almacenamiento */ }
+  INTRO_VISTA = true;
   Sound.drum();
   this.onDone();
 };
