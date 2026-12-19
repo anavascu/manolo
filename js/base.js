@@ -137,7 +137,31 @@ function fitSize(c, str, maxW, size, title) {
 
 /* ---------- Escenas y bucle ---------- */
 var Game = { scene: null, t: 0 };
+/* Transición: al cambiar de pantalla, una cortina de hojas se abre hacia los lados. */
+var Trans = {
+  t: 9, dur: 0.55,
+  empezar: function () { this.t = 0; },
+  update: function (dt) { this.t += dt; },
+  draw: function (c) {
+    var k = this.t / this.dur;
+    if (k >= 1) return;
+    var e = easeOut(k), off = e * (W / 2 + 120);
+    for (var lado = -1; lado <= 1; lado += 2) {
+      c.save();
+      c.translate(W / 2 + lado * off, 0);
+      c.fillStyle = '#1f4a17';
+      c.fillRect(lado < 0 ? -W / 2 - 40 : 40, 0, W / 2, H);
+      for (var i = 0; i < 9; i++) {
+        var y = i * 90 + 20;
+        drawLeaf(c, lado * 40, y, 110, lado < 0 ? 0.25 * Math.sin(i) : Math.PI + 0.25 * Math.sin(i), i % 2 ? '#2f6b22' : '#3d8a2c');
+        drawLeaf(c, lado * 10, y + 45, 80, lado < 0 ? -0.3 : Math.PI + 0.3, '#4f9f35');
+      }
+      c.restore();
+    }
+  }
+};
 function setScene(s) {
+  if (Game.scene && Game.scene !== s) Trans.empezar();
   Game.scene = s;
   Particles.list.length = 0;
   if (s.enter) s.enter();
@@ -471,6 +495,18 @@ function drawBtn(c, b, focused, t) {
   c.fillStyle = 'rgba(0,0,0,0.35)'; rr(c, -b.w / 2 + 4, -b.h / 2 + 7, b.w, b.h, 20); c.fill();
   c.fillStyle = b.disabled ? '#8a8a8a' : (b.color || '#e08a2c'); rr(c, -b.w / 2, -b.h / 2, b.w, b.h, 20); c.fill();
   c.fillStyle = 'rgba(255,255,255,0.2)'; rr(c, -b.w / 2 + 7, -b.h / 2 + 6, b.w - 14, b.h * 0.38, 14); c.fill();
+  if (!b.disabled) {
+    /* destello que recorre el botón */
+    var u = ((Game.t * 0.45 + (b.x + b.y) * 0.0013) % 1.6) - 0.3;
+    if (u > -0.2 && u < 1.2) {
+      c.save(); rr(c, -b.w / 2, -b.h / 2, b.w, b.h, 20); c.clip();
+      var sx = -b.w / 2 + u * b.w;
+      var gr = c.createLinearGradient(sx - 40, 0, sx + 40, 0);
+      gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,' + (focused ? 0.45 : 0.25) + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = gr; c.beginPath(); c.moveTo(sx - 40, -b.h / 2); c.lineTo(sx + 10, -b.h / 2); c.lineTo(sx + 40, b.h / 2); c.lineTo(sx - 10, b.h / 2); c.closePath(); c.fill();
+      c.restore();
+    }
+  }
   c.lineWidth = focused ? 6 : 3; c.strokeStyle = focused ? '#fff6c8' : 'rgba(60,30,10,0.8)';
   rr(c, -b.w / 2, -b.h / 2, b.w, b.h, 20); c.stroke();
   if (b.label) {
@@ -506,6 +542,7 @@ function loop(now) {
   try {
     if (s && s.update) s.update(dt);
     Particles.update(dt);
+    Trans.update(dt);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#0b1207';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -516,6 +553,7 @@ function loop(now) {
     Game.frames = (Game.frames || 0) + 1;
     if (s && s.draw) s.draw(ctx);
     Particles.draw(ctx);
+    Trans.draw(ctx);
     drawMute(ctx);
     ctx.restore();
   } catch (err) {

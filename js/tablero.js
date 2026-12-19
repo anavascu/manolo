@@ -29,6 +29,7 @@ var TIPOS = {
   detective: { nombre: '¿Quién se llevó el cristal?', color: '#7d3c98', borde: '#f4d03f', enigma: true },
   loro: { nombre: 'El loro repite', color: '#7d3c98', borde: '#f4d03f', enigma: true },
   cambio: { nombre: '¿Qué ha cambiado?', color: '#7d3c98', borde: '#f4d03f', enigma: true },
+  sorpresa: { nombre: '¡Sorpresa!', corto: 'Puede pasar de todo', color: '#f1c40f', borde: '#9a7d0a', sorpresa: true },
   arenas: { nombre: 'Arenas movedizas', corto: 'Retrocedes 3', color: '#c0392b', borde: '#6e1a12', trampa: true },
   monos: { nombre: 'Monos traviesos', corto: 'Pierdes 2 gemas', color: '#c0392b', borde: '#6e1a12', trampa: true },
   lianas: { nombre: 'Lianas enredadas', corto: 'Pierdes un turno', color: '#c0392b', borde: '#6e1a12', trampa: true }
@@ -108,6 +109,7 @@ var CAMINO = [
   [734, 644], [642, 598], [546, 640], [466, 584], [492, 490], [528, 410], [490, 304], [550, 214],
   [662, 198], [764, 250], [794, 362], [742, 466], [640, 474], [640, 360]
 ];
+var RIO = [[290, 470], [330, 460], [356, 430], [400, 430], [440, 418], [470, 380], [520, 350], [548, 320]];
 function catmull(p0, p1, p2, p3, t) {
   var t2 = t * t, t3 = t2 * t;
   return [
@@ -150,7 +152,7 @@ var Guardado = {
       var p = g.players[i];
       ps.push({ id: p.id, name: p.name, pos: p.pos, gems: p.gems, recent: p.recent, skip: !!p.skip });
     }
-    var d = { v: 1, fecha: Date.now(), turn: turno === undefined ? g.turn : turno, tipos: g.tipos, players: ps };
+    var d = { v: 1, fecha: Date.now(), turn: turno === undefined ? g.turn : turno, tipos: g.tipos, players: ps, rondas: g.rondas || 0 };
     try { localStorage.setItem(this.clave, JSON.stringify(d)); } catch (e) { /* sin almacenamiento */ }
   },
   leer: function () {
@@ -166,7 +168,7 @@ var Guardado = {
     var d = this.leer();
     if (!d) return null;
     for (var i = 0; i < d.players.length; i++) if (!d.players[i].recent) d.players[i].recent = [];
-    return { players: d.players, turn: d.turn % d.players.length, path: buildPath(NUM_CASILLAS), tipos: d.tipos };
+    return { players: d.players, turn: d.turn % d.players.length, path: buildPath(NUM_CASILLAS), tipos: d.tipos, rondas: d.rondas || 0 };
   }
 };
 
@@ -183,6 +185,13 @@ function createGame(ids) {
   }
   var trapKinds = shuffle(['arenas', 'monos', 'lianas']).concat(shuffle(['arenas', 'monos', 'lianas']));
   for (var k = 0; k < chosen.length; k++) traps[chosen[k]] = trapKinds[k];
+  /* Casillas sorpresa (doradas): 3, lejos de las trampas */
+  var sorp = 0;
+  for (var z = 0; z < cand.length && sorp < 3; z++) {
+    var c2 = cand[cand.length - 1 - z], lejos = !traps[c2] && c2 >= 2 && c2 <= NUM_CASILLAS - 2;
+    for (var y = -1; y <= 1; y++) if (traps[c2 + y]) lejos = false;
+    if (lejos) { traps[c2] = 'sorpresa'; sorp++; }
+  }
   var tipos = [null], bolsa = [], bolsaE = [], prev = null, ci = randInt(0, 2);
   for (var n = 1; n <= NUM_CASILLAS; n++) {
     if (traps[n]) { tipos.push(traps[n]); continue; }
@@ -325,6 +334,7 @@ function drawTipoIcon(c, tipo, x, y, s) {
   else if (tipo === 'detective') drawLupa(c, x, y, s);
   else if (tipo === 'loro') drawTamboresIcon(c, x, y, s);
   else if (tipo === 'cambio') drawOjo(c, x, y, s);
+  else if (tipo === 'sorpresa') { drawStar(c, x, y, s * 0.95, '#fff6c8'); setFont(c, s * 1.1, true, true); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#9a7d0a'; c.fillText('!', x, y + s * 0.08); }
   else if (tipo === 'arenas') drawSwirl(c, x, y, s, '#ffe2a8');
   else if (tipo === 'monos') drawBanana(c, x - s * 0.1, y + s * 0.9, s * 1.5);
   else if (tipo === 'lianas') drawVine(c, x, y, s * 0.9, '#c4ff8f');
@@ -379,7 +389,7 @@ function drawStaticBoard(c, g) {
   for (var i = 0; i < dc.leaves.length; i++) { var l = dc.leaves[i]; drawLeaf(c, l.x, l.y, l.len, l.ang, l.col); }
   /* Río con cascada que baja por la izquierda y cruza bajo el camino */
   c.strokeStyle = '#2a6f9e'; c.lineWidth = 30; c.lineCap = 'round'; c.lineJoin = 'round';
-  var rio = [[BX - 10, 470], [330, 460], [356, 430], [400, 430], [440, 418], [470, 380], [520, 350], [548, 320]];
+  var rio = RIO;
   c.beginPath(); c.moveTo(rio[0][0], rio[0][1]);
   for (var r = 1; r < rio.length; r++) c.lineTo(rio[r][0], rio[r][1]);
   c.stroke();
@@ -449,6 +459,8 @@ function BoardScene(game) {
   this.hop = 0; this.steps = 0; this.prevPos = 0; this.backTo = 0; this.needBack = false;
   this.btn = { x: 1025, y: 474, w: 200, h: 76, label: 'TIRAR', color: '#d9822b', size: 38 };
   this.cache = null; this.cacheK = 0;
+  this.zoom = 1; this.camX = BOARD_C.x; this.camY = BOARD_C.y; this.fwdTo = 0; this.needFwd = false;
+  this.vida = new VidaTablero(this.g);
   this.startTurn();
 }
 BoardScene.prototype.cur = function () { return this.g.players[this.g.turn]; };
@@ -473,6 +485,7 @@ BoardScene.prototype.onPress = function () {
     }));
   } else if (this.state === 'resultado' && this.st > 0.6) {
     if (this.needBack) { this.needBack = false; this.orbTarget = 0; this.state = 'retrocediendo'; this.hop = 0; this.st = 0; }
+    else if (this.needFwd) { this.needFwd = false; this.orbTarget = 0; this.state = 'adelantando'; this.hop = 0; this.st = 0; }
     else this.nextTurn();
   } else if (this.state === 'final' && this.st > 1.2) {
     Guardado.borrar();
@@ -481,7 +494,7 @@ BoardScene.prototype.onPress = function () {
 };
 BoardScene.prototype.showResult = function (title, msg, info) {
   this.st = 0; this.orbTarget = 1; this.state = 'resultado';
-  this.orbTitle = title; this.orbMsg = msg; this.info = info;
+  this.orbTitle = title; this.orbMsg = msg; this.info = info; this.autoT = 0;
 };
 BoardScene.prototype.afterChallenge = function (ok, gems) {
   var p = this.cur();
@@ -517,6 +530,19 @@ BoardScene.prototype.afterFail = function (gems) {
 };
 BoardScene.prototype.nextTurn = function () {
   this.g.turn = (this.g.turn + 1) % this.g.players.length;
+  /* cada dos rondas completas, un reto para todos */
+  if (this.g.turn === 0 && this.g.players.length > 1) {
+    this.g.rondas = (this.g.rondas || 0) + 1;
+    if (this.g.rondas % 2 === 0 && window.RetoScene) {
+      var self = this;
+      Guardado.guardar(this.g);
+      setScene(new RetoScene(this.g, function () { setScene(self); self.seguirTurno(); }));
+      return;
+    }
+  }
+  this.seguirTurno();
+};
+BoardScene.prototype.seguirTurno = function () {
   var p = this.cur();
   if (p.skip) {
     p.skip = false; this.needBack = false;
@@ -536,32 +562,57 @@ BoardScene.prototype.update = function (dt) {
   if (this.state === 'tirando') {
     this.faceT -= dt; this.dieRot = Math.sin(this.st * 30) * 0.4;
     if (this.faceT <= 0) { this.dieFace = randInt(1, 6); this.faceT = 0.08; Sound.drum(); }
-    if (this.st > 1.0) {
+    if (this.st > 0.75) {
       this.dieFace = this.final; this.dieRot = 0;
       this.state = 'moviendo'; this.st = 0; this.steps = this.final; this.prevPos = p.pos; this.hop = 0;
       this.info = p.name + ' avanza ' + this.final + (this.final === 1 ? ' casilla.' : ' casillas.');
     }
   } else if (this.state === 'moviendo') {
-    if (this.st < 0.5) return;
-    this.hop += dt / 0.3;
+    if (this.st < 0.3) return;
+    this.hop += dt / 0.24;
+    if (this.hop > 0.5 && !this.polvo) { this.polvo = true; var tp0 = this.tokenPos(this.g.turn); this.estela(tp0.x, tp0.y - tp0.lift); }
     if (this.hop >= 1) {
-      this.hop = 0; p.pos++; this.steps--; Sound.step();
+      this.hop = 0; this.polvo = false; p.pos++; this.steps--; Sound.step();
       if (p.pos >= NUM_CASILLAS + 1) { p.pos = NUM_CASILLAS + 1; this.steps = 0; this.toFinal(); return; }
       if (this.steps <= 0) this.toRiddle();
     }
+  } else if (this.state === 'adelantando') {
+    if (this.st < 0.3) return;
+    this.hop += dt / 0.2;
+    if (this.hop >= 1) {
+      this.hop = 0; p.pos++; Sound.step();
+      var tp1 = this.tokenPos(this.g.turn); this.estela(tp1.x, tp1.y);
+      if (p.pos >= this.fwdTo) { p.pos = this.fwdTo; this.state = 'pausa'; this.st = 0; this.vuelo = false; }
+    }
   } else if (this.state === 'retrocediendo') {
-    if (this.st < 0.4) return;
-    this.hop += dt / 0.22;
+    if (this.st < 0.3) return;
+    this.hop += dt / 0.2;
     if (this.hop >= 1) {
       this.hop = 0; p.pos--; Sound.step();
       if (p.pos <= this.backTo) { p.pos = this.backTo; this.state = 'pausa'; this.st = 0; }
     }
   } else if (this.state === 'pausa') {
-    if (this.st > 0.6) this.nextTurn();
+    if (this.st > 0.4) this.nextTurn();
+  } else if (this.state === 'resultado' || this.state === 'acertijo') {
+    /* sigue solo cuando Manolo termina de hablar (o antes, si se pulsa) */
+    if (this.st > 1.6 && !Voz.hablando()) { this.autoT = (this.autoT || 0) + dt; if (this.autoT > 1.4) { this.autoT = 0; this.onPress(); } }
+    else this.autoT = 0;
   }
+  /* cámara: se acerca al jugador que se mueve */
+  var mov = this.state === 'moviendo' || this.state === 'retrocediendo' || this.state === 'adelantando' || this.state === 'tirando';
+  var tp = this.tokenPos(this.g.turn);
+  this.zoom += ((mov ? 1.35 : 1) - this.zoom) * Math.min(1, dt * 2.5);
+  this.camX += (tp.x - this.camX) * Math.min(1, dt * 4); this.camY += (tp.y - this.camY) * Math.min(1, dt * 4);
+  this.vida.update(dt);
+};
+BoardScene.prototype.estela = function (x, y) {
+  var col = CHARS[this.cur().id].color || '#ffd23f';
+  for (var i = 0; i < 6; i++) Particles.list.push({ x: this.aPantallaX(x), y: this.aPantallaY(y + 10), vx: rand(-60, 60), vy: rand(-90, -20), g: 120,
+    life: rand(0.3, 0.6), age: 0, size: rand(3, 6), col: i % 2 ? col : '#fff6c8', kind: 'dot' });
 };
 BoardScene.prototype.toRiddle = function () {
   var p = this.cur(), tipo = this.g.tipos[p.pos];
+  if (TIPOS[tipo].sorpresa) { this.toSorpresa(); return; }
   if (TIPOS[tipo].trampa) { this.toTrap(tipo); return; }
   this.state = 'acertijo'; this.st = 0; this.orbTarget = 1;
   this.orbTitle = TIPOS[tipo].nombre;
@@ -590,6 +641,31 @@ BoardScene.prototype.toTrap = function (tipo) {
   Voz.decir([title, this.orbMsg]);
   Sound.bad();
 };
+var SORPRESAS = {
+  cofre: { t: '¡Un cofre del tesoro!', m: '¡Un cofre del tesoro! Ganas 3 gemas.' },
+  liana: { t: '¡Liana mágica!', m: '¡Una liana mágica te columpia hacia delante! Avanzas 2 casillas.' },
+  vuelo: { t: '¡Manolo al rescate!', m: '¡Manolo te lleva volando! Avanzas 3 casillas.' },
+  tormenta: { t: '¡Tormenta en la selva!', m: '¡Tormenta en la selva! Los demás retroceden una casilla.' }
+};
+BoardScene.prototype.toSorpresa = function () {
+  var p = this.cur(), ops = ['cofre', 'cofre', 'liana', 'vuelo'];
+  if (this.g.players.length > 1) ops.push('tormenta');
+  var k = pick(ops), sp = SORPRESAS[k];
+  this.needBack = false; this.needFwd = false;
+  var info = '';
+  if (k === 'cofre') { p.gems += 3; info = p.name + ' gana 3 gemas.'; Particles.confetti(640, 360, 60); }
+  else if (k === 'tormenta') {
+    for (var i = 0; i < this.g.players.length; i++) { var o = this.g.players[i]; if (o !== p && o.pos > 0) o.pos--; }
+    info = '¡Los demás retroceden una casilla!';
+  } else {
+    this.fwdTo = Math.min(NUM_CASILLAS, p.pos + (k === 'liana' ? 2 : 3));
+    this.needFwd = this.fwdTo > p.pos; this.vuelo = k === 'vuelo';
+    info = p.name + ' avanza hasta la casilla ' + this.fwdTo + '.';
+  }
+  this.showResult(sp.t, sp.m, info);
+  Voz.decir([sp.m]);
+  Sound.mystic(); Sound.gem();
+};
 BoardScene.prototype.toFinal = function () {
   var p = this.cur();
   this.state = 'final'; this.st = 0; this.orbTarget = 1;
@@ -613,19 +689,39 @@ BoardScene.prototype.staticLayer = function () {
   }
   return this.cache;
 };
+/* Cámara del tablero: qué parte del tablero se ve (zoom alrededor del jugador que se mueve). */
+BoardScene.prototype.camara = function () {
+  var z = this.zoom, hw = BW / (2 * z), hh = BH / (2 * z);
+  var cx = clamp(this.camX, BX + hw, BX + BW - hw), cy = clamp(this.camY, BY + hh, BY + BH - hh);
+  return { z: z, cx: cx, cy: cy };
+};
+BoardScene.prototype.aPantallaX = function (x) { var k = this.camara(); return (x - k.cx) * k.z + BX + BW / 2; };
+BoardScene.prototype.aPantallaY = function (y) { var k = this.camara(); return (y - k.cy) * k.z + BY + BH / 2; };
 BoardScene.prototype.draw = function (c) {
-  c.drawImage(this.staticLayer(), 0, 0, W, H);
+  var img = this.staticLayer(), k = this.camara();
+  c.drawImage(img, 0, 0, W, H);
+  c.save();
+  c.beginPath(); c.rect(BX, BY, BW, BH); c.clip();
+  c.translate(BX + BW / 2, BY + BH / 2); c.scale(k.z, k.z); c.translate(-k.cx, -k.cy);
+  if (k.z > 1.001) c.drawImage(img, 0, 0, W, H);
+  this.vida.drawFondo(c, this.t);
   this.drawOrb(c, false);
   this.drawTokens(c);
+  this.vida.drawFrente(c, this.t);
+  c.restore();
+  this.vida.drawLuz(c);
   this.drawLeft(c);
   this.drawRight(c);
-  if (this.orb > 0.03) this.drawOrb(c, true);
+  if (this.orb > 0.03) {
+    /* al cerrarse se desvanece, para no verse doble mientras la cámara se acerca */
+    c.save(); c.globalAlpha = Math.min(1, this.orb * 2.5); this.drawOrb(c, true); c.restore();
+  }
 };
 BoardScene.prototype.tokenPos = function (i) {
   var players = this.g.players, p = players[i], pts = this.g.path.pts, a = pts[p.pos];
   var x = a.x, y = a.y, lift = 0;
-  if (i === this.g.turn && (this.state === 'moviendo' || this.state === 'retrocediendo') && this.hop > 0) {
-    var dir = this.state === 'moviendo' ? 1 : -1, b = pts[clamp(p.pos + dir, 0, pts.length - 1)];
+  if (i === this.g.turn && (this.state === 'moviendo' || this.state === 'retrocediendo' || this.state === 'adelantando') && this.hop > 0) {
+    var dir = this.state === 'retrocediendo' ? -1 : 1, b = pts[clamp(p.pos + dir, 0, pts.length - 1)];
     x = lerp(a.x, b.x, this.hop); y = lerp(a.y, b.y, this.hop); lift = Math.sin(this.hop * Math.PI) * 26;
   } else {
     var same = [];
@@ -648,7 +744,9 @@ BoardScene.prototype.drawTokens = function (c) {
       ellipse(c, L.x, L.y + 14, 26, 9); c.fill();
     }
     var bob = cur && this.state === 'espera' ? Math.abs(Math.sin(this.t * 4)) * 6 : 0;
-    drawCharacter(c, p.id, L.x, L.y + 14 - L.lift - bob, 0.31, { t: this.t + L.i, pose: L.lift > 0 ? 'jump' : 'idle', noProp: true });
+    var vuela = cur && this.state === 'adelantando' && this.vuelo, alto = vuela ? 40 : 0;
+    if (vuela) drawManolo(c, L.x + 6, L.y - 62 - L.lift - alto, 0.42, this.t, { flap: true, facing: 1 });
+    drawCharacter(c, p.id, L.x, L.y + 14 - L.lift - bob - alto, 0.38, { t: this.t + L.i, pose: L.lift > 0 || vuela ? 'jump' : 'idle', noProp: true });
     if (p.skip) drawVine(c, L.x, L.y + 6, 14, '#5fc13a');
   }
 };
@@ -748,10 +846,10 @@ BoardScene.prototype.drawRight = function (c) {
     var inRow = row < filas - 1 ? porFila : todas.length - porFila * (filas - 1);
     drawTile(c, todas[i], 1125 + (col - (inRow - 1) / 2) * 44, 148 + row * 42, 34, 0);
   }
-  text(c, 'Trampas', 1125, 334, 19, '#9b2c14');
-  var tr = ['arenas', 'monos', 'lianas'];
-  for (var j = 0; j < 3; j++) {
-    var yy = 362 + j * 32;
+  text(c, 'Trampas y sorpresas', 1125, 312, 19, '#9b2c14');
+  var tr = ['arenas', 'monos', 'lianas', 'sorpresa'];
+  for (var j = 0; j < tr.length; j++) {
+    var yy = 340 + j * 31;
     drawTile(c, tr[j], 1036, yy, 28, 0);
     text(c, TIPOS[tr[j]].corto, 1058, yy, 16, '#3a1e08', { align: 'left' });
   }

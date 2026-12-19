@@ -82,6 +82,10 @@ LlegadaScene.prototype.update = function (dt) {
   this.t += dt; this.st += dt;
   if (!this.said && this.st >= this.walk) { this.said = true; Sound.mystic(); Particles.burst(930, 300, '#ffd23f', 16); this.d.decir(this.partes().join(' '), this.partes()); }
   if (this.said) this.d.update(dt);
+  if (this.said && this.d.terminado() && !this.d.habla() && this.st > this.walk + 1) {
+    this.espera = (this.espera || 0) + dt;
+    if (this.espera > 1.2 && !this.ido) { this.ido = true; this.onGo(); }
+  }
 };
 LlegadaScene.prototype.partes = function () {
   return [FRASES.bien(this.p.name), FRASES.superado(this.tipo), FRASES.sabras];
@@ -89,7 +93,7 @@ LlegadaScene.prototype.partes = function () {
 LlegadaScene.prototype.onPress = function () {
   if (this.st < this.walk) { this.st = this.walk; return; }
   if (this.said && !this.d.terminado()) { this.d.completar(); return; }
-  if (this.st > this.walk + 0.5) { Voz.parar(); this.onGo(); }
+  if (this.st > this.walk + 0.5 && !this.ido) { this.ido = true; Voz.parar(); this.onGo(); }
 };
 LlegadaScene.prototype.draw = function (c) {
   var t = this.t, k = clamp(this.st / this.walk, 0, 1), arrived = k >= 1;
@@ -319,6 +323,11 @@ function frasesVoz() {
   f.push('¿Cuánto es?', '¿Cuánto es? (¡ojo con el orden!)', 'Elige la palabra que falta:', '¡Puedes pedir ayuda a tus hermanos!');
   for (i = 0; i <= 100; i++) f.push('num:' + i);
   for (k in MINIJUEGOS) if (MINIJUEGOS[k].frases) f = f.concat(MINIJUEGOS[k].frases);
+  if (window.SORPRESAS) for (k in SORPRESAS) f.push(SORPRESAS[k].m);
+  if (window.RETO_FRASES) {
+    f.push(RETO_FRASES.titulo, RETO_FRASES.explica, RETO_FRASES.empate, '¡Fin del reto!', '¡Buen intento! Veremos quién llega más lejos.', '¡Reto completado! Veremos quién gana.');
+    for (k in CHARS) f.push(RETO_FRASES.gana(CHARS[k].name));
+  }
   return f;
 }
 

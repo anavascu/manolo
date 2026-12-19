@@ -186,7 +186,14 @@ QuizScene.prototype.leerOpcion = function (i) {
   var v = String(this.q.opciones[i]);
   if (/^\d+$/.test(v) && +v <= 100) Voz.decir(['num:' + v]);
 };
-QuizScene.prototype.update = function (dt) { this.t += dt; this.st += dt; };
+QuizScene.prototype.update = function (dt) {
+  this.t += dt; this.st += dt;
+  /* tras responder, vuelve solo al tablero cuando Manolo termina de hablar */
+  if (this.state === 'respuesta' && !this.ido && this.st > 2 && !Voz.hablando()) {
+    this.espera = (this.espera || 0) + dt;
+    if (this.espera > 1.8) { this.ido = true; this.onAnswer(this.chosen === this.q.correcta); }
+  }
+};
 QuizScene.prototype.draw = function (c) {
   var t = this.t, q = this.q, ch = CHARS[this.p.id];
   drawJungleBg(c, t);
@@ -259,7 +266,7 @@ QuizScene.prototype.onKey = function (k) {
 };
 QuizScene.prototype.onPress = function () {
   if (this.state === 'pregunta') this.answer(this.focus);
-  else if (this.st > 1) this.onAnswer(this.chosen === this.q.correcta);
+  else if (this.st > 1 && !this.ido) { this.ido = true; this.onAnswer(this.chosen === this.q.correcta); }
 };
 QuizScene.prototype.onTap = function (x, y) {
   if (this.state === 'pregunta') {
@@ -280,41 +287,111 @@ QuizScene.prototype.answer = function (i) {
 };
 
 /* ---------- Victoria ---------- */
-function WinScene(game, winner) { this.g = game; this.w = winner; this.t = 0; this.next = 0; }
+function WinScene(game, winner) {
+  this.g = game; this.w = winner; this.t = 0; this.next = 0.2; this.cohetes = []; this.chispas = [];
+  var ps = game.players, w = winner, resto = [];
+  for (var k = 0; k < ps.length; k++) if (k !== w) resto.push(k);
+  resto.sort(function (a, b) { return (ps[b].pos - ps[a].pos) || (ps[b].gems - ps[a].gems); });
+  this.orden = [w].concat(resto);
+}
 WinScene.prototype.enter = function () { Sound.win(); };
+var FUEGOS_COL = ['#ff4f81', '#ffd23f', '#3ec1d3', '#7bd389', '#ff9f1c', '#b388eb', '#ffffff'];
 WinScene.prototype.update = function (dt) {
   this.t += dt; this.next -= dt;
-  if (this.next <= 0) { Particles.confetti(rand(200, 1080), rand(80, 260), 30); this.next = 0.7; }
+  if (this.next <= 0) {
+    this.cohetes.push({ x: rand(160, 1120), y: 720, vy: rand(-760, -620), col: pick(FUEGOS_COL), vida: rand(0.75, 1.05) });
+    this.next = this.t < 6 ? rand(0.3, 0.6) : rand(0.6, 1.1);
+    if (Math.random() < 0.3) Particles.confetti(rand(200, 1080), -10, 14);
+  }
+  var i, f;
+  for (i = this.cohetes.length - 1; i >= 0; i--) {
+    f = this.cohetes[i]; f.vida -= dt; f.vy += 420 * dt; f.y += f.vy * dt;
+    if (Math.random() < 0.7) this.chispas.push({ x: f.x + rand(-2, 2), y: f.y, vx: rand(-20, 20), vy: rand(20, 60), age: 0, life: 0.4, col: '#ffe9b0', r: 2.5, g: 0 });
+    if (f.vida <= 0) {
+      var n = 46, dos = pick(FUEGOS_COL);
+      for (var k = 0; k < n; k++) {
+        var a = k / n * Math.PI * 2, v = rand(170, 260);
+        this.chispas.push({ x: f.x, y: f.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, age: 0, life: rand(1.0, 1.5),
+          col: k % 3 === 0 ? dos : f.col, r: rand(3, 5), g: 160 });
+      }
+      this.cohetes.splice(i, 1);
+    }
+  }
+  for (i = this.chispas.length - 1; i >= 0; i--) {
+    f = this.chispas[i]; f.age += dt;
+    if (f.age >= f.life) { this.chispas.splice(i, 1); continue; }
+    f.vx *= 0.97; f.vy = f.vy * 0.97 + f.g * dt; f.x += f.vx * dt; f.y += f.vy * dt;
+  }
 };
 WinScene.prototype.draw = function (c) {
-  var t = this.t, ps = this.g.players, win = ps[this.w];
+  var t = this.t, ps = this.g.players, win = ps[this.w], i;
   drawJungleBg(c, t);
-  c.fillStyle = 'rgba(255,230,150,0.25)'; ellipse(c, 640, 470, 260, 260); c.fill();
+  /* cielo nocturno para que luzcan los fuegos */
+  c.fillStyle = 'rgba(15,10,45,0.55)'; c.fillRect(0, 0, 1280, 720);
+  for (i = 0; i < 40; i++) {
+    c.globalAlpha = 0.4 + 0.4 * Math.sin(t * 2 + i * 1.7);
+    c.fillStyle = '#fff'; ellipse(c, (i * 197) % 1280, (i * 83) % 330, 1.8, 1.8); c.fill();
+  }
+  c.globalAlpha = 1;
+  /* fuegos artificiales */
+  for (i = 0; i < this.cohetes.length; i++) {
+    var f = this.cohetes[i];
+    c.fillStyle = '#fff6d0'; ellipse(c, f.x, f.y, 4, 7); c.fill();
+  }
+  for (i = 0; i < this.chispas.length; i++) {
+    var p = this.chispas[i], fr = p.age / p.life;
+    c.globalAlpha = 1 - fr; c.fillStyle = p.col;
+    ellipse(c, p.x, p.y, p.r * (1 - fr * 0.5), p.r * (1 - fr * 0.5)); c.fill();
+  }
+  c.globalAlpha = 1;
+  /* foco sobre el podio */
+  var g = c.createRadialGradient(640, 560, 40, 640, 560, 420);
+  g.addColorStop(0, 'rgba(255,230,150,0.45)'); g.addColorStop(1, 'rgba(255,230,150,0)');
+  c.fillStyle = g; c.fillRect(200, 180, 880, 540);
+  /* podio: 1º en el centro, 2º a la izquierda, 3º a la derecha, el resto en el suelo */
+  var sitios = [{ x: 640, top: 525, w: 210, col: '#f1c40f', n: '1' }, { x: 420, top: 578, w: 190, col: '#bdc3c7', n: '2' },
+    { x: 860, top: 612, w: 190, col: '#d68a4c', n: '3' }, { x: 205, top: 678, w: 0 }, { x: 1075, top: 678, w: 0 }];
+  var entra = Math.min(1, t / 0.9);
+  for (i = 0; i < 3 && i < this.orden.length; i++) {
+    var st = sitios[i], top = 720 - (720 - st.top) * entra;
+    c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(st.x - st.w / 2 + 6, top + 6, st.w, 720 - top);
+    c.fillStyle = st.col; c.fillRect(st.x - st.w / 2, top, st.w, 720 - top);
+    c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(st.x - st.w / 2, top, st.w, 8);
+    c.fillStyle = 'rgba(0,0,0,0.15)'; c.fillRect(st.x + st.w / 2 - 18, top, 18, 720 - top);
+    text(c, st.n, st.x, top + 50, 46, '#fff', { title: true, stroke: '#5a3a08', strokeW: 6 });
+  }
+  for (i = this.orden.length - 1; i >= 0; i--) {
+    var idx = this.orden[i], pl = ps[idx], s2 = sitios[i], y0 = 720 - (720 - s2.top) * entra;
+    var gana = i === 0, sal = gana ? Math.abs(Math.sin(t * 4.2)) * 55 : Math.abs(Math.sin(t * 3 + i)) * 12;
+    var esc = gana ? 1.05 : (i < 3 ? 0.85 : 0.75);
+    if (gana && t > 0.9) {
+      /* corona de estrellas */
+      for (var e = 0; e < 5; e++) {
+        var a = t * 1.6 + e * Math.PI * 2 / 5;
+        drawStar(c, s2.x + Math.cos(a) * 95, y0 - 120 - sal + Math.sin(a) * 26, 11, '#ffe066');
+      }
+    }
+    drawCharacter(c, pl.id, s2.x, y0 - sal, esc, { t: t + i, pose: gana ? (sal > 25 ? 'up' : 'wave') : 'wave' });
+    var ly = i < 3 ? y0 + 88 : 702;
+    drawGem(c, s2.x - 22, ly, 12, '#2ee6c9');
+    text(c, String(pl.gems), s2.x + 2, ly, 26, '#fff', { align: 'left', stroke: '#1b2a12', strokeW: 5 });
+  }
+  /* Manolo baila encima */
+  var mx = 640 + Math.sin(t * 1.3) * 330, my = 300 + Math.sin(t * 2.6) * 30;
+  c.save(); c.translate(mx, my); c.rotate(Math.sin(t * 5) * 0.25);
+  drawManolo(c, 0, 0, 0.9, t, { flap: true, facing: Math.cos(t * 1.3) > 0 ? 1 : -1, talk: true });
+  c.restore();
+  /* cartel */
+  var pop = t < 0.5 ? 0.6 + 0.4 * Math.sin(t / 0.5 * Math.PI / 2) * 1.08 : 1 + Math.sin(t * 3) * 0.02;
+  c.save(); c.translate(640, 99); c.scale(pop, pop); c.translate(-640, -99);
   drawWood(c, 190, 24, 900, 150, 26);
-  text(c, '¡' + win.name + ' ha llegado al centro!', 640, 80, fitSize(c, '¡' + win.name + ' ha llegado al centro!', 840, 50, true), '#ffd36b', { title: true, stroke: '#3a1e08', strokeW: 8 });
+  var tt = '¡' + win.name + ' ha llegado al centro!';
+  text(c, tt, 640, 80, fitSize(c, tt, 840, 50, true), '#ffd36b', { title: true, stroke: '#3a1e08', strokeW: 8 });
   text(c, '¡Gritad todos juntos: «¡MANOLO\'S ADVENTURE!»', 640, 138, 34, '#ffe9b0', { stroke: '#3a1e08', strokeW: 6 });
-  var hop = Math.abs(Math.sin(t * 4)) * 40;
-  drawCharacter(c, win.id, 640, 640 - hop, 1.6, { t: t, pose: hop > 20 ? 'up' : 'wave' });
-  var sorted = ps.slice().sort(function (a, b) { return b.gems - a.gems; });
-  var sp = sorted.length > 3 ? 60 : 70;
-  drawParchment(c, 900, 220, 330, 110 + sorted.length * sp);
-  text(c, 'Gemas', 1065, 268, 34, '#7a3b10', { title: true });
-  for (var i = 0; i < sorted.length; i++) {
-    var p = sorted[i], y = 325 + i * sp;
-    drawPortrait(c, p.id, 960, y, 28, t);
-    text(c, p.name, 1000, y, 28, '#4a2a10', { align: 'left' });
-    drawGem(c, 1140, y, 14, '#2ee6c9');
-    text(c, String(p.gems), 1162, y, 28, '#4a2a10', { align: 'left' });
-  }
-  for (var k = 0, side = 0; k < ps.length; k++) {
-    if (k === this.w) continue;
-    var x = [360, 240, 120, 20][side] + (ps.length > 3 ? 40 : 0);
-    drawCharacter(c, ps[k].id, x, 640 - Math.abs(Math.sin(t * 4 + k)) * 20, ps.length > 3 ? 0.95 : 1.1, { t: t + k, pose: 'wave' });
-    side++;
-  }
+  c.restore();
   if (t > 2) {
     c.globalAlpha = 0.6 + 0.4 * Math.sin(t * 4);
-    text(c, 'Pulsa para jugar otra vez', 640, 690, 28, '#fff', { stroke: '#1b2a12', strokeW: 5 });
+    text(c, 'Pulsa para jugar otra vez', 640, 200, 26, '#fff', { stroke: '#1b2a12', strokeW: 5 });
     c.globalAlpha = 1;
   }
 };

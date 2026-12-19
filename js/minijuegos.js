@@ -8,17 +8,23 @@ function miniLives(c, max, used) {
   for (var i = 0; i < max; i++) drawHeart(c, 1190 - (max - 1 - i) * 34, 40, 13, i < max - used ? '#ff4d6d' : 'rgba(255,255,255,0.35)');
 }
 function miniTries(c, g) {
+  if (g.reto) { text(c, '¡Reto para todos!', 20, 96, 22, '#ffd23f', { align: 'left', stroke: '#000', strokeW: 5 }); return; }
   text(c, 'Intento ' + g.tries + ' de ' + MAX_INTENTOS, 20, 96, 22, '#fff', { align: 'left', stroke: '#000', strokeW: 5 });
 }
 function miniFail(g) { g.state = 'fallo'; g.st = 0; Sound.bad(); }
 /* Al pulsar tras fallar: otro intento o, si no quedan, volver al tablero. */
 function miniFailPress(g, gems) {
   if (g.st <= 1) return;
+  if (g.reto) { g.onDone(gems, false); return; }
   if (g.tries >= MAX_INTENTOS) { g.onDone(gems, false); return; }
   g.tries++; g.reset(); g.state = 'play'; g.st = 0;
   if (g.onRetry) g.onRetry();
 }
 function miniFailPanel(c, g, title, why) {
+  if (g.reto) {
+    miniPanel(c, '¡Fin del reto!', [why, '¡Buen intento! Veremos quién llega más lejos.'], g.st > 1 ? 'Pulsa para continuar' : '', g.t);
+    return;
+  }
   var last = g.tries >= MAX_INTENTOS, left = MAX_INTENTOS - g.tries;
   miniPanel(c, last ? '¡Sin intentos!' : title,
     last ? [why, 'Has usado los ' + MAX_INTENTOS + ' intentos: en el tablero retrocederás ' + retrocesoDe(g.p) + (retrocesoDe(g.p) === 1 ? ' casilla.' : ' casillas.')]
@@ -40,7 +46,10 @@ function miniPanel(c, title, lines, foot, t) {
     c.globalAlpha = 1;
   }
 }
+/* Última frase del panel final: en un reto para todos no hay pregunta de Manolo. */
+function lineaFin(g) { return g.reto ? '¡Reto completado! Veremos quién gana.' : '¡Ahora, a buscar a ' + GUIA.nombre + ' para la pregunta final!'; }
 function miniHUD(c, frac, label, gems, p, t) {
+  if (Game.scene && Game.scene.p === p) Game.scene.ultimoFrac = clamp(frac, 0, 1);
   c.fillStyle = 'rgba(0,0,0,0.35)'; rr(c, 300, 16, 680, 44, 22); c.fill();
   c.fillStyle = '#ffd23f'; rr(c, 306, 22, Math.max(32, 668 * clamp(frac, 0, 1)), 32, 16); c.fill();
   text(c, label, 640, 39, 22, '#3a2208', { stroke: 'rgba(255,255,255,0.7)', strokeW: 4 });
@@ -227,7 +236,7 @@ RunnerGame.prototype.draw = function (c) {
     miniFailPanel(c, this, tx.falloT, tx.falloM);
   } else if (this.state === 'fin') {
     miniPanel(c, tx.finT, ['Has conseguido ' + this.got + (this.got === 1 ? ' gema.' : ' gemas.'),
-      '¡Ahora, a buscar a ' + GUIA.nombre + ' para la pregunta final!'], this.st > 0.8 ? 'Pulsa para continuar' : '', this.t);
+      lineaFin(this)], this.st > 0.8 ? 'Pulsa para continuar' : '', this.t);
   }
 };
 /* Relleno con borde oscuro y un halo claro alrededor, para que se vea sobre cualquier fondo. */
@@ -423,7 +432,7 @@ RescueGame.prototype.draw = function (c) {
     miniFailPanel(c, this, '¡Se han escapado!', 'Se te han caído ' + this.missed + ' cachorros al suelo.');
   } else if (this.state === 'fin') {
     miniPanel(c, '¡Todos a salvo!', ['Has rescatado ' + this.saved + ' cachorros. ¡Ganas ' + Math.floor(this.saved / 2) + ' gemas!',
-      '¡Ahora, a buscar a ' + GUIA.nombre + ' para la pregunta final!'], this.st > 0.8 ? 'Pulsa para continuar' : '', this.t);
+      lineaFin(this)], this.st > 0.8 ? 'Pulsa para continuar' : '', this.t);
   }
 };
 function drawTruck(c, x, y, pups, t) {
@@ -581,7 +590,7 @@ SkiGame.prototype.draw = function (c) {
     miniFailPanel(c, this, '¡Qué trompazo!', 'Te has chocado ' + this.hits + ' veces.');
   } else if (this.state === 'fin') {
     miniPanel(c, '¡Has llegado a la meta!', ['Has conseguido ' + this.got + (this.got === 1 ? ' gema.' : ' gemas.'),
-      '¡Ahora, a buscar a ' + GUIA.nombre + ' para la pregunta final!'], this.st > 0.8 ? 'Pulsa para continuar' : '', this.t);
+      lineaFin(this)], this.st > 0.8 ? 'Pulsa para continuar' : '', this.t);
   }
 };
 SkiGame.prototype.drawSkier = function (c) {

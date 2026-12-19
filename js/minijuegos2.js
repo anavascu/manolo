@@ -41,7 +41,7 @@ function miniDefine(Ctor, spec) {
     if (this.extraHUD) this.extraHUD(c);
     if (this.state === 'intro') miniPanel(c, sp.titulo, sp.intro, '¡Pulsa para empezar!', this.t);
     else if (this.state === 'fallo') miniFailPanel(c, this, sp.falloT, sp.falloM(this));
-    else if (this.state === 'fin') miniPanel(c, sp.finT, [sp.finM(this), '¡Ahora, a buscar a ' + GUIA.nombre + ' para la pregunta final!'],
+    else if (this.state === 'fin') miniPanel(c, sp.finT, [sp.finM(this), lineaFin(this)],
       this.st > 0.8 ? 'Pulsa para continuar' : '', this.t);
   };
 }
