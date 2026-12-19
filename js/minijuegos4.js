@@ -5,23 +5,18 @@
    - ¿Quién se llevó el cristal?: escuchar las pistas y señalar al ladrón.
    - El loro repite: repetir la secuencia de tambores de Manolo.
    - ¿Qué ha cambiado?: mirar una escena y descubrir qué ha cambiado.
-   Para elegir: tocar la respuesta (o hacer clic con el puntero), mover el marco con las flechas y
-   pulsar OK, o con un solo botón: el marco va pasando solo y se pulsa cuando esté en la buena. */
+   Para elegir: tocar la respuesta (o hacer clic con el puntero), o mover el marco con las flechas y
+   pulsar OK. El marco no se mueve solo (daba lugar a errores al pulsar). */
 
 /* ---------- Marco que elige ---------- */
 function Selector() { this.n = 0; this.i = 0; this.prev = 0; this.on = false; this.manual = false; this.mov = -9; this.acc = 0; this.periodo = 1.5; }
 Selector.prototype.empezar = function (n, periodo) {
   this.n = n; this.i = 0; this.prev = 0; this.on = true; this.acc = 0; this.periodo = periodo; this.mov = -9;
 };
-/* El marco avanza solo (salvo si ya se han usado las flechas o mientras Manolo habla). */
-Selector.prototype.update = function (dt, t, pausa) {
-  if (!this.on || this.manual || pausa || this.n < 2) return;
-  this.acc += dt;
-  if (this.acc >= this.periodo) { this.acc = 0; this.prev = this.i; this.i = (this.i + 1) % this.n; this.mov = t; }
-};
+/* El marco solo se mueve con las flechas (no avanza solo). */
+Selector.prototype.update = function (dt, t, pausa) {};
 Selector.prototype.mover = function (d) { this.manual = true; this.i = (this.i + d + this.n) % this.n; Sound.click(); };
-/* Si el marco acababa de moverse solo, se entiende que querías la opción anterior. */
-Selector.prototype.elegido = function (t) { return (!this.manual && t - this.mov < 0.3) ? this.prev : this.i; };
+Selector.prototype.elegido = function (t) { return this.i; };
 
 function drawCursor(c, r, t) {
   var a = 0.65 + 0.35 * Math.sin(t * 7);
