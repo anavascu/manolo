@@ -1,0 +1,278 @@
+'use strict';
+/* Escenas: portada, número de jugadores, elección de personaje, pregunta y victoria. */
+
+/* ---------- Portada ---------- */
+function TitleScene() { this.t = 0; this.focus = 0; this.ayuda = { x: 40, y: 545, w: 290, h: 62, color: '#2f7fd8' }; }
+TitleScene.prototype.update = function (dt) { this.t += dt; };
+TitleScene.prototype.draw = function (c) {
+  var t = this.t;
+  drawJungleBg(c, t);
+  drawWood(c, 250, 50, 780, 200, 28);
+  text(c, 'MANOLO\'S ADVENTURE', 640, 140, fitSize(c, 'MANOLO\'S ADVENTURE', 720, 92, true), '#ffd36b', { title: true, stroke: '#3a1e08', strokeW: 12 });
+  text(c, '¿Quién llegará al centro?', 640, 218, 30, '#ffe9b0', { stroke: '#3a1e08', strokeW: 6 });
+  var ids = ['adelyn', 'ewan', 'ander'], xs = [470, 640, 810];
+  for (var i = 0; i < 3; i++) {
+    var hop = Math.max(0, Math.sin(t * 3 + i * 1.3)) * 14;
+    drawCharacter(c, ids[i], xs[i], 600 - hop, 1.45, { t: t + i, pose: i === 1 ? 'idle' : 'wave' });
+  }
+  drawPuppy(c, 900, 600, 1.2, { t: t, collar: '#2f7fd8' });
+  drawTRex(c, 1120, 640, 0.55, t, { run: false });
+  c.globalAlpha = 0.6 + 0.4 * Math.sin(t * 4);
+  text(c, 'Toca la pantalla o pulsa OK para empezar', 640, 672, 30, '#fff', { stroke: '#1b2a12', strokeW: 6 });
+  c.globalAlpha = 1;
+  drawBtn(c, this.ayuda, this.focus === 1, t);
+  text(c, '¿Cómo se juega?', this.ayuda.x + this.ayuda.w / 2, this.ayuda.y + this.ayuda.h / 2, 26, '#fff', { stroke: 'rgba(10,30,60,0.8)', strokeW: 4 });
+  drawGuia(c, 1180, 200, 0.9, t, { facing: -1 });
+};
+TitleScene.prototype.onPress = function () {
+  Sound.drum();
+  var vista = false;
+  try { vista = localStorage.getItem('manolo_intro_vista') === '1'; } catch (e) { /* sin almacenamiento */ }
+  if (vista && this.focus !== 1) setScene(new NumPlayersScene());
+  else setScene(new IntroScene(function () { setScene(new NumPlayersScene()); }));
+};
+TitleScene.prototype.onKey = function (k) {
+  if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'ArrowLeft' || k === 'ArrowRight') { this.focus = this.focus === 1 ? 0 : 1; Sound.click(); return true; }
+  return false;
+};
+TitleScene.prototype.onTap = function (x, y) {
+  if (hitBtn(this.ayuda, x, y)) { this.focus = 1; this.onPress(); return true; }
+  this.focus = 0; this.onPress(); return true;
+};
+
+/* ---------- ¿Cuántos jugadores? ---------- */
+function NumPlayersScene() {
+  this.t = 0; this.focus = 0;
+  this.btns = [];
+  for (var i = 0; i < 3; i++) this.btns.push({ x: 175 + i * 330, y: 250, w: 270, h: 300, n: i + 1 });
+}
+NumPlayersScene.prototype.update = function (dt) { this.t += dt; };
+NumPlayersScene.prototype.draw = function (c) {
+  drawJungleBg(c, this.t);
+  drawWood(c, 290, 60, 700, 120, 24);
+  text(c, '¿Cuántos vais a jugar?', 640, 122, 52, '#ffe9b0', { title: true, stroke: '#3a1e08', strokeW: 8 });
+  var colors = ['#e2558f', '#e0892b', '#2f7fd8'];
+  for (var i = 0; i < 3; i++) {
+    var b = this.btns[i], f = this.focus === i;
+    b.color = colors[i];
+    drawBtn(c, b, f, this.t);
+    text(c, String(b.n), b.x + b.w / 2, b.y + 110, 120, '#fff', { stroke: 'rgba(60,30,10,0.9)', strokeW: 10 });
+    text(c, b.n === 1 ? 'jugador' : 'jugadores', b.x + b.w / 2, b.y + 200, 36, '#fff', { stroke: 'rgba(60,30,10,0.9)' });
+    for (var k = 0; k < b.n; k++) drawStar(c, b.x + b.w / 2 + (k - (b.n - 1) / 2) * 44, b.y + 255, 16, '#ffd23f');
+  }
+  text(c, 'Usa las flechas y OK, o toca un botón', 640, 640, 26, '#fff', { stroke: '#1b2a12', strokeW: 5 });
+};
+NumPlayersScene.prototype.onKey = function (k) {
+  var j = navIndex(this.focus, 3, k);
+  if (j >= 0) { this.focus = j; Sound.click(); return true; }
+  return false;
+};
+NumPlayersScene.prototype.onPress = function () { this.choose(this.focus); };
+NumPlayersScene.prototype.onTap = function (x, y) {
+  for (var i = 0; i < 3; i++) if (hitBtn(this.btns[i], x, y)) { this.choose(i); return true; }
+  return true;
+};
+NumPlayersScene.prototype.choose = function (i) {
+  Sound.drum();
+  setScene(new CharSelectScene(i + 1, []));
+};
+
+/* ---------- Elegir personaje ---------- */
+function CharSelectScene(total, chosen) {
+  this.total = total; this.chosen = chosen; this.t = 0;
+  this.cards = [];
+  for (var i = 0; i < CHAR_ORDER.length; i++) this.cards.push({ x: 40 + i * 244, y: 150, w: 224, h: 460, id: CHAR_ORDER[i] });
+  this.focus = 0;
+  while (this.isTaken(this.focus)) this.focus++;
+}
+CharSelectScene.prototype.isTaken = function (i) { return this.chosen.indexOf(CHAR_ORDER[i]) >= 0; };
+CharSelectScene.prototype.update = function (dt) { this.t += dt; };
+CharSelectScene.prototype.draw = function (c) {
+  var t = this.t;
+  drawJungleBg(c, t);
+  drawWood(c, 190, 24, 900, 104, 24);
+  var n = this.chosen.length + 1;
+  text(c, (this.total > 1 ? 'Jugador ' + n + ': ' : '') + '¡elige tu personaje!', 640, 77, 46, '#ffe9b0', { title: true, stroke: '#3a1e08', strokeW: 8 });
+  for (var i = 0; i < this.cards.length; i++) {
+    var cd = this.cards[i], ch = CHARS[cd.id], f = this.focus === i, taken = this.isTaken(i);
+    c.save();
+    var sc = f ? 1.04 + Math.sin(t * 5) * 0.01 : 1;
+    c.translate(cd.x + cd.w / 2, cd.y + cd.h / 2); c.scale(sc, sc); c.translate(-cd.w / 2, -cd.h / 2);
+    c.fillStyle = 'rgba(0,0,0,0.35)'; rr(c, 5, 9, cd.w, cd.h, 22); c.fill();
+    c.fillStyle = taken ? '#6d6d6d' : ch.color; rr(c, 0, 0, cd.w, cd.h, 22); c.fill();
+    var g = c.createLinearGradient(0, 0, 0, cd.h);
+    g.addColorStop(0, 'rgba(255,255,255,0.35)'); g.addColorStop(1, 'rgba(255,255,255,0.05)');
+    c.fillStyle = g; rr(c, 8, 8, cd.w - 16, cd.h - 120, 16); c.fill();
+    c.lineWidth = f ? 7 : 3; c.strokeStyle = f ? '#fff6c8' : 'rgba(40,20,5,0.7)'; rr(c, 0, 0, cd.w, cd.h, 22); c.stroke();
+    var s = 1.3;
+    if (taken) c.globalAlpha = 0.45;
+    drawCharacter(c, cd.id, cd.w / 2, cd.h - 140, s, { t: t + i, pose: f && !taken ? 'wave' : 'idle' });
+    if (cd.id === 'ander') drawPuppy(c, cd.w / 2 + 62, cd.h - 140, 0.85, { t: t, collar: '#2f7fd8' });
+    c.globalAlpha = 1;
+    text(c, ch.name, cd.w / 2, cd.h - 92, 40, '#fff', { stroke: 'rgba(40,20,5,0.9)', strokeW: 7 });
+    textBlock(c, ch.title, cd.w / 2, cd.h - 44, cd.w - 24, 21, '#fff', { stroke: 'rgba(40,20,5,0.8)', strokeW: 4, maxLines: 2 });
+    if (taken) {
+      var who = this.chosen.indexOf(cd.id) + 1;
+      c.fillStyle = 'rgba(0,0,0,0.55)'; rr(c, 20, 150, cd.w - 40, 60, 14); c.fill();
+      text(c, 'Jugador ' + who, cd.w / 2, 180, 28, '#ffd23f');
+    }
+    c.restore();
+  }
+  text(c, 'Flechas para elegir, OK para confirmar (o toca un personaje)', 640, 672, 24, '#fff', { stroke: '#1b2a12', strokeW: 5 });
+};
+CharSelectScene.prototype.onKey = function (k) {
+  var self = this;
+  var j = navIndex(this.focus, this.cards.length, k, function (i) { return self.isTaken(i); });
+  if (j >= 0) { this.focus = j; Sound.click(); return true; }
+  return false;
+};
+CharSelectScene.prototype.onPress = function () { this.choose(this.focus); };
+CharSelectScene.prototype.onTap = function (x, y) {
+  for (var i = 0; i < this.cards.length; i++) {
+    if (hitBtn(this.cards[i], x, y) && !this.isTaken(i)) { this.focus = i; this.choose(i); return true; }
+  }
+  return true;
+};
+CharSelectScene.prototype.choose = function (i) {
+  if (this.isTaken(i)) return;
+  Sound.drum();
+  var chosen = this.chosen.concat([CHAR_ORDER[i]]);
+  if (chosen.length < this.total) setScene(new CharSelectScene(this.total, chosen));
+  else setScene(new BoardScene(createGame(chosen)));
+};
+
+/* ---------- Pregunta ---------- */
+function QuizScene(player, onAnswer) {
+  this.p = player; this.onAnswer = onAnswer; this.q = nuevaPregunta(player);
+  this.t = 0; this.st = 0; this.state = 'pregunta'; this.focus = 0; this.chosen = -1;
+  var n = this.q.opciones.length, bw = n === 2 ? 340 : 300, gap = 50, total = n * bw + (n - 1) * gap;
+  this.btns = [];
+  for (var i = 0; i < n; i++) this.btns.push({ x: 640 - total / 2 + i * (bw + gap), y: 500, w: bw, h: 120, label: this.q.opciones[i], size: 52, color: '#e08a2c' });
+}
+QuizScene.prototype.update = function (dt) { this.t += dt; this.st += dt; };
+QuizScene.prototype.draw = function (c) {
+  var t = this.t, q = this.q, ch = CHARS[this.p.id];
+  drawJungleBg(c, t);
+  drawParchment(c, 70, 40, 1140, 640);
+  drawPortrait(c, this.p.id, 170, 130, 62, t);
+  var subj = q.materia === 'Francés' ? 'Francés' : 'Matemáticas';
+  text(c, 'Pregunta de ' + subj, 260, 105, 40, '#7a3b10', { align: 'left', title: true });
+  text(c, 'para ' + ch.name, 262, 152, 30, '#9a5a20', { align: 'left' });
+  drawGuia(c, 900, 200, 0.62, t, { talk: this.state === 'pregunta', flap: this.state === 'respuesta' && this.st < 0.8 });
+  var badgeCol = q.materia === 'Francés' ? '#2f5fb3' : '#2e8b57';
+  c.fillStyle = badgeCol; rr(c, 1000, 82, 170, 56, 28); c.fill();
+  text(c, q.materia === 'Francés' ? 'FR' : '+ −', 1085, 111, 30, '#fff');
+  textBlock(c, q.enunciado, 640, 225, 1000, 34, '#4a2a10', { maxLines: 2 });
+  if (q.iconos) this.drawIcons(c, q.iconos);
+  if (q.grande) {
+    var gy = q.iconos ? 445 : 345;
+    var size = fitSize(c, q.grande, 1040, q.iconos ? 54 : 70);
+    text(c, q.grande, 640, gy, size, '#3a1e08');
+  }
+  if (q.ayuda && this.state === 'pregunta') text(c, q.ayuda, 640, 650, 24, '#9a5a20');
+  for (var i = 0; i < this.btns.length; i++) {
+    var b = this.btns[i];
+    if (this.state === 'respuesta') {
+      b.color = i === q.correcta ? '#2ecc71' : (i === this.chosen ? '#e74c3c' : '#b8a27a');
+    }
+    drawBtn(c, b, this.state === 'pregunta' && this.focus === i, t);
+  }
+  if (this.state === 'respuesta') {
+    var ok = this.chosen === q.correcta;
+    c.fillStyle = 'rgba(0,0,0,0.0)';
+    text(c, ok ? '¡Correcto! ¡Muy bien, ' + ch.name + '!' : '¡Casi! La respuesta era «' + q.opciones[q.correcta] + '»', 640, 650,
+      34, ok ? '#1e8a4c' : '#c0392b', { stroke: '#fff7e0', strokeW: 6 });
+    if (this.st > 1) {
+      c.globalAlpha = 0.6 + 0.4 * Math.sin(t * 5);
+      text(c, 'Pulsa para seguir', 1080, 650, 22, '#7a3b10');
+      c.globalAlpha = 1;
+    }
+  }
+};
+QuizScene.prototype.drawIcons = function (c, ic) {
+  var y = 340, size = 30;
+  var drawOne = function (x, yy) {
+    if (ic.tipo === 'gema') drawGem(c, x, yy, size, '#2ee6c9');
+    else if (ic.tipo === 'estrella') drawStar(c, x, yy, size, '#ffd23f');
+    else if (ic.tipo === 'hueso') drawBone(c, x, yy, size);
+    else if (ic.tipo === 'huevo') drawEgg(c, x, yy, size);
+    else drawPuppy(c, x - 10, yy + 26, 1.25, { t: 0, collar: '#e74c3c', noShadow: true });
+  };
+  var groups = ic.b ? [ic.a, ic.b] : [ic.a];
+  if (groups.length === 1) {
+    var n = ic.a, perRow = n > 5 ? Math.ceil(n / 2) : n, rows = n > 5 ? 2 : 1, sp = 88;
+    for (var i = 0; i < n; i++) {
+      var r = Math.floor(i / perRow), col = i % perRow, inRow = r === rows - 1 ? n - perRow * (rows - 1) : perRow;
+      drawOne(640 + (col - (inRow - 1) / 2) * sp, y + (rows === 1 ? 20 : r * 78 - 18));
+    }
+  } else {
+    var sp2 = 78, gapX = 170;
+    var wA = (groups[0] - 1) * sp2, wB = (groups[1] - 1) * sp2, totalW = wA + wB + gapX * 2;
+    var x0 = 640 - totalW / 2;
+    for (var a = 0; a < groups[0]; a++) drawOne(x0 + a * sp2, y + 10);
+    text(c, '+', x0 + wA + gapX, y + 10, 70, '#3a1e08');
+    for (var b = 0; b < groups[1]; b++) drawOne(x0 + wA + gapX * 2 + b * sp2, y + 10);
+  }
+};
+QuizScene.prototype.onKey = function (k) {
+  if (this.state !== 'pregunta') return false;
+  var j = navIndex(this.focus, this.btns.length, k);
+  if (j >= 0) { this.focus = j; Sound.click(); return true; }
+  return false;
+};
+QuizScene.prototype.onPress = function () {
+  if (this.state === 'pregunta') this.answer(this.focus);
+  else if (this.st > 1) this.onAnswer(this.chosen === this.q.correcta);
+};
+QuizScene.prototype.onTap = function (x, y) {
+  if (this.state === 'pregunta') {
+    for (var i = 0; i < this.btns.length; i++) if (hitBtn(this.btns[i], x, y)) { this.focus = i; this.answer(i); return true; }
+    return true;
+  }
+  return false;
+};
+QuizScene.prototype.answer = function (i) {
+  this.chosen = i; this.state = 'respuesta'; this.st = 0;
+  if (i === this.q.correcta) { Sound.ok(); Particles.confetti(640, 420, 70); }
+  else Sound.bad();
+};
+
+/* ---------- Victoria ---------- */
+function WinScene(game, winner) { this.g = game; this.w = winner; this.t = 0; this.next = 0; }
+WinScene.prototype.enter = function () { Sound.win(); };
+WinScene.prototype.update = function (dt) {
+  this.t += dt; this.next -= dt;
+  if (this.next <= 0) { Particles.confetti(rand(200, 1080), rand(80, 260), 30); this.next = 0.7; }
+};
+WinScene.prototype.draw = function (c) {
+  var t = this.t, ps = this.g.players, win = ps[this.w];
+  drawJungleBg(c, t);
+  c.fillStyle = 'rgba(255,230,150,0.25)'; ellipse(c, 640, 470, 260, 260); c.fill();
+  drawWood(c, 190, 24, 900, 150, 26);
+  text(c, '¡' + win.name + ' ha llegado al centro!', 640, 80, fitSize(c, '¡' + win.name + ' ha llegado al centro!', 840, 50, true), '#ffd36b', { title: true, stroke: '#3a1e08', strokeW: 8 });
+  text(c, '¡Gritad todos juntos: «¡MANOLO\'S ADVENTURE!»', 640, 138, 34, '#ffe9b0', { stroke: '#3a1e08', strokeW: 6 });
+  var hop = Math.abs(Math.sin(t * 4)) * 40;
+  drawCharacter(c, win.id, 640, 640 - hop, 1.6, { t: t, pose: hop > 20 ? 'up' : 'wave' });
+  var sorted = ps.slice().sort(function (a, b) { return b.gems - a.gems; });
+  drawParchment(c, 900, 230, 330, 120 + sorted.length * 70);
+  text(c, 'Gemas', 1065, 280, 34, '#7a3b10', { title: true });
+  for (var i = 0; i < sorted.length; i++) {
+    var p = sorted[i], y = 340 + i * 70;
+    drawPortrait(c, p.id, 960, y, 28, t);
+    text(c, p.name, 1000, y, 28, '#4a2a10', { align: 'left' });
+    drawGem(c, 1140, y, 14, '#2ee6c9');
+    text(c, String(p.gems), 1162, y, 28, '#4a2a10', { align: 'left' });
+  }
+  for (var k = 0, side = 0; k < ps.length; k++) {
+    if (k === this.w) continue;
+    var x = side === 0 ? 330 : 190;
+    drawCharacter(c, ps[k].id, x, 640 - Math.abs(Math.sin(t * 4 + k)) * 20, 1.1, { t: t + k, pose: 'wave' });
+    side++;
+  }
+  if (t > 2) {
+    c.globalAlpha = 0.6 + 0.4 * Math.sin(t * 4);
+    text(c, 'Pulsa para jugar otra vez', 640, 690, 28, '#fff', { stroke: '#1b2a12', strokeW: 5 });
+    c.globalAlpha = 1;
+  }
+};
+WinScene.prototype.onPress = function () { if (this.t > 2) setScene(new TitleScene()); };

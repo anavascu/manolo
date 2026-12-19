@@ -1,0 +1,288 @@
+'use strict';
+/* Música de fondo: cada parte del juego tiene su sintonía, compuesta aquí con notas
+   y generada con WebAudio (sin archivos de sonido). Suena en bucle, baja el volumen
+   cuando Manolo habla y se calla con el botón del altavoz.
+
+   Cómo se escribe una canción:
+   - mel, bas, acc: notas separadas por espacios, una por paso (semicorchea).
+     'C5' = do de la 5.ª octava, 'F#4' sostenido, 'Bb3' bemol, 'C4+E4+G4' acorde,
+     '_' alarga la nota anterior, '-' silencio. Las barras '|' solo ayudan a leer.
+   - k (bombo), s (caja), h (charles), b (cascabeles): una letra por paso, '.' = nada.
+   Cada pista se repite por su cuenta, así que una pista corta vale para toda la canción. */
+
+function rep(s, n) { var r = []; for (var i = 0; i < n; i++) r.push(s); return r.join(' '); }
+function ochos(nota, n) { return rep(nota + ' -', n); }
+
+var CANCIONES = {
+  /* Portada, menús y presentación de Manolo: aventura en la selva */
+  aventura: { bpm: 112, mw: 'square', mv: 0.05, bw: 'triangle', bv: 0.2,
+    mel: 'A4 _ C5 _ E5 _ _ D5 C5 _ B4 _ A4 _ _ _ | F4 _ A4 _ C5 _ _ B4 A4 _ G4 _ F4 _ _ _ |' +
+         'E4 _ G4 _ C5 _ _ D5 E5 _ D5 _ C5 _ _ _ | D5 _ _ C5 B4 _ G4 _ B4 _ D5 _ E5 _ _ _',
+    bas: 'A2 _ - A2 - - E2 - A2 _ - - E2 - A2 - | F2 _ - F2 - - C3 - F2 _ - - C3 - F2 - |' +
+         'C3 _ - C3 - - G2 - C3 _ - - G2 - C3 - | G2 _ - G2 - - D3 - E2 _ - - B2 - E2 -',
+    k: 'k..k..k.k..k..k.', s: '....s.......s...', h: '..h...h...h...h.' },
+
+  /* Tablero: tranquila, tipo marimba */
+  tablero: { bpm: 96, mw: 'triangle', mv: 0.13, pluck: true, bw: 'triangle', bv: 0.2, aw: 'sine', av: 0.035,
+    mel: 'E5 - G5 - E5 - C5 - D5 - E5 - D5 _ _ - | D5 - G5 - D5 - B4 - C5 - D5 - B4 _ _ - |' +
+         'C5 - E5 - C5 - A4 - B4 - C5 - A4 _ _ - | A4 - C5 - F5 - E5 - D5 _ C5 _ D5 _ _ -',
+    bas: 'C3 _ - - G2 _ - - C3 _ - - G2 _ - - | G2 _ - - D3 _ - - G2 _ - - D3 _ - - |' +
+         'A2 _ - - E3 _ - - A2 _ - - E3 _ - - | F2 _ - - C3 _ - - G2 _ - - D3 _ - -',
+    acc: 'C4+E4+G4 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ | B3+D4+G4 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ |' +
+         'A3+C4+E4 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ | A3+C4+F4 _ _ _ _ _ _ _ B3+D4+G4 _ _ _ _ _ _ _',
+    k: 'k.......k.......', h: '....h.......h...' },
+
+  /* Pesadilla Jurásica: huida a toda prisa */
+  tension: { bpm: 150, mw: 'square', mv: 0.045, bw: 'sawtooth', bv: 0.07,
+    mel: 'E5 - E5 - G5 - E5 - D5 - B4 - D5 - E5 - | E5 - E5 - G5 - A5 - B5 _ A5 - G5 - E5 - |' +
+         'C5 - C5 - E5 - C5 - B4 - G4 - B4 - D5 - | E5 _ - - B4 _ - - E5 _ D5 _ B4 _ - -',
+    bas: ochos('E2', 8) + ' ' + ochos('E2', 8) + ' ' + ochos('C2', 8) + ' ' + ochos('B1', 8),
+    k: 'k...k...k...k...', s: '....s.......s...', h: 'h.h.h.h.h.h.h.h.' },
+
+  /* ¡Al rescate!: heroica y alegre */
+  patrulla: { bpm: 132, mw: 'square', mv: 0.05, bw: 'triangle', bv: 0.2,
+    mel: 'C5 - C5 - G4 - C5 - E5 _ - - D5 - C5 - | D5 - D5 - G4 - D5 - F5 _ - - E5 - D5 - |' +
+         'E5 - E5 - C5 - E5 - G5 _ - - A5 - G5 - | F5 - E5 - D5 - B4 - C5 _ _ _ - - - -',
+    bas: 'C3 - G2 - C3 - G2 - C3 - G2 - C3 - E3 - | G2 - D3 - G2 - D3 - G2 - D3 - G2 - B2 - |' +
+         'C3 - G2 - C3 - G2 - C3 - G2 - C3 - E3 - | G2 - G2 - D3 - G2 - C3 - - - C3 - - -',
+    k: 'k.....k.k.......', s: '....s.......s...', h: '..h...h...h...h.' },
+
+  /* Pista roja en Crozet: brillante y rápida */
+  nieve: { bpm: 140, mw: 'triangle', mv: 0.12, bw: 'triangle', bv: 0.18, aw: 'sine', av: 0.03,
+    mel: 'D5 _ F#5 _ A5 _ F#5 _ B5 _ A5 _ F#5 _ E5 _ | D5 _ F#5 _ A5 _ D6 _ C#6 _ A5 _ E5 _ _ _ |' +
+         'G5 _ B5 _ G5 _ E5 _ F#5 _ A5 _ F#5 _ D5 _ | E5 _ _ _ A4 _ C#5 _ E5 _ A5 _ D5 _ _ _',
+    bas: 'D2 _ - - A2 _ - - D2 _ - - A2 _ - - | D2 _ - - A2 _ - - A2 _ - - E2 _ - - |' +
+         'G2 _ - - D3 _ - - D2 _ - - A2 _ - - | A2 _ - - E2 _ - - D2 _ - - A2 _ - -',
+    acc: 'D4+F#4+A4 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ | D4+F#4+A4 _ _ _ _ _ _ _ C#4+E4+A4 _ _ _ _ _ _ _ |' +
+         'D4+G4+B4 _ _ _ _ _ _ _ D4+F#4+A4 _ _ _ _ _ _ _ | C#4+E4+A4 _ _ _ _ _ _ _ D4+F#4+A4 _ _ _ _ _ _ _',
+    k: 'k.......k.......', s: '....s.......s...', b: 'b.b.b.b.b.b.b.b.' },
+
+  /* Pesca Pesca: relajada, junto al estanque */
+  estanque: { bpm: 100, mw: 'triangle', mv: 0.14, pluck: true, bw: 'triangle', bv: 0.18,
+    mel: 'B4 - D5 - G5 _ _ - F#5 - E5 - D5 _ _ - | C5 - E5 - A5 _ _ - G5 - F#5 - E5 _ _ - |' +
+         'B4 - D5 - G5 _ _ - A5 - B5 - G5 _ _ - | A5 - G5 - F#5 - E5 - D5 _ _ _ - - - -',
+    bas: 'G2 - - - D3 - - - G2 - - - D3 - - - | C3 - - - G2 - - - A2 - - - E2 - - - |' +
+         'G2 - - - D3 - - - E2 - - - B2 - - - | D3 - - - A2 - - - D3 - - - F#2 - - -',
+    k: 'k.......k.......', h: '....h.......h...' },
+
+  /* Caza lagartijas: sigilosa, de puntillas */
+  verano: { bpm: 120, mw: 'square', mv: 0.04, pluck: true, bw: 'triangle', bv: 0.2,
+    mel: 'D5 - - A4 - - D5 - F5 - E5 - D5 - - - | C5 - - G4 - - C5 - E5 - D5 - C5 - - - |' +
+         'Bb4 - - F4 - - Bb4 - D5 - C5 - Bb4 - - - | A4 - C#5 - E5 - A5 - G5 - E5 - C#5 - - -',
+    bas: 'D3 - - - A2 - - - D3 - - - A2 - - - | C3 - - - G2 - - - C3 - - - G2 - - - |' +
+         'Bb2 - - - F2 - - - Bb2 - - - F2 - - - | A2 - - - E2 - - - A2 - - - E2 - - -',
+    k: 'k.......k.......', s: '....s.......s...', h: '..h...h...h...h.' },
+
+  /* Cangrejeros: calipso de playa */
+  playa: { bpm: 116, mw: 'triangle', mv: 0.14, pluck: true, bw: 'triangle', bv: 0.2,
+    mel: 'E5 - - G5 - - E5 - C5 - D5 - E5 - - - | F5 - - A5 - - F5 - D5 - E5 - F5 - - - |' +
+         'G5 - - E5 - - C5 - G4 - A4 - B4 - - - | C5 - E5 - D5 - B4 - C5 _ _ _ - - - -',
+    bas: 'C3 - - C3 - - G2 - C3 - - C3 - - G2 - | F2 - - F2 - - C3 - D3 - - D3 - - A2 - |' +
+         'C3 - - C3 - - G2 - E2 - - E2 - - G2 - | G2 - - G2 - - D3 - C3 - - C3 - - G2 -',
+    k: 'k..k..k.k..k..k.', h: '..h...h...h...h.' },
+
+  /* Pesadilla en Halloween: de miedo */
+  miedo: { bpm: 126, mw: 'square', mv: 0.045, bw: 'sawtooth', bv: 0.07,
+    mel: 'A4 - C5 - E5 - D#5 - E5 - - - C5 - - - | A4 - C5 - E5 - F5 - E5 - - - B4 - - - |' +
+         'A4 - C5 - E5 - G5 - F5 - E5 - D5 - C5 - | B4 - - - G#4 - - - A4 _ _ _ - - - -',
+    bas: ochos('A2', 8) + ' ' + ochos('A2', 8) + ' ' + ochos('F2', 8) + ' ' + ochos('E2', 8),
+    k: 'k.......k.......', s: '....s.......s...', h: 'h...h...h...h...' },
+
+  /* Gran Travesía a Nado: arpegios como olas */
+  agua: { bpm: 108, mw: 'sine', mv: 0.1, pluck: true, bw: 'triangle', bv: 0.2,
+    mel: rep('F4 A4 C5 F5 A5 F5 C5 A4', 2) + ' ' + rep('D4 F4 A4 D5 F5 D5 A4 F4', 2) + ' ' +
+         rep('Bb3 D4 F4 Bb4 D5 Bb4 F4 D4', 2) + ' ' + rep('C4 E4 G4 C5 E5 C5 G4 E4', 2),
+    bas: 'F2 _ _ _ - - - - F2 _ _ _ - - - - | D2 _ _ _ - - - - D2 _ _ _ - - - - |' +
+         'Bb1 _ _ _ - - - - Bb1 _ _ _ - - - - | C2 _ _ _ - - - - C2 _ _ _ - - - -',
+    k: 'k.......k.......', h: '..h...h...h...h.' },
+
+  /* Bici Loca en el Pumptrack: rock */
+  rock: { bpm: 160, mw: 'sawtooth', mv: 0.035, bw: 'square', bv: 0.05,
+    mel: 'E5 - E5 G5 - E5 A5 - E5 - B5 - A5 - G5 - | E5 - E5 G5 - E5 A5 - G5 - E5 - D5 - E5 - |' +
+         'E5 - E5 G5 - E5 A5 - E5 - B5 - A5 - G5 - | G5 - G5 A5 - G5 B5 - D6 - B5 - A5 - G5 -',
+    bas: ochos('E2', 8) + ' ' + ochos('E2', 8) + ' ' + ochos('E2', 8) + ' ' + ochos('G2', 4) + ' ' + ochos('A2', 4),
+    k: 'k.k...k.k.k...k.', s: '....s.......s...', h: 'h.h.h.h.h.h.h.h.' },
+
+  /* Patines en Nochebuena: villancico popular con cascabeles */
+  navidad: { bpm: 120, mw: 'triangle', mv: 0.14, bw: 'triangle', bv: 0.18,
+    mel: 'D5 - G5 - G5 A5 G5 F#5 E5 - E5 - E5 - - - | A5 - A5 B5 A5 G5 F#5 - D5 - D5 - - - - - |' +
+         'B5 - B5 C6 B5 A5 G5 - E5 - E5 - D5 - D5 - | E5 - A5 - F#5 - G5 _ _ _ - - - - - -',
+    bas: 'G2 - - - D3 - - - C3 - - - G2 - - - | A2 - - - E3 - - - D3 - - - A2 - - - |' +
+         'B2 - - - F#2 - - - E2 - - - B2 - - - | C3 - - - D3 - - - G2 - - - D2 - - -',
+    k: 'k.......k.......', b: 'b.bbb.bbb.bbb.bb' },
+
+  /* Ballet con Constantina: vals (3 tiempos). El juego lo sincroniza con las estrellas. */
+  vals: { bpm: 120, paso: 12, mw: 'sine', mv: 0.12, bw: 'triangle', bv: 0.2, aw: 'triangle', av: 0.035, pluck: true,
+    mel: 'F#5 _ _ _ A5 _ _ _ A5 _ _ _ | G5 _ _ _ E5 _ _ _ E5 _ _ _ |' +
+         'E5 _ _ _ G5 _ _ _ C#6 _ B5 _ | A5 _ _ _ F#5 _ _ _ D5 _ _ _',
+    bas: 'D2 _ _ _ - - - - - - - - | A1 _ _ _ - - - - - - - - | A1 _ _ _ - - - - - - - - | D2 _ _ _ - - - - - - - -',
+    acc: '- - - - F#4+A4+D5 - - - F#4+A4+D5 - - - | - - - - E4+G4+C#5 - - - E4+G4+C#5 - - - |' +
+         '- - - - E4+G4+C#5 - - - E4+G4+C#5 - - - | - - - - F#4+A4+D5 - - - F#4+A4+D5 - - -',
+    k: 'k...........', h: '....h...h...' },
+
+  /* Llegada a Manolo y pregunta: para pensar */
+  pensar: { bpm: 84, mw: 'sine', mv: 0.1, pluck: true, bw: 'triangle', bv: 0.16, aw: 'sine', av: 0.03,
+    mel: 'C5 - - - E5 - - - G5 - - - E5 - - - | D5 - - - F5 - - - A5 - - - F5 - - - |' +
+         'E5 - - - G5 - - - C6 - - - G5 - - - | F5 - - - D5 - - - B4 - - - G4 - - -',
+    bas: 'C3 _ _ _ _ _ _ _ G2 _ _ _ _ _ _ _ | D3 _ _ _ _ _ _ _ A2 _ _ _ _ _ _ _ |' +
+         'C3 _ _ _ _ _ _ _ E3 _ _ _ _ _ _ _ | G2 _ _ _ _ _ _ _ G2 _ _ _ _ _ _ _',
+    acc: 'C4+E4+G4 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ | D4+F4+A4 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ |' +
+         'C4+E4+G4 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ | B3+D4+G4 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _',
+    h: '........h.......' },
+
+  /* Victoria: fanfarria */
+  victoria: { bpm: 128, mw: 'square', mv: 0.05, bw: 'triangle', bv: 0.2,
+    mel: 'C5 - C5 - C5 - G5 _ _ _ E5 - G5 - C6 _ | _ _ - - A5 - G5 - E5 - F5 - G5 _ _ _ |' +
+         'C5 - C5 - C5 - G5 _ _ _ E5 - G5 - C6 _ | _ _ - - D6 - B5 - C6 _ _ _ - - - -',
+    bas: 'C3 - - - G2 - - - C3 - - - G2 - - - | F2 - - - F2 - - - C3 - - - C3 - - - |' +
+         'C3 - - - G2 - - - C3 - - - G2 - - - | G2 - - - G2 - - - C3 - - - - - - -',
+    k: 'k...k...k...k...', s: '....s.......s.s.', h: 'h.h.h.h.h.h.h.h.' }
+};
+
+/* Qué sintonía suena en cada escena (se completa en Musica.asignar). */
+var MUSICA_MINI = { trex: 'tension', cachorros: 'patrulla', esqui: 'nieve', pesca: 'estanque',
+  lagartijas: 'verano', cangrejos: 'playa', halloween: 'miedo', natacion: 'agua', bici: 'rock',
+  patinaje: 'navidad', ballet: 'vals' };
+
+var NOTAS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+function notaHz(n) {
+  var m = /^([A-G])(#|b)?(\d)$/.exec(n);
+  if (!m) return 0;
+  var midi = 12 * (parseInt(m[3], 10) + 1) + NOTAS[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+/* Convierte una pista de notas en una lista de pasos: null o { f: [frecuencias], len: pasos } */
+function pistaNotas(str) {
+  if (!str) return null;
+  var tk = str.split(/\s+/), out = [], i, j;
+  for (i = 0; i < tk.length; i++) if (tk[i] && tk[i] !== '|') out.push(tk[i]);
+  var pasos = [];
+  for (i = 0; i < out.length; i++) {
+    var t = out[i];
+    if (t === '-' || t === '_') { pasos.push(null); continue; }
+    var len = 1;
+    for (j = i + 1; j < out.length && out[j] === '_'; j++) len++;
+    var fs = t.split('+'), hz = [];
+    for (j = 0; j < fs.length; j++) { var f = notaHz(fs[j]); if (f) hz.push(f); }
+    pasos.push({ f: hz, len: len });
+  }
+  return pasos;
+}
+function pistaGolpes(str) { return str ? str.replace(/[\s|]/g, '') : null; }
+
+var Musica = {
+  gain: null, ruido: null, actual: null, cancion: null, paso: 0, siguiente: 0, timer: null,
+  durPaso: 0.1, vol: 0.45,
+
+  preparar: function () {
+    for (var k in CANCIONES) {
+      var c = CANCIONES[k];
+      c.pMel = pistaNotas(c.mel); c.pBas = pistaNotas(c.bas); c.pAcc = pistaNotas(c.acc);
+      c.gK = pistaGolpes(c.k); c.gS = pistaGolpes(c.s); c.gH = pistaGolpes(c.h); c.gB = pistaGolpes(c.b);
+    }
+    var self = this;
+    this.timer = setInterval(function () { self.programar(); }, 30);
+  },
+  asignar: function () {
+    var esc = { aventura: ['TitleScene', 'NumPlayersScene', 'CharSelectScene', 'IntroScene'],
+      tablero: ['BoardScene'], pensar: ['LlegadaScene', 'QuizScene'], victoria: ['WinScene'] };
+    for (var m in esc) for (var i = 0; i < esc[m].length; i++) {
+      var C = window[esc[m][i]];
+      if (C) C.prototype.musica = m;
+    }
+    for (var k in MUSICA_MINI) if (MINIJUEGOS[k]) MINIJUEGOS[k].prototype.musica = MUSICA_MINI[k];
+  },
+  escena: function (s) { if (s && s.musica) this.tocar(s.musica); },
+
+  tocar: function (nombre) {
+    if (this.actual === nombre || !CANCIONES[nombre]) return;
+    this.actual = nombre; this.cancion = CANCIONES[nombre];
+    this.durPaso = 60 / this.cancion.bpm / 4;
+    this.paso = 0;
+    this.siguiente = Sound.ac ? Sound.ac.currentTime + 0.08 : 0;
+  },
+  /* Cambia el tempo para que cada compás dure 'compas' segundos y empiece en 'tiempo'. */
+  sincronizar: function (compas, tiempo) {
+    var c = this.cancion, ac = Sound.ac;
+    if (!c || !ac) return;
+    var pc = c.paso || 16, d = compas / pc;
+    var ahora = this.siguiente;
+    /* ¿coincide ya un inicio de compás con 'tiempo'? */
+    var fase = (this.paso % pc) * d;
+    var desfase = ((tiempo - (ahora - fase)) % compas + compas) % compas;
+    if (Math.abs(this.durPaso - d) < 0.001 && (desfase < 0.04 || compas - desfase < 0.04)) return;
+    this.durPaso = d;
+    var n = Math.ceil((tiempo - ac.currentTime - 0.05) / compas);
+    var inicio = tiempo - n * compas;
+    var pasos = Math.ceil((ac.currentTime + 0.05 - inicio) / d);
+    this.siguiente = inicio + pasos * d;
+    this.paso = ((pasos % pc) + pc) % pc;
+  },
+
+  asegurarNodos: function () {
+    var ac = Sound.ac;
+    if (!ac || this.gain) return !!ac;
+    this.gain = ac.createGain(); this.gain.gain.value = 0; this.gain.connect(Sound.master);
+    var len = ac.sampleRate, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    this.ruido = buf;
+    this.siguiente = ac.currentTime + 0.1;
+    return true;
+  },
+  volumenObjetivo: function () {
+    if (Sound.muted) return 0;
+    var s = Game.scene;
+    var habla = Voz.hablando() || (s && s.d && s.d.habla && s.d.habla());
+    return habla ? this.vol * 0.35 : this.vol;
+  },
+  programar: function () {
+    if (!this.cancion || !this.asegurarNodos()) return;
+    var ac = Sound.ac;
+    this.gain.gain.setTargetAtTime(this.volumenObjetivo(), ac.currentTime, 0.15);
+    if (this.siguiente < ac.currentTime - 0.3) this.siguiente = ac.currentTime + 0.05;
+    while (this.siguiente < ac.currentTime + 0.15) {
+      if (!Sound.muted) this.tocarPaso(this.cancion, this.paso, this.siguiente);
+      this.siguiente += this.durPaso; this.paso++;
+    }
+  },
+  tocarPaso: function (c, p, t) {
+    var d = this.durPaso;
+    this.nota(c.pMel, p, t, d, c.mw || 'square', c.mv || 0.05, c.pluck);
+    this.nota(c.pBas, p, t, d, c.bw || 'triangle', c.bv || 0.2, false);
+    this.nota(c.pAcc, p, t, d, c.aw || 'triangle', c.av || 0.04, c.aw ? false : true);
+    if (c.gK && c.gK.charAt(p % c.gK.length) === 'k') this.bombo(t);
+    if (c.gS && c.gS.charAt(p % c.gS.length) === 's') this.golpe(t, 0.12, 1800, 'bandpass', 0.22);
+    if (c.gH && c.gH.charAt(p % c.gH.length) === 'h') this.golpe(t, 0.04, 7000, 'highpass', 0.08);
+    if (c.gB && c.gB.charAt(p % c.gB.length) === 'b') { this.golpe(t, 0.07, 9000, 'highpass', 0.1); this.osc(2600 + Math.random() * 400, t, 0.05, 'sine', 0.015, true); }
+  },
+  nota: function (pista, p, t, d, wave, vol, pluck) {
+    if (!pista) return;
+    var e = pista[p % pista.length];
+    if (!e) return;
+    for (var i = 0; i < e.f.length; i++) this.osc(e.f[i], t, e.len * d, wave, vol, pluck);
+  },
+  osc: function (f, t, dur, wave, vol, pluck) {
+    var ac = Sound.ac, o = ac.createOscillator(), g = ac.createGain();
+    o.type = wave; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    if (pluck) g.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(dur, 0.6) + 0.15);
+    else { g.gain.setValueAtTime(vol, t + Math.max(0.02, dur - 0.04)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.04); }
+    o.connect(g); g.connect(this.gain);
+    o.start(t); o.stop(t + dur + 0.2);
+  },
+  bombo: function (t) {
+    var ac = Sound.ac, o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.14);
+    g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    o.connect(g); g.connect(this.gain); o.start(t); o.stop(t + 0.22);
+  },
+  golpe: function (t, dur, freq, tipo, vol) {
+    var ac = Sound.ac, src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = this.ruido; f.type = tipo; f.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(this.gain);
+    src.start(t, Math.random() * 0.8); src.stop(t + dur + 0.02);
+  }
+};
+Musica.preparar();
