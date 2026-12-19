@@ -141,6 +141,35 @@ var PRUEBAS = ['trex', 'cachorros', 'esqui', 'pesca', 'lagartijas', 'cangrejos',
   'bolas', 'jungla', 'piratas', 'carrera'];
 /* Casillas de enigma (moradas): pruebas para pensar. Una de cada tres pruebas del camino es un enigma. */
 var ENIGMAS = ['trilero', 'adivinanzas', 'detective', 'loro', 'cambio'];
+/* ---------- Partida guardada (en el propio aparato: tele, móvil u ordenador) ---------- */
+var Guardado = {
+  clave: 'manolo_partida',
+  guardar: function (g, turno) {
+    var ps = [];
+    for (var i = 0; i < g.players.length; i++) {
+      var p = g.players[i];
+      ps.push({ id: p.id, name: p.name, pos: p.pos, gems: p.gems, recent: p.recent, skip: !!p.skip });
+    }
+    var d = { v: 1, fecha: Date.now(), turn: turno === undefined ? g.turn : turno, tipos: g.tipos, players: ps };
+    try { localStorage.setItem(this.clave, JSON.stringify(d)); } catch (e) { /* sin almacenamiento */ }
+  },
+  leer: function () {
+    try {
+      var d = JSON.parse(localStorage.getItem(this.clave) || 'null');
+      if (!d || d.v !== 1 || !d.players || !d.players.length || !d.tipos) return null;
+      for (var i = 0; i < d.players.length; i++) if (!CHARS[d.players[i].id]) return null;
+      return d;
+    } catch (e) { return null; }
+  },
+  borrar: function () { try { localStorage.removeItem(this.clave); } catch (e) { /* nada */ } },
+  cargar: function () {
+    var d = this.leer();
+    if (!d) return null;
+    for (var i = 0; i < d.players.length; i++) if (!d.players[i].recent) d.players[i].recent = [];
+    return { players: d.players, turn: d.turn % d.players.length, path: buildPath(NUM_CASILLAS), tipos: d.tipos };
+  }
+};
+
 function createGame(ids) {
   var players = ids.map(function (id) { return { id: id, name: CHARS[id].name, pos: 0, gems: 0, recent: [], skip: false }; });
   /* Casillas trampa: 5, separadas entre sí, nunca en la primera ni en la última. */
@@ -425,6 +454,7 @@ function BoardScene(game) {
 BoardScene.prototype.cur = function () { return this.g.players[this.g.turn]; };
 BoardScene.prototype.startTurn = function () {
   this.state = 'espera'; this.st = 0; this.orbTarget = 0;
+  Guardado.guardar(this.g);
   this.info = '¡Turno de ' + this.cur().name + '! Pulsa para tirar el dado.';
   Voz.decir([FRASES.turno(this.cur().name)]);
 };
@@ -445,6 +475,7 @@ BoardScene.prototype.onPress = function () {
     if (this.needBack) { this.needBack = false; this.orbTarget = 0; this.state = 'retrocediendo'; this.hop = 0; this.st = 0; }
     else this.nextTurn();
   } else if (this.state === 'final' && this.st > 1.2) {
+    Guardado.borrar();
     setScene(new WinScene(this.g, this.g.turn));
   }
 };
@@ -489,6 +520,8 @@ BoardScene.prototype.nextTurn = function () {
   var p = this.cur();
   if (p.skip) {
     p.skip = false; this.needBack = false;
+    /* si se cierra ahora, al continuar le toca al siguiente */
+    Guardado.guardar(this.g, (this.g.turn + 1) % this.g.players.length);
     this.showResult('¡Enredado!', FRASES.sigueEnredado(p.name), p.name + ' no juega este turno.');
     Voz.decir(['¡Enredado!', FRASES.sigueEnredado(p.name)]);
     Sound.bad();
