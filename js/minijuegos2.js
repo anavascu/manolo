@@ -185,11 +185,29 @@ function drawWerewolf(c, x, y, s, t, run) {
   limbO(c, -10, -80, -30 - ph * 22, -4, 15, dark);
   limbO(c, 10, -80, 18 + ph * 22, -4, 15, fur);
   c.fillStyle = dark; ellipse(c, -30 - ph * 22, -4, 13, 6); c.fill(); ellipse(c, 18 + ph * 22, -4, 13, 6); c.fill();
-  c.fillStyle = fur;
-  c.beginPath(); c.moveTo(-26, -70); c.quadraticCurveTo(-34, -150, 10, -168); c.quadraticCurveTo(44, -160, 30, -70); c.closePath(); c.fill(); outline(c, 2.6);
-  c.fillStyle = '#a58a72'; ellipse(c, 10, -118, 14, 28); c.fill();
+  var cuerpo = function () { c.beginPath(); c.moveTo(-26, -70); c.quadraticCurveTo(-34, -150, 10, -168); c.quadraticCurveTo(44, -160, 30, -70); c.closePath(); };
+  c.fillStyle = fur; cuerpo(); c.fill();
+  /* camisa de leñador a cuadros */
+  c.save(); cuerpo(); c.clip();
+  c.fillStyle = '#c62828'; c.fillRect(-45, -152, 90, 90);
+  c.fillStyle = 'rgba(25,8,8,0.45)';
+  for (var cx = -42; cx < 45; cx += 16) c.fillRect(cx, -152, 7, 90);
+  for (var cy = -150; cy < -62; cy += 16) c.fillRect(-45, cy, 90, 7);
+  c.strokeStyle = 'rgba(255,225,190,0.45)'; c.lineWidth = 1.4; c.beginPath();
+  for (var lx = -35; lx < 45; lx += 16) { c.moveTo(lx, -152); c.lineTo(lx, -62); }
+  for (var ly = -143; ly < -62; ly += 16) { c.moveTo(-45, ly); c.lineTo(45, ly); }
+  c.stroke();
+  /* pelo del pecho asomando por el cuello */
+  c.fillStyle = fur; c.beginPath(); c.moveTo(-6, -156); c.lineTo(10, -126); c.lineTo(24, -156); c.closePath(); c.fill();
+  c.restore();
+  c.strokeStyle = OUT; c.lineWidth = 2.2;
+  c.beginPath(); c.moveTo(-20, -152); c.quadraticCurveTo(5, -148, 30, -152); c.moveTo(-6, -154); c.lineTo(10, -126); c.lineTo(24, -154); c.stroke();
+  c.fillStyle = '#f5e6c8'; for (var bt = 0; bt < 3; bt++) { ellipse(c, 10, -114 + bt * 15, 2.6, 2.6); c.fill(); }
+  cuerpo(); outline(c, 2.6);
   c.fillStyle = '#5d6d7e'; rr(c, -24, -82, 54, 22, 6); c.fill(); outline(c, 2);
   limbO(c, 16, -150, 64 + ph * 10, -120, 12, fur);
+  limbO(c, 16, -150, 40 + ph * 5, -135, 14, '#c62828');
+  c.strokeStyle = 'rgba(25,8,8,0.45)'; c.lineWidth = 5; c.beginPath(); c.moveTo(24, -146); c.lineTo(31 + ph * 2, -141); c.stroke();
   c.fillStyle = '#f5f0e1';
   for (var k = 0; k < 3; k++) { c.beginPath(); c.moveTo(66 + ph * 10, -124 + k * 5); c.lineTo(80 + ph * 10, -128 + k * 6); c.lineTo(66 + ph * 10, -119 + k * 5); c.closePath(); c.fill(); }
   c.save(); c.translate(26, -178);
@@ -648,8 +666,8 @@ HalloweenGame.prototype.drawObs = function (c, o, ground) {
   c.restore();
 };
 HalloweenGame.prototype.drawChaser = function (c, x, y, run, caught) {
-  drawSkeleton(c, x - 40, y, 1.05, this.t, run);
-  drawWerewolf(c, x + 40, y, 1.0, this.t, run);
+  drawSkeleton(c, x + 35, y, 1.05, this.t, run);
+  drawWerewolf(c, x + 108, y, 1.0, this.t, run);
 };
 HalloweenGame.prototype.drawGoal = function (c, cx, ground) {
   c.fillStyle = '#3b2a4a'; c.fillRect(cx, ground - 220, 300, 230);
