@@ -230,24 +230,35 @@ RunnerGame.prototype.draw = function (c) {
       '¡Ahora, a buscar a ' + GUIA.nombre + ' para la pregunta final!'], this.st > 0.8 ? 'Pulsa para continuar' : '', this.t);
   }
 };
+/* Relleno con borde oscuro y un halo claro alrededor, para que se vea sobre cualquier fondo. */
+function destaca(c, forma, relleno) {
+  c.lineJoin = 'round';
+  forma(); c.strokeStyle = 'rgba(255,248,215,0.95)'; c.lineWidth = 11; c.stroke();
+  forma(); c.fillStyle = relleno; c.fill();
+  c.strokeStyle = OUT; c.lineWidth = 4; c.stroke();
+}
 function drawObstacle(c, o, ground) {
   var x = o.x, y = ground;
   c.save();
   if (o.hit) { c.globalAlpha = 0.5; }
   if (o.k === 'tronco') {
-    c.fillStyle = '#7a4a22'; rr(c, x, y - o.h, o.w, o.h, o.h / 2); c.fill();
-    c.fillStyle = '#c99a62'; ellipse(c, x + o.w - o.h / 2 + 4, y - o.h / 2, o.h / 2 - 3, o.h / 2 - 3); c.fill();
-    c.strokeStyle = '#8a5a2e'; c.lineWidth = 2; ellipse(c, x + o.w - o.h / 2 + 4, y - o.h / 2, o.h / 4, o.h / 4); c.stroke();
+    destaca(c, function () { c.beginPath(); rr(c, x, y - o.h, o.w, o.h, o.h / 2); }, '#9a5a24');
+    c.fillStyle = '#f0c98a'; ellipse(c, x + o.w - o.h / 2 + 2, y - o.h / 2, o.h / 2 - 4, o.h / 2 - 4); c.fill();
+    c.strokeStyle = OUT; c.lineWidth = 3; c.stroke();
+    c.strokeStyle = '#9a5a24'; c.lineWidth = 2.5; ellipse(c, x + o.w - o.h / 2 + 2, y - o.h / 2, o.h / 5, o.h / 5); c.stroke();
+    c.strokeStyle = 'rgba(40,20,5,0.5)'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(x + 12, y - o.h * 0.35); c.lineTo(x + o.w * 0.55, y - o.h * 0.35); c.moveTo(x + 18, y - o.h * 0.7); c.lineTo(x + o.w * 0.5, y - o.h * 0.7); c.stroke();
   } else if (o.k === 'roca') {
-    c.fillStyle = '#8d8d8d';
-    c.beginPath(); c.moveTo(x, y); c.lineTo(x + 6, y - o.h * 0.6); c.lineTo(x + o.w * 0.4, y - o.h); c.lineTo(x + o.w * 0.8, y - o.h * 0.8);
-    c.lineTo(x + o.w, y); c.closePath(); c.fill();
-    c.fillStyle = '#b0b0b0';
-    c.beginPath(); c.moveTo(x + 8, y - o.h * 0.6); c.lineTo(x + o.w * 0.4, y - o.h); c.lineTo(x + o.w * 0.45, y - o.h * 0.5); c.closePath(); c.fill();
+    destaca(c, function () {
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + 6, y - o.h * 0.6); c.lineTo(x + o.w * 0.4, y - o.h); c.lineTo(x + o.w * 0.8, y - o.h * 0.8);
+      c.lineTo(x + o.w, y); c.closePath();
+    }, '#8f949c');
+    c.fillStyle = '#d5d9df';
+    c.beginPath(); c.moveTo(x + 8, y - o.h * 0.6); c.lineTo(x + o.w * 0.4, y - o.h + 3); c.lineTo(x + o.w * 0.45, y - o.h * 0.5); c.closePath(); c.fill();
   } else {
-    c.fillStyle = '#6b4220'; rr(c, x, y - o.h, o.w, o.h, 6); c.fill();
-    c.fillStyle = '#c99a62'; ellipse(c, x + o.w / 2, y - o.h, o.w / 2, 7); c.fill();
-    c.fillStyle = '#4f8f2e'; ellipse(c, x + 6, y - o.h + 14, 8, 5); c.fill();
+    destaca(c, function () { c.beginPath(); rr(c, x, y - o.h, o.w, o.h, 6); }, '#8a5226');
+    c.fillStyle = '#f0c98a'; ellipse(c, x + o.w / 2, y - o.h, o.w / 2, 7); c.fill(); c.strokeStyle = OUT; c.lineWidth = 3; c.stroke();
+    c.fillStyle = '#5fb33a'; ellipse(c, x + 6, y - o.h + 16, 8, 5); c.fill();
   }
   c.restore();
 }

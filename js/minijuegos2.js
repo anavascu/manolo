@@ -941,7 +941,9 @@ BiciGame.prototype.world = function (c) {
 function PatinajeGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
-  this.target = [4, 5, 6, 7][L]; this.maxHits = [5, 4, 3, 3][L]; this.w = [0.5, 0.6, 0.7, 0.8][L];
+  this.target = [4, 7, 8, 9][L]; this.maxHits = [5, 3, 3, 3][L]; this.w = [0.5, 0.82, 0.92, 1.0][L];
+  this.pRegalo = [0.55, 0.45, 0.42, 0.4][L]; this.hueco = [[0.55, 0.9], [0.4, 0.68], [0.37, 0.62], [0.35, 0.58]][L];
+  this.pPareja = [0, 0.4, 0.5, 0.55][L]; /* regalo con un obstáculo justo al lado, en el otro carril */
   this.cx = 640; this.cy = 455; this.rx = 470; this.ry = 190; this.lanes = [1.0, 0.68];
   this.reset();
 }
@@ -967,10 +969,11 @@ PatinajeGame.prototype.step = function (dt) {
   var target = this.lanes[this.lane];
   this.laneR += clamp(target - this.laneR, -3 * dt, 3 * dt);
   while (this.nextTh < this.th + 3.2) {
-    var gift = Math.random() < 0.55;
-    this.items.push({ th: this.nextTh, lane: randInt(0, 1), k: gift ? 'regalo' : pick(['muneco', 'pinguino']),
+    var gift = Math.random() < this.pRegalo, lane = randInt(0, 1);
+    this.items.push({ th: this.nextTh, lane: lane, k: gift ? 'regalo' : pick(['muneco', 'pinguino']),
       col: pick(['#e53935', '#43a047', '#1e88e5', '#8e24aa']), rib: pick(['#ffd23f', '#ffffff']) });
-    this.nextTh += rand(0.55, 0.9);
+    if (gift && Math.random() < this.pPareja) this.items.push({ th: this.nextTh, lane: 1 - lane, k: pick(['muneco', 'pinguino']) });
+    this.nextTh += rand(this.hueco[0], this.hueco[1]);
   }
   for (var i = this.items.length - 1; i >= 0; i--) {
     var it = this.items[i], d = it.th - this.th;
