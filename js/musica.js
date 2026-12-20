@@ -233,7 +233,7 @@ var Musica = {
     this.timer = setInterval(function () { self.programar(); }, 30);
   },
   asignar: function () {
-    var esc = { jungla: ['TitleScene', 'NumPlayersScene', 'CharSelectScene', 'IntroScene'],
+    var esc = { jungla: ['EntradaScene', 'TitleScene', 'NumPlayersScene', 'CharSelectScene', 'IntroScene'],
       bosque: ['BoardScene'], enigma2: ['LlegadaScene', 'QuizScene'], victoria: ['WinScene'] };
     for (var m in esc) for (var i = 0; i < esc[m].length; i++) {
       var C = window[esc[m][i]];

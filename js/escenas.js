@@ -1,6 +1,36 @@
 'use strict';
 /* Escenas: portada, número de jugadores, elección de personaje, pregunta y victoria. */
 
+/* ---------- Entrada (al abrir el juego) ----------
+   En la TV, recién abierta la página, el mando no manda las flechas al juego hasta la primera pulsación.
+   Esta pantalla pide pulsar OK (o tocar): con eso la TV da el mando al juego y se desbloquea el sonido. */
+var ENTRADA_FRASE = '¿Quieres empezar la aventura?';
+function EntradaScene() { this.t = 0; this.dicho = false; this.ido = false; }
+EntradaScene.prototype.update = function (dt) {
+  this.t += dt;
+  if (!this.dicho && this.t > 0.6) { this.dicho = true; Voz.decir([ENTRADA_FRASE]); }
+};
+EntradaScene.prototype.draw = function (c) {
+  var t = this.t;
+  drawJungleBg(c, t);
+  drawWood(c, 250, 40, 780, 150, 28);
+  text(c, 'MANOLO\'S ADVENTURE', 640, 116, fitSize(c, 'MANOLO\'S ADVENTURE', 720, 84, true), '#ffd36b', { title: true, stroke: '#3a1e08', strokeW: 12 });
+  drawGuia(c, 640, 345, 1.05, t, {});
+  drawParchment(c, 290, 440, 700, 100);
+  text(c, ENTRADA_FRASE, 640, 490, 44, '#7a3b10', { title: true });
+  this.btn = this.btn || { x: 470, y: 568, w: 340, h: 84, color: '#27ae60' };
+  drawBtn(c, this.btn, true, t);
+  text(c, '¡Sí! Pulsa OK', 640, 610, 38, '#fff', { stroke: 'rgba(10,50,20,0.85)', strokeW: 5 });
+};
+EntradaScene.prototype.seguir = function () {
+  if (this.ido) return;
+  this.ido = true; Sound.unlock(); Sound.drum(); Voz.parar();
+  setScene(new TitleScene());
+};
+EntradaScene.prototype.onPress = function () { this.seguir(); };
+EntradaScene.prototype.onKey = function () { this.seguir(); return true; };
+EntradaScene.prototype.onTap = function () { this.seguir(); return true; };
+
 /* ---------- Portada ---------- */
 /* MODO_SIMPLE: jugar a un solo minijuego elegido (sin tablero). */
 var MODO_SIMPLE = false;

@@ -342,6 +342,7 @@ function frasesVoz() {
     f.push('¡Empate!');
   }
   if (window.ELEGIR_FRASE) f.push(ELEGIR_FRASE);
+  if (window.ENTRADA_FRASE) f.push(ENTRADA_FRASE);
   return f;
 }
 
