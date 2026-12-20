@@ -33,7 +33,10 @@ TitleScene.prototype.draw = function (c) {
   drawPuppy(c, 900, 600, 1.2, { t: t, collar: '#2f7fd8' });
   drawTRex(c, 1120, 640, 0.55, t, { run: false });
   c.globalAlpha = 0.6 + 0.4 * Math.sin(t * 4);
-  text(c, 'Elige con las flechas y pulsa OK, o toca un botón', 640, 672, 30, '#fff', { stroke: '#1b2a12', strokeW: 6 });
+  /* En algunas TV, recién abierta la página, las flechas no llegan hasta tocar una vez con el puntero. */
+  var aviso = t > 3 && !Entrada.tecla && !Entrada.toque;
+  text(c, aviso ? '¿No van las flechas? Toca la pantalla una vez con el puntero del mando' : 'Elige con las flechas y pulsa OK, o toca un botón',
+    640, 672, aviso ? 27 : 30, '#fff', { stroke: '#1b2a12', strokeW: 6 });
   c.globalAlpha = 1;
   if (this.partida) {
     drawBtn(c, this.seguir, this.focus === 2, t);
@@ -72,9 +75,9 @@ TitleScene.prototype.onTap = function (x, y) {
   if (hitBtn(this.ayuda, x, y)) { this.focus = 1; this.onPress(); return true; }
   if (hitBtn(this.simple, x, y)) { this.focus = 3; this.onPress(); return true; }
   if (this.partida && hitBtn(this.seguir, x, y)) { this.focus = 2; this.onPress(); return true; }
-  /* sin partida guardada, tocar en cualquier sitio empieza una partida nueva (fácil para Ander) */
-  if (this.partida && !hitBtn(this.nueva, x, y)) return true;
-  this.focus = 0; this.onPress(); return true;
+  /* tocar fuera de los botones no hace nada (sirve para que la TV dé las flechas al juego) */
+  if (hitBtn(this.nueva, x, y)) { this.focus = 0; this.onPress(); }
+  return true;
 };
 
 /* ---------- Elegir minijuego (modo simple) ---------- */

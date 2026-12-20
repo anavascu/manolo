@@ -180,7 +180,7 @@ function pulsarTecla(k) {
 }
 window.addEventListener('keydown', function (e) {
   var k = keyName(e);
-  Keys[k] = true; Visto[k] = true;
+  Keys[k] = true; Visto[k] = true; Entrada.tecla = true;
   Sound.unlock();
   if (k === 'm' || k === 'M') { Sound.toggle(); return; }
   if (k.indexOf('Arrow') === 0 || k === ' ' || k === 'Enter' || k === 'Back') e.preventDefault();
@@ -188,11 +188,21 @@ window.addEventListener('keydown', function (e) {
   pulsarTecla(k);
 }, true);
 /* Que el juego tenga el foco del teclado (mando) nada más abrirse, también al recargar. */
-function enfocar() { try { window.focus(); canvas.focus(); } catch (e) { /* nada */ } }
+/* Si ha llegado alguna tecla o algún toque (para el aviso de la portada). */
+var Entrada = { tecla: false, toque: false };
+function enfocar() {
+  try {
+    window.focus(); canvas.focus();
+    var a = document.activeElement;
+    if (a !== canvas) { var f = document.getElementById('foco'); if (f) f.focus(); }
+  } catch (e) { /* nada */ }
+}
 window.addEventListener('load', enfocar);
 window.addEventListener('pageshow', enfocar);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) enfocar(); });
-canvas.addEventListener('blur', function () { setTimeout(enfocar, 0); });
+canvas.addEventListener('blur', function () {
+  setTimeout(function () { var a = document.activeElement; if (!a || a === document.body) enfocar(); }, 0);
+});
 
 var MUTE = { x: 1238, y: 38 };
 /* Dónde se está tocando la pantalla (para conducir manteniendo el dedo a un lado). */
@@ -207,7 +217,8 @@ function direccion() {
   return d;
 }
 function onPointer(cx, cy) {
-  Sound.unlock();
+  Sound.unlock(); Entrada.toque = true;
+  try { canvas.focus(); } catch (e) { /* nada */ }
   moverPuntero(cx, cy); Puntero.abajo = true;
   var p = { x: (cx - view.ox) / view.scale, y: (cy - view.oy) / view.scale };
   if (Math.abs(p.x - MUTE.x) < 34 && Math.abs(p.y - MUTE.y) < 34) { Sound.toggle(); return; }
