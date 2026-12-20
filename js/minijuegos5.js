@@ -106,6 +106,47 @@ function fondoLejano(c, despl, cielo1, cielo2, capas) {
     c.lineTo(W, HORIZONTE + 2); c.closePath(); c.fill();
   }
 }
+/* Fondo de circuito de carreras: gradas con público, torre de control, carteles y banderas a cuadros. */
+function fondoCircuito(c, despl, t) {
+  var Y = HORIZONTE, MOD = 760, off = ((despl * 0.5) % MOD + MOD) % MOD, i, j;
+  var pc = ['#e8352a', '#2f8ff0', '#f7c31a', '#ffffff', '#7bd389', '#ff9f1c', '#9b59b6'];
+  var marcas = ['MANOLO GP', '¡VAMOS!', 'GP SELVA', 'TURBO', '¡RÁPIDO!'];
+  for (var m = -1; m < 3; m++) {
+    var x0 = m * MOD - off;
+    /* grada: tejado, gradas con público y muro */
+    c.fillStyle = '#3d4654'; c.beginPath(); c.moveTo(x0 - 10, Y - 128); c.lineTo(x0 + 520, Y - 128); c.lineTo(x0 + 530, Y - 112); c.lineTo(x0 - 20, Y - 112); c.closePath(); c.fill();
+    c.fillStyle = '#8a95a5'; for (i = 0; i < 5; i++) c.fillRect(x0 + 10 + i * 122, Y - 112, 6, 20);
+    var gg = c.createLinearGradient(0, Y - 112, 0, Y - 30); gg.addColorStop(0, '#4b5563'); gg.addColorStop(1, '#7b8696');
+    c.fillStyle = gg; c.fillRect(x0 - 10, Y - 112, 540, 84);
+    for (i = 0; i < 4; i++) for (j = 0; j < 26; j++) {
+      var hx = x0 + 6 + j * 20 + (i % 2) * 10, hy = Y - 96 + i * 18 - (Math.sin(t * 6 + j * 1.7 + i) > 0.85 ? 3 : 0);
+      c.fillStyle = pc[(j * 3 + i * 5 + m * 7 + 70) % pc.length]; ellipse(c, hx, hy + 5, 7, 6); c.fill();
+      c.fillStyle = '#f5cba7'; ellipse(c, hx, hy - 3, 4.5, 4.5); c.fill();
+    }
+    /* torre de control con pantalla */
+    var tx = x0 + 560;
+    c.fillStyle = '#d9dee5'; c.fillRect(tx, Y - 190, 120, 166);
+    c.fillStyle = '#2c3e50'; c.fillRect(tx - 10, Y - 206, 140, 22);
+    text(c, 'GP', tx + 60, Y - 195, 18, '#ffd23f', { title: true });
+    c.fillStyle = '#5dade2'; for (i = 0; i < 3; i++) c.fillRect(tx + 10, Y - 176 + i * 34, 100, 22);
+    c.fillStyle = 'rgba(255,255,255,0.45)'; for (i = 0; i < 3; i++) c.fillRect(tx + 14, Y - 174 + i * 34, 30, 6);
+    /* mástil con bandera a cuadros que ondea */
+    var fx = tx + 165;
+    c.fillStyle = '#bfc5cc'; c.fillRect(fx, Y - 200, 5, 176);
+    for (i = 0; i < 6; i++) for (j = 0; j < 4; j++) {
+      var ox = fx + 5 + i * 10, ond = Math.sin(t * 5 - i * 0.8) * 3 * (i / 5);
+      c.fillStyle = (i + j) % 2 ? '#111' : '#fff'; c.fillRect(ox, Y - 200 + j * 9 + ond, 10, 9);
+    }
+    /* muro con carteles de patrocinadores */
+    for (i = 0; i < 4; i++) {
+      var bx = x0 + i * 190;
+      c.fillStyle = ['#e8352a', '#2f8ff0', '#f7c31a', '#9b59b6', '#16a085'][(i + m * 4 + 20) % 5]; c.fillRect(bx, Y - 30, 190, 30);
+      c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(bx + 188, Y - 30, 2, 30);
+      text(c, marcas[(i + m * 4 + 21) % marcas.length], bx + 95, Y - 15, 18, '#fff', { title: true, stroke: 'rgba(0,0,0,0.4)', strokeW: 3 });
+    }
+  }
+  c.fillStyle = '#ffffff'; c.fillRect(0, Y - 2, W, 3);
+}
 /* Nubes que se desplazan con las curvas */
 function nubes(c, despl, t) {
   c.fillStyle = 'rgba(255,255,255,0.85)';
@@ -355,6 +396,22 @@ function drawCosaJardin(c, o, x, y, s, t) {
       c.fillStyle = pc[(g1 * 3 + g2) % pc.length]; ellipse(c, gx, gy - Math.abs(Math.sin(t * 6 + g2 + g1)) * 6, 12, 12); c.fill();
     }
     c.fillStyle = '#c9ced8'; c.fillRect(-310, -240, 620, 16);
+  } else if (k === 'ruedas') {
+    /* pila de neumáticos, como en los circuitos */
+    sombraSuelo(c, 0, 0, 150, 22, 0.3);
+    for (var nr = 0; nr < 2; nr++) for (var nh = 0; nh < 3; nh++) {
+      var ny = -nh * 44 - 24, nx = (nr - 0.5) * 120;
+      c.fillStyle = '#1e1e22'; ellipse(c, nx, ny, 58, 24); c.fill();
+      c.fillStyle = (nh + nr) % 2 ? '#e8352a' : '#ffffff'; c.fillRect(nx - 58, ny - 6, 116, 12);
+      c.fillStyle = '#0d0d10'; ellipse(c, nx, ny - 14, 26, 8); c.fill();
+    }
+  } else if (k === 'banderin') {
+    /* mástil con bandera a cuadros */
+    c.fillStyle = '#bfc5cc'; c.fillRect(-6, -330, 12, 330);
+    for (var bi = 0; bi < 6; bi++) for (var bj = 0; bj < 4; bj++) {
+      c.fillStyle = (bi + bj) % 2 ? '#111' : '#fff';
+      c.fillRect(6 + bi * 26, -330 + bj * 26 + Math.sin(t * 5 - bi * 0.8) * 8 * (bi / 5), 26, 26);
+    }
   } else if (k === 'cartel') {
     c.fillStyle = '#555'; c.fillRect(-140, -100, 12, 100); c.fillRect(128, -100, 12, 100);
     c.fillStyle = o.col || '#2f8ff0'; rr(c, -170, -230, 340, 140, 10); c.fill();
@@ -608,7 +665,7 @@ MotosGame.prototype.crearPista = function () {
   var n = P.segs.length;
   for (var i = 8; i < n; i += randInt(4, 8)) {
     var lado = pick([-1, 1]);
-    P.poner(i, lado * rand(1.5, 2.4), pick(['arbol', 'palmera', 'cartel', 'arbol']), { deco: true, v: randInt(0, 1),
+    P.poner(i, lado * rand(1.5, 2.4), pick(['ruedas', 'cartel', 'ruedas', 'banderin']), { deco: true, v: randInt(0, 1),
       col: pick(['#2f8ff0', '#e8352a', '#16a085', '#8e44ad']), txt: pick(['¡VAMOS!', 'MANOLO', 'GP SELVA', '¡RÁPIDO!']) });
   }
   for (var g = 0; g < 10; g++) P.poner(n - 30 + g * 3, -2.0, 'grada', { deco: true });
@@ -711,9 +768,9 @@ MotosGame.prototype.step = function (dt) {
 MotosGame.prototype.world = function (c) {
   var t = this.t, P = this.pista;
   fondoLejano(c, this.despl * 600, '#3f8fe0', '#bfe3ff', [
-    { col: '#8fb0c8', alto: 120, v: 0.15, f1: 2, f2: 3 },
-    { col: '#5e9a6a', alto: 70, v: 0.4, f1: 4, f2: 9 }]);
+    { col: '#a9bdd0', alto: 200, v: 0.15, f1: 2, f2: 3 }]);
   nubes(c, this.despl * 300, t);
+  fondoCircuito(c, this.despl * 600, t);
   c.fillStyle = "#55a338"; c.fillRect(0, HORIZONTE, W, H - HORIZONTE);
   var lista = P.dibujar(c, this.pos, this.x * ANCHO, CAM_H * 0.8, function (c, s, p1, p2) {
     var claro = s.franja;
