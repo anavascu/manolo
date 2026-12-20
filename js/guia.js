@@ -429,8 +429,7 @@ IntroScene.prototype.draw = function (c) {
   text(c, 'Saltar ▶', this.skip.x + this.skip.w / 2, this.skip.y + this.skip.h / 2, 24, '#fff', { stroke: 'rgba(40,20,5,0.8)', strokeW: 4 });
 };
 IntroScene.prototype.drawDibujo = function (c, cual, x, y, t) {
-  var a = clamp(this.pst * 3, 0, 1);
-  c.save(); c.globalAlpha = a; c.translate(x, y); c.scale(0.8 + 0.2 * easeOut(a), 0.8 + 0.2 * easeOut(a));
+  c.save(); c.translate(x, y);
   var i;
   if (cual === 'hola') {
     var ids = ['adelyn', 'ewan', 'ander', 'mami', 'papi'];

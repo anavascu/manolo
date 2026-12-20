@@ -219,7 +219,7 @@ function pistaGolpes(str) { return str ? str.replace(/[\s|]/g, '') : null; }
 
 var Musica = {
   gain: null, ruido: null, actual: null, cancion: null, paso: 0, siguiente: 0, timer: null,
-  durPaso: 0.1, vol: 0.32, filtro: null,
+  durPaso: 0.1, vol: 0.2, filtro: null,
 
   preparar: function () {
     for (var k in CANCIONES) {
@@ -286,7 +286,7 @@ var Musica = {
     if (Sound.muted) return 0;
     var s = Game.scene;
     var habla = Voz.hablando() || (s && s.d && s.d.habla && s.d.habla());
-    return habla ? this.vol * 0.35 : this.vol;
+    return habla ? this.vol * 0.3 : this.vol;
   },
   /* ---- Canciones grabadas: un elemento <audio> en bucle, con fundido al cambiar ---- */
   audio: null, saliendo: [],
@@ -307,7 +307,7 @@ var Musica = {
     }
     a = this.audio;
     if (!a) return;
-    var obj = this.volumenObjetivo() * 1.6;
+    var obj = this.volumenObjetivo() * 1.1;   /* canciones grabadas: bajitas, por debajo de la voz */
     if (obj > 0 && a.paused && !this.intentando && Sound.ac) {
       var self = this; this.intentando = true;
       try {

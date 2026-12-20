@@ -125,8 +125,7 @@ CharSelectScene.prototype.draw = function (c) {
   for (var i = 0; i < this.cards.length; i++) {
     var cd = this.cards[i], ch = CHARS[cd.id], f = this.focus === i, taken = this.isTaken(i);
     c.save();
-    var sc = f ? 1.04 + Math.sin(t * 5) * 0.01 : 1;
-    c.translate(cd.x + cd.w / 2, cd.y + cd.h / 2); c.scale(sc, sc); c.translate(-cd.w / 2, -cd.h / 2);
+    c.translate(cd.x, cd.y);
     c.fillStyle = 'rgba(0,0,0,0.35)'; rr(c, 5, 9, cd.w, cd.h, 22); c.fill();
     c.fillStyle = taken ? '#6d6d6d' : ch.color; rr(c, 0, 0, cd.w, cd.h, 22); c.fill();
     var g = c.createLinearGradient(0, 0, 0, cd.h);
@@ -382,8 +381,7 @@ WinScene.prototype.draw = function (c) {
   drawManolo(c, 0, 0, 0.9, t, { flap: true, facing: Math.cos(t * 1.3) > 0 ? 1 : -1, talk: true });
   c.restore();
   /* cartel */
-  var pop = t < 0.5 ? 0.6 + 0.4 * Math.sin(t / 0.5 * Math.PI / 2) * 1.08 : 1 + Math.sin(t * 3) * 0.02;
-  c.save(); c.translate(640, 99); c.scale(pop, pop); c.translate(-640, -99);
+  c.save();
   drawWood(c, 190, 24, 900, 150, 26);
   var tt = '¡' + win.name + ' ha llegado al centro!';
   text(c, tt, 640, 80, fitSize(c, tt, 840, 50, true), '#ffd36b', { title: true, stroke: '#3a1e08', strokeW: 8 });

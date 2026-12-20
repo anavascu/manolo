@@ -137,31 +137,7 @@ function fitSize(c, str, maxW, size, title) {
 
 /* ---------- Escenas y bucle ---------- */
 var Game = { scene: null, t: 0 };
-/* Transición: al cambiar de pantalla, una cortina de hojas se abre hacia los lados. */
-var Trans = {
-  t: 9, dur: 0.55,
-  empezar: function () { this.t = 0; },
-  update: function (dt) { this.t += dt; },
-  draw: function (c) {
-    var k = this.t / this.dur;
-    if (k >= 1) return;
-    var e = easeOut(k), off = e * (W / 2 + 120);
-    for (var lado = -1; lado <= 1; lado += 2) {
-      c.save();
-      c.translate(W / 2 + lado * off, 0);
-      c.fillStyle = '#1f4a17';
-      c.fillRect(lado < 0 ? -W / 2 - 40 : 40, 0, W / 2, H);
-      for (var i = 0; i < 9; i++) {
-        var y = i * 90 + 20;
-        drawLeaf(c, lado * 40, y, 110, lado < 0 ? 0.25 * Math.sin(i) : Math.PI + 0.25 * Math.sin(i), i % 2 ? '#2f6b22' : '#3d8a2c');
-        drawLeaf(c, lado * 10, y + 45, 80, lado < 0 ? -0.3 : Math.PI + 0.3, '#4f9f35');
-      }
-      c.restore();
-    }
-  }
-};
 function setScene(s) {
-  if (Game.scene && Game.scene !== s) Trans.empezar();
   Game.scene = s;
   Particles.list.length = 0;
   if (s.enter) s.enter();
@@ -631,8 +607,8 @@ function drawWood(c, x, y, w, h, r) {
   c.strokeStyle = bg; c.lineWidth = 4; rr(c, x + 2, y + 2, w - 4, h - 4, Math.max(4, r - 2)); c.stroke();
 }
 function drawBtn(c, b, focused, t) {
-  var pulse = focused ? 1 + Math.sin(t * 6) * 0.035 : 1;
-  c.save(); c.translate(b.x + b.w / 2, b.y + b.h / 2); c.scale(pulse, pulse);
+  /* sin animación de tamaño: en la TV se veía borroso */
+  c.save(); c.translate(b.x + b.w / 2, b.y + b.h / 2);
   var base = b.disabled ? '#8a8a8a' : (b.color || '#e08a2c');
   /* canto de abajo (da volumen) y sombra suave */
   c.save(); c.shadowColor = 'rgba(0,0,0,0.35)'; c.shadowBlur = 16; c.shadowOffsetY = 8;
@@ -689,7 +665,6 @@ function loop(now) {
   try {
     if (s && s.update) s.update(dt);
     Particles.update(dt);
-    Trans.update(dt);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#0b1207';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -700,7 +675,6 @@ function loop(now) {
     Game.frames = (Game.frames || 0) + 1;
     if (s && s.draw) s.draw(ctx);
     Particles.draw(ctx);
-    Trans.draw(ctx);
     drawMute(ctx);
     ctx.restore();
   } catch (err) {
