@@ -339,7 +339,9 @@ function frasesVoz() {
   if (window.RETO_FRASES) {
     f.push(RETO_FRASES.titulo, RETO_FRASES.explica, RETO_FRASES.empate, '¡Fin del reto!', '¡Buen intento! Veremos quién llega más lejos.', '¡Reto completado! Veremos quién gana.');
     for (k in CHARS) f.push(RETO_FRASES.gana(CHARS[k].name));
+    f.push('¡Empate!');
   }
+  if (window.ELEGIR_FRASE) f.push(ELEGIR_FRASE);
   return f;
 }
 

@@ -11,9 +11,9 @@
 function BolasGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
-  this.target = [3, 4, 5, 5][L]; this.maxMiss = [5, 4, 3, 3][L];
-  this.tol = [62, 54, 48, 44][L]; this.carga = [1.3, 1.1, 1.0, 0.9][L];
-  this.mueve = [0, 0, 70, 110][L]; this.pista = L <= 1;
+  this.target = [3, 5, 6, 6][L]; this.maxMiss = [5, 4, 4, 5][L];
+  this.tol = [62, 50, 46, 44][L]; this.carga = [1.3, 1.1, 1.0, 0.9][L];
+  this.mueve = [0, 45, 95, 135][L]; this.pista = L <= 1;
   this.ground = 600; this.px = 190;
   this.reset();
 }
@@ -142,8 +142,8 @@ BolasGame.prototype.world = function (c) {
 function JunglaGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
-  this.nLianas = [5, 6, 7, 8][L]; this.maxMiss = [5, 4, 3, 3][L];
-  this.sep = [300, 330, 355, 375][L]; this.catchR = [58, 50, 46, 42][L]; this.pista = L <= 1;
+  this.nLianas = [5, 8, 9, 10][L]; this.maxMiss = [5, 4, 3, 3][L];
+  this.sep = [300, 330, 355, 375][L]; this.catchR = [58, 46, 42, 38][L]; this.pista = L <= 1;
   this.R = 250; this.amp = 1.0; this.g = 1400; this.ay = 70; this.agua = 640;
   var ch = CHARS[player.id], sk = skel(ch);
   this.cs = 0.75; this.manoDy = (sk.head - sk.r - 4) * this.cs * ch.h;
@@ -321,8 +321,8 @@ function drawCroc(c, x, y, t) {
 function PiratasGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
-  this.target = [4, 5, 6, 7][L]; this.maxMiss = [6, 5, 4, 3][L];
-  this.giro = [1.1, 1.4, 1.7, 2.0][L]; this.vBarco = [[60, 100], [80, 130], [100, 160], [120, 190]][L];
+  this.target = [4, 7, 8, 9][L]; this.maxMiss = [6, 5, 4, 3][L];
+  this.giro = [1.1, 1.65, 1.95, 2.25][L]; this.vBarco = [[60, 100], [100, 160], [120, 190], [140, 220]][L];
   this.sea = 300; this.pivX = 640; this.pivY = 640; this.vT = 620;
   this.reset();
 }
@@ -474,7 +474,7 @@ function CarreraGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
   this.limite = [17, 15, 14, 13][L];
-  this.ritmo = [2.6, 3.6, 4.6, 5.4][L];            /* pulsaciones por segundo para llegar justo */
+  this.ritmo = [2.6, 4.2, 5.2, 5.9][L];            /* pulsaciones por segundo para llegar justo */
   this.frena = 1.5; this.dv = (100 / (this.limite - 2.2)) * this.frena / this.ritmo;
   var otros = [], k;
   for (k in CHARS) if (k !== player.id) otros.push(k);

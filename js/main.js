@@ -3,4 +3,5 @@
 Musica.asignar();
 setScene(new TitleScene());
 startLoop();
-canvas.focus();
+enfocar();
+setTimeout(enfocar, 300); setTimeout(enfocar, 1200);

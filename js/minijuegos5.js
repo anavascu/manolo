@@ -386,11 +386,11 @@ function dibujarCosas(c, lista, t, dibujaUna) {
 function BuggyGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
-  this.vel = [4300, 5200, 6100, 7000][L];
+  this.vel = [4300, 5900, 6800, 7600][L];
   this.giroV = [2.4, 2.6, 2.8, 3.0][L];
   this.maxGolpes = [5, 4, 4, 4][L];
-  this.tramos = [420, 520, 620, 700][L];
-  this.densidad = [0.35, 0.5, 0.6, 0.72][L];
+  this.tramos = [420, 600, 700, 780][L];
+  this.densidad = [0.35, 0.6, 0.7, 0.8][L];
   this.reset();
 }
 miniDefine(BuggyGame, {
@@ -560,8 +560,8 @@ BuggyGame.prototype.world = function (c) {
 function MotosGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
-  this.vmax = [7600, 8600, 9600, 10600][L];
-  this.vRival = [0.74, 0.9, 0.96, 0.99][L];     /* velocidad de los rivales (fracción de la nuestra) */
+  this.vmax = [7600, 9300, 10300, 11300][L];
+  this.vRival = [0.74, 0.94, 0.99, 1.02][L];     /* velocidad de los rivales (fracción de la nuestra) */
   this.vueltas = [1, 2, 2, 2][L];
   this.giroV = [2.6, 2.8, 3.0, 3.2][L];
   this.empuje = [2, 4.5, 6, 7][L];        /* cuánto empujan las curvas hacia fuera */

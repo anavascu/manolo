@@ -9,11 +9,14 @@ var RETO_FRASES = {
   empate: '¡Empate! Los ganadores se llevan 3 huevos de chocolate.'
 };
 
-function RetoScene(game, onEnd) {
+function RetoScene(game, onEnd, opts) {
+  opts = opts || {};
   this.g = game; this.onEnd = onEnd; this.t = 0; this.st = 0;
-  this.tipo = pick(PRUEBAS);
+  /* modo simple: un minijuego elegido, sin huevos de premio y sin presentación del reto */
+  this.simple = !!opts.simple;
+  this.tipo = opts.tipo || pick(PRUEBAS);
   this.i = 0; this.puntos = []; this.ganadores = [];
-  this.state = 'intro'; this.dicho = false;
+  this.state = this.simple ? 'turno' : 'intro'; this.dicho = false;
 }
 RetoScene.prototype.musica = 'aventura';
 RetoScene.prototype.enter = function () { this.st = 0; this.dicho = false; };
@@ -22,14 +25,19 @@ RetoScene.prototype.update = function (dt) {
   if (!this.dicho && this.st > 0.3) {
     this.dicho = true;
     if (this.state === 'intro') { Sound.mystic(); Voz.decir([RETO_FRASES.titulo, TIPOS[this.tipo].nombre, RETO_FRASES.explica]); }
-    else if (this.state === 'turno') Voz.decir([FRASES.turno(this.g.players[this.i].name)]);
-    else if (this.state === 'resultado') {
+    else if (this.state === 'turno') {
+      var n = this.g.players[this.i].name;
+      Voz.decir(this.simple && this.i === 0 ? [TIPOS[this.tipo].nombre, FRASES.turno(n)] : [FRASES.turno(n)]);
+    } else if (this.state === 'resultado') {
       Sound.win(); Particles.confetti(640, 300, 80);
-      Voz.decir(this.ganadores.length === 1 ? [RETO_FRASES.gana(this.ganadores[0].name)] : [RETO_FRASES.empate]);
+      var ps = this.g.players;
+      if (this.simple && ps.length === 1) Voz.decir([this.puntos[0] >= 0.999 ? FRASES.muyBien(ps[0].name) : FRASES.bien(ps[0].name)]);
+      else if (this.simple && this.ganadores.length > 1) Voz.decir(['¡Empate!']);
+      else Voz.decir(this.ganadores.length === 1 ? [RETO_FRASES.gana(this.ganadores[0].name)] : [RETO_FRASES.empate]);
     }
   }
-  /* el resultado vuelve solo al tablero cuando Manolo termina de hablar */
-  if (this.state === 'resultado' && this.dicho && !this.ido && this.st > 3 && !Voz.hablando()) { this.ido = true; this.onEnd(); }
+  /* el resultado vuelve solo al tablero cuando Manolo termina de hablar (en modo simple, al pulsar) */
+  if (!this.simple && this.state === 'resultado' && this.dicho && !this.ido && this.st > 3 && !Voz.hablando()) { this.ido = true; this.onEnd(); }
 };
 RetoScene.prototype.onPress = function () {
   if (this.st < 0.8) return;
@@ -41,7 +49,7 @@ RetoScene.prototype.onPress = function () {
 RetoScene.prototype.jugar = function () {
   var self = this, p = this.g.players[this.i];
   var G = new MINIJUEGOS[this.tipo](p, function (gems, passed) {
-    p.gems += gems || 0;
+    if (!self.simple) p.gems += gems || 0;
     self.puntos[self.i] = passed ? 1 : (G.ultimoFrac || 0);
     self.i++;
     if (self.i >= self.g.players.length) self.terminar();
@@ -56,7 +64,7 @@ RetoScene.prototype.terminar = function () {
   for (i = 0; i < this.puntos.length; i++) max = Math.max(max, this.puntos[i]);
   this.ganadores = [];
   for (i = 0; i < this.puntos.length; i++) {
-    if (this.puntos[i] >= max - 0.001) { this.ganadores.push(this.g.players[i]); this.g.players[i].gems += 3; }
+    if (this.puntos[i] >= max - 0.001) { this.ganadores.push(this.g.players[i]); if (!this.simple) this.g.players[i].gems += 3; }
   }
   this.state = 'resultado';
 };
@@ -65,8 +73,8 @@ RetoScene.prototype.draw = function (c) {
   drawJungleBg(c, t);
   c.fillStyle = 'rgba(255,210,63,' + (0.08 + 0.05 * Math.sin(t * 3)) + ')'; c.fillRect(0, 0, W, H);
   drawWood(c, 240, 24, 800, 120, 26);
-  text(c, RETO_FRASES.titulo, 640, 70, 54, '#ffd36b', { title: true, stroke: '#3a1e08', strokeW: 9 });
-  text(c, TIPOS[this.tipo].nombre, 640, 118, 28, '#ffe9b0', { stroke: '#3a1e08', strokeW: 5 });
+  text(c, this.simple ? TIPOS[this.tipo].nombre : RETO_FRASES.titulo, 640, 70, this.simple ? fitSize(c, TIPOS[this.tipo].nombre, 740, 50, true) : 54, '#ffd36b', { title: true, stroke: '#3a1e08', strokeW: 9 });
+  text(c, this.simple ? 'Un minijuego' : TIPOS[this.tipo].nombre, 640, 118, 28, '#ffe9b0', { stroke: '#3a1e08', strokeW: 5 });
   drawParchment(c, 180, 170, 920, 450);
   var pie = '';
   if (this.state === 'intro') {
@@ -91,10 +99,13 @@ RetoScene.prototype.draw = function (c) {
       c.fillStyle = 'rgba(122,59,16,0.18)'; rr(c, 470, y + h / 2 - 16, 440, 32, 16); c.fill();
       c.fillStyle = gana ? '#f1c40f' : '#7fb8e0'; rr(c, 470, y + h / 2 - 16, Math.max(32, 440 * pt), 32, 16); c.fill();
       text(c, Math.round(pt * 100) + ' %', 690, y + h / 2, 22, '#3a1e08', { bold: true });
-      if (gana) { drawStar(c, 950, y + h / 2, 22, '#ffd23f'); outline(c, 2); text(c, '+3', 1000, y + h / 2, 26, '#7a3b10', { title: true }); drawGem(c, 1040, y + h / 2, 12, '#2ee6c9'); }
+      if (gana && this.simple) { drawStar(c, 950, y + h / 2, 22, '#ffd23f'); outline(c, 2); }
+      if (gana && !this.simple) { drawStar(c, 950, y + h / 2, 22, '#ffd23f'); outline(c, 2); text(c, '+3', 1000, y + h / 2, 26, '#7a3b10', { title: true }); drawGem(c, 1040, y + h / 2, 12, '#2ee6c9'); }
     }
-    text(c, this.ganadores.length === 1 ? RETO_FRASES.gana(this.ganadores[0].name) : '¡Empate!', 640, 590, 36, '#b4521a', { title: true });
-    pie = 'Pulsa para volver al tablero';
+    var fin = this.simple && ps.length === 1 ? (this.puntos[0] >= 0.999 ? FRASES.muyBien(ps[0].name) : FRASES.bien(ps[0].name)) :
+      (this.ganadores.length === 1 ? RETO_FRASES.gana(this.ganadores[0].name) : '¡Empate!');
+    text(c, fin, 640, 590, 36, '#b4521a', { title: true });
+    pie = this.simple ? 'Pulsa para elegir otro minijuego' : 'Pulsa para volver al tablero';
   }
   if (this.st > 0.8) {
     c.globalAlpha = 0.6 + 0.4 * Math.sin(t * 5);

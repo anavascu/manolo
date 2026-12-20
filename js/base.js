@@ -161,24 +161,38 @@ function keyName(e) {
 var Keys = {};
 window.addEventListener('keyup', function (e) {
   var k = keyName(e);
+  /* Algunos navegadores de TV (recién cargada la página) se quedan el keydown de las flechas
+     y solo llega el keyup: entonces se trata aquí como una pulsación. */
+  if (k.indexOf('Arrow') === 0 && !Keys[k] && !Visto[k]) { e.preventDefault(); pulsarTecla(k); }
+  Visto[k] = false;
   Keys[k] = false;
   if ((k === ' ' || k === 'Enter') && Game.scene && Game.scene.onRelease) Game.scene.onRelease();
 });
 /* Soltar el botón (para los juegos de mantener pulsado). */
 function onRelease() { if (Game.scene && Game.scene.onRelease) Game.scene.onRelease(); }
 window.addEventListener('blur', function () { Keys = {}; Puntero.abajo = false; });
-window.addEventListener('keydown', function (e) {
-  var k = keyName(e);
-  Keys[k] = true;
-  Sound.unlock();
-  if (k === 'm' || k === 'M') { Sound.toggle(); return; }
-  if (k.indexOf('Arrow') === 0 || k === ' ' || k === 'Enter' || k === 'Back') e.preventDefault();
-  if (e.repeat) return;
+var Visto = {};
+function pulsarTecla(k) {
   var s = Game.scene;
   if (!s) return;
   if (s.onKey && s.onKey(k)) return;
   if (k === ' ' || k === 'Enter' || k === 'ArrowUp') { if (s.onPress) s.onPress(); }
-});
+}
+window.addEventListener('keydown', function (e) {
+  var k = keyName(e);
+  Keys[k] = true; Visto[k] = true;
+  Sound.unlock();
+  if (k === 'm' || k === 'M') { Sound.toggle(); return; }
+  if (k.indexOf('Arrow') === 0 || k === ' ' || k === 'Enter' || k === 'Back') e.preventDefault();
+  if (e.repeat) return;
+  pulsarTecla(k);
+}, true);
+/* Que el juego tenga el foco del teclado (mando) nada más abrirse, también al recargar. */
+function enfocar() { try { window.focus(); canvas.focus(); } catch (e) { /* nada */ } }
+window.addEventListener('load', enfocar);
+window.addEventListener('pageshow', enfocar);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) enfocar(); });
+canvas.addEventListener('blur', function () { setTimeout(enfocar, 0); });
 
 var MUTE = { x: 1238, y: 38 };
 /* Dónde se está tocando la pantalla (para conducir manteniendo el dedo a un lado). */

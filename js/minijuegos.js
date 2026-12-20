@@ -75,8 +75,8 @@ function miniHUD(c, frac, label, gems, p, t) {
 function RunnerGame(player, onDone) {
   this.p = player; this.onDone = onDone;
   var L = this.L = nivelDe(player);
-  this.speed = [250, 300, 340, 390][L];
-  this.duration = [15, 18, 20, 22][L];
+  this.speed = [250, 370, 410, 460][L];
+  this.duration = [15, 21, 24, 27][L];
   this.maxHits = [5, 4, 3, 3][L];
   this.ground = 610;
   this.px = 470;
@@ -204,7 +204,7 @@ RunnerGame.prototype.update = function (dt) {
       var k = pick(this.obsKinds(L)), dims = this.obsDims[k];
       this.obs.push({ x: W + 60, w: dims[0], h: dims[1], k: k, hit: false });
       if (Math.random() < 0.55) this.gems.push({ x: W + 60 + dims[0] / 2, y: 120 + rand(0, 20), got: false });
-      var minG = [1.6, 1.4, 1.2, 1.05][L], maxG = [2.6, 2.3, 2.0, 1.8][L];
+      var minG = [1.6, 1.25, 1.05, 0.92][L], maxG = [2.6, 2.05, 1.75, 1.55][L];
       this.nextObs = this.dist + v * rand(minG, maxG);
     }
     if (this.time >= this.duration) { this.state = 'meta'; this.caveX = W + 260; }
@@ -571,10 +571,10 @@ function drawHeart(c, x, y, r, col) {
 function RescueGame(player, onDone) {
   this.p = player; this.onDone = onDone;
   var L = this.L = nivelDe(player);
-  this.target = [5, 6, 8, 10][L];
-  this.fall = [70, 90, 110, 140][L];
-  this.speed = [240, 280, 320, 360][L];
-  this.every = [2.1, 1.8, 1.5, 1.2][L];
+  this.target = [5, 8, 11, 13][L];
+  this.fall = [70, 125, 145, 175][L];
+  this.speed = [240, 345, 380, 425][L];
+  this.every = [2.1, 1.45, 1.2, 1.0][L];
   this.ground = 650;
   this.px = 700; this.dir = 1;
   this.charS = 0.95;
@@ -760,10 +760,10 @@ function drawTruck(c, x, y, pups, t) {
 function SkiGame(player, onDone) {
   this.p = player; this.onDone = onDone;
   var L = this.L = nivelDe(player);
-  this.v = [170, 210, 250, 290][L];
-  this.lat = [180, 220, 260, 300][L];
-  this.duration = [15, 18, 20, 22][L];
-  this.spacing = [210, 175, 150, 125][L];
+  this.v = [170, 270, 305, 345][L];
+  this.lat = [180, 270, 305, 345][L];
+  this.duration = [15, 21, 24, 27][L];
+  this.spacing = [210, 150, 128, 110][L];
   this.maxHits = [5, 4, 3, 3][L];
   this.t = 0; this.st = 0; this.state = 'intro'; this.tries = 1;
   this.reset();

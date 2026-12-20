@@ -319,8 +319,8 @@ function drawConstantina(c, x, y, s, t, o) {
 function PescaGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
-  this.target = [3, 4, 5, 6][L]; this.maxMiss = [5, 4, 3, 3][L];
-  this.fishV = [70, 90, 115, 140][L]; this.hookP = [3.6, 3.1, 2.7, 2.3][L];
+  this.target = [3, 6, 7, 8][L]; this.maxMiss = [5, 4, 3, 3][L];
+  this.fishV = [70, 135, 155, 180][L]; this.hookP = [3.6, 2.6, 2.2, 1.9][L];
   this.reset();
 }
 miniDefine(PescaGame, {
@@ -486,10 +486,10 @@ PescaGame.prototype.world = function (c) {
 function LagartijasGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
-  this.target = [4, 6, 7, 8][L]; this.tiempo = [55, 48, 42, 36][L];
-  this.maxSim = [2, 3, 3, 4][L]; this.v = [95, 135, 170, 205][L];
+  this.target = [4, 8, 9, 10][L]; this.tiempo = [55, 48, 42, 38][L];
+  this.maxSim = [2, 3, 4, 4][L]; this.v = [95, 165, 205, 245][L];
   this.netV = [1250, 1350, 1450, 1550][L]; this.catchR = [64, 54, 48, 44][L];
-  this.walkV = [150, 200, 240, 280][L]; this.pista = L <= 1;
+  this.walkV = [150, 240, 285, 325][L]; this.pista = L <= 1;
   this.reset();
 }
 miniDefine(LagartijasGame, {
@@ -652,9 +652,9 @@ LagartijasGame.prototype.world = function (c) {
 function CangrejosGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
-  this.target = [4, 5, 6, 7][L]; this.maxHits = [5, 4, 3, 3][L];
-  this.v = [115, 140, 165, 190][L]; this.duration = [30, 28, 27, 27][L];
-  this.pAngry = [0.2, 0.25, 0.3, 0.35][L]; this.zona = 100;
+  this.target = [4, 8, 10, 12][L]; this.maxHits = [5, 4, 3, 3][L];
+  this.v = [115, 200, 225, 255][L]; this.duration = [30, 30, 30, 30][L];
+  this.pAngry = [0.2, 0.3, 0.35, 0.4][L]; this.zona = 100;
   this.px = 360; this.ground = 610;
   this.reset();
 }
@@ -798,7 +798,11 @@ CangrejosGame.prototype.world = function (c) {
    PESADILLA EN HALLOWEEN: como la huida del T-Rex, pero de noche,
    escapando de un hombre lobo y un esqueleto hasta casa.
    ===================================================================== */
-function HalloweenGame(player, onDone) { RunnerGame.call(this, player, onDone); }
+function HalloweenGame(player, onDone) {
+  RunnerGame.call(this, player, onDone);
+  /* desde Ewan, la pesadilla va más deprisa que el T-Rex */
+  if (this.L >= 1) this.speed *= 1.12;
+}
 HalloweenGame.prototype = Object.create(RunnerGame.prototype);
 HalloweenGame.prototype.constructor = HalloweenGame;
 HalloweenGame.prototype.drawFrente = null;
@@ -810,7 +814,7 @@ HalloweenGame.prototype.txt = {
     'Toca la pantalla o pulsa ESPACIO / OK para saltar.'],
   hud: '¡Corre hasta casa!', falloT: '¡Te han pillado!', falloM: 'El hombre lobo y el esqueleto te han alcanzado.', finT: '¡A salvo en casa!'
 };
-HalloweenGame.prototype.obsKinds = function (L) { return L >= 2 ? ['tumba', 'calabaza', 'huesos'] : ['tumba', 'calabaza']; };
+HalloweenGame.prototype.obsKinds = function (L) { return L >= 1 ? ['tumba', 'calabaza', 'huesos'] : ['tumba', 'calabaza']; };
 HalloweenGame.prototype.obsDims = { tumba: [44, 56], calabaza: [52, 40], huesos: [62, 26] };
 HalloweenGame.prototype.drawObs = function (c, o, ground) {
   c.save(); if (o.hit) c.globalAlpha = 0.5;
@@ -896,8 +900,8 @@ HalloweenGame.prototype.drawBg = function (c) {
 function NadoGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
-  this.grav = [260, 300, 340, 380][L]; this.imp = [210, 230, 250, 270][L]; this.v = [170, 200, 230, 260][L];
-  this.duration = [16, 18, 20, 22][L]; this.maxHits = [5, 4, 3, 3][L]; this.gap = [2.2, 1.9, 1.6, 1.35][L];
+  this.grav = [260, 330, 370, 410][L]; this.imp = [210, 245, 265, 285][L]; this.v = [170, 250, 275, 305][L];
+  this.duration = [16, 21, 24, 27][L]; this.maxHits = [5, 4, 3, 3][L]; this.gap = [2.2, 1.65, 1.4, 1.2][L];
   this.px = 330; this.top = 175; this.bot = 640; this.s = 0.62;
   this.len = charHeight(player.id, this.s);
   this.reset();
@@ -1042,7 +1046,7 @@ NadoGame.prototype.world = function (c) {
 function BiciGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
-  this.D = [3000, 3400, 3800, 4200][L]; this.limit = [24, 22, 21, 20][L];
+  this.D = [3000, 3750, 4150, 4600][L]; this.limit = [24, 22, 21, 20][L];
   this.drag = [8, 11, 13, 15][L]; this.boost = [60, 55, 55, 55][L];
   this.lam = 520; this.A = [45, 52, 58, 62][L]; this.G = 120;
   this.px = 420; this.base = 530;
@@ -1180,7 +1184,7 @@ BiciGame.prototype.world = function (c) {
 function PatinajeGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
-  this.target = [4, 7, 8, 9][L]; this.maxHits = [5, 3, 3, 3][L]; this.w = [0.5, 0.82, 0.92, 1.0][L];
+  this.target = [4, 9, 11, 12][L]; this.maxHits = [5, 3, 3, 3][L]; this.w = [0.5, 0.95, 1.05, 1.15][L];
   this.pRegalo = [0.55, 0.45, 0.42, 0.4][L]; this.hueco = [[0.55, 0.9], [0.4, 0.68], [0.37, 0.62], [0.35, 0.58]][L];
   this.pPareja = [0, 0.4, 0.5, 0.55][L]; /* regalo con un obstáculo justo al lado, en el otro carril */
   this.cx = 640; this.cy = 455; this.rx = 470; this.ry = 190; this.lanes = [1.0, 0.68];
@@ -1321,8 +1325,8 @@ PatinajeGame.prototype.drawTree = function (c) {
 function BalletGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
-  this.target = [6, 7, 9, 10][L]; this.maxMiss = [5, 4, 3, 3][L];
-  this.beat = [1.5, 1.3, 1.1, 0.95][L]; this.ventana = [70, 58, 48, 40][L];
+  this.target = [6, 9, 11, 13][L]; this.maxMiss = [5, 4, 3, 3][L];
+  this.beat = [1.5, 1.05, 0.92, 0.82][L]; this.ventana = [70, 54, 45, 38][L];
   this.tx = 300; this.ny = 175; this.startX = 1180; this.travel = 2.2;
   this.reset();
 }

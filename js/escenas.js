@@ -2,14 +2,21 @@
 /* Escenas: portada, número de jugadores, elección de personaje, pregunta y victoria. */
 
 /* ---------- Portada ---------- */
+/* MODO_SIMPLE: jugar a un solo minijuego elegido (sin tablero). */
+var MODO_SIMPLE = false;
 function TitleScene() {
-  this.t = 0; this.focus = 0; this.ayuda = { x: 40, y: 545, w: 290, h: 62, color: '#2f7fd8' };
+  this.t = 0; MODO_SIMPLE = false;
   this.partida = Guardado.leer();
+  /* focos: 2 continuar, 0 nueva, 3 un minijuego, 1 cómo se juega (en ese orden en pantalla) */
+  this.ayuda = { x: 40, y: 545, w: 290, h: 62, color: '#2f7fd8' };
+  this.simple = { x: 40, y: 470, w: 290, h: 62, color: '#8e44ad' };
+  this.nueva = { x: 40, y: 395, w: 290, h: 62, color: '#d9822b' };
+  this.orden = [0, 3, 1];
   if (this.partida) {
-    this.seguir = { x: 40, y: 395, w: 290, h: 62, color: '#27ae60' };
-    this.nueva = { x: 40, y: 470, w: 290, h: 62, color: '#d9822b' };
-    this.focus = 2;
+    this.seguir = { x: 40, y: 320, w: 290, h: 62, color: '#27ae60' };
+    this.orden = [2, 0, 3, 1];
   }
+  this.focus = this.orden[0];
 }
 TitleScene.prototype.update = function (dt) { this.t += dt; };
 TitleScene.prototype.draw = function (c) {
@@ -26,16 +33,18 @@ TitleScene.prototype.draw = function (c) {
   drawPuppy(c, 900, 600, 1.2, { t: t, collar: '#2f7fd8' });
   drawTRex(c, 1120, 640, 0.55, t, { run: false });
   c.globalAlpha = 0.6 + 0.4 * Math.sin(t * 4);
-  text(c, this.partida ? 'Elige con las flechas y pulsa OK, o toca un botón' : 'Toca la pantalla o pulsa OK para empezar', 640, 672, 30, '#fff', { stroke: '#1b2a12', strokeW: 6 });
+  text(c, 'Elige con las flechas y pulsa OK, o toca un botón', 640, 672, 30, '#fff', { stroke: '#1b2a12', strokeW: 6 });
   c.globalAlpha = 1;
   if (this.partida) {
     drawBtn(c, this.seguir, this.focus === 2, t);
     text(c, 'Continuar partida', this.seguir.x + this.seguir.w / 2, this.seguir.y + this.seguir.h / 2, 26, '#fff', { stroke: 'rgba(10,50,20,0.8)', strokeW: 4 });
     var ps = this.partida.players;
     for (var j = 0; j < ps.length; j++) drawPortrait(c, ps[j].id, this.seguir.x + 30 + j * 46, this.seguir.y - 28, 20, t);
-    drawBtn(c, this.nueva, this.focus === 0, t);
-    text(c, 'Nueva partida', this.nueva.x + this.nueva.w / 2, this.nueva.y + this.nueva.h / 2, 26, '#fff', { stroke: 'rgba(60,30,10,0.8)', strokeW: 4 });
   }
+  drawBtn(c, this.nueva, this.focus === 0, t);
+  text(c, 'Nueva partida', this.nueva.x + this.nueva.w / 2, this.nueva.y + this.nueva.h / 2, 26, '#fff', { stroke: 'rgba(60,30,10,0.8)', strokeW: 4 });
+  drawBtn(c, this.simple, this.focus === 3, t);
+  text(c, 'Jugar un minijuego', this.simple.x + this.simple.w / 2, this.simple.y + this.simple.h / 2, 26, '#fff', { stroke: 'rgba(40,10,60,0.8)', strokeW: 4 });
   drawBtn(c, this.ayuda, this.focus === 1, t);
   text(c, '¿Cómo se juega?', this.ayuda.x + this.ayuda.w / 2, this.ayuda.y + this.ayuda.h / 2, 26, '#fff', { stroke: 'rgba(10,30,60,0.8)', strokeW: 4 });
   drawGuia(c, 1180, 200, 0.9, t, { facing: -1 });
@@ -46,26 +55,100 @@ TitleScene.prototype.onPress = function () {
     var g = Guardado.cargar();
     if (g) { INTRO_VISTA = true; setScene(new BoardScene(g)); return; }
   }
+  if (this.focus === 3) { MODO_SIMPLE = true; setScene(new NumPlayersScene()); return; }
   /* La presentación sale cada vez que se abre el juego (no al volver a jugar). */
   if (INTRO_VISTA && this.focus !== 1) setScene(new NumPlayersScene());
   else setScene(new IntroScene(function () { setScene(new NumPlayersScene()); }));
 };
 TitleScene.prototype.onKey = function (k) {
   if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'ArrowLeft' || k === 'ArrowRight') {
-    if (this.partida) {
-      /* orden en pantalla: continuar (2), nueva (0), ayuda (1) */
-      var orden = [2, 0, 1], i = orden.indexOf(this.focus), d = (k === 'ArrowDown' || k === 'ArrowRight') ? 1 : -1;
-      this.focus = orden[(i + d + 3) % 3];
-    } else this.focus = this.focus === 1 ? 0 : 1;
+    var n = this.orden.length, i = this.orden.indexOf(this.focus), d = (k === 'ArrowDown' || k === 'ArrowRight') ? 1 : -1;
+    this.focus = this.orden[(i + d + n) % n];
     Sound.click(); return true;
   }
   return false;
 };
 TitleScene.prototype.onTap = function (x, y) {
   if (hitBtn(this.ayuda, x, y)) { this.focus = 1; this.onPress(); return true; }
+  if (hitBtn(this.simple, x, y)) { this.focus = 3; this.onPress(); return true; }
   if (this.partida && hitBtn(this.seguir, x, y)) { this.focus = 2; this.onPress(); return true; }
+  /* sin partida guardada, tocar en cualquier sitio empieza una partida nueva (fácil para Ander) */
   if (this.partida && !hitBtn(this.nueva, x, y)) return true;
   this.focus = 0; this.onPress(); return true;
+};
+
+/* ---------- Elegir minijuego (modo simple) ---------- */
+var ELEGIR_FRASE = '¿A qué minijuego jugamos?';
+function ElegirJuegoScene(game, foco) {
+  this.g = game; this.t = 0; this.st = 0; this.dicho = false;
+  this.tipos = PRUEBAS.concat(ENIGMAS);
+  this.cols = 7;
+  this.celdas = [];
+  for (var i = 0; i <= this.tipos.length; i++) {
+    var col = i % this.cols, fila = Math.floor(i / this.cols);
+    this.celdas.push({ x: 35 + col * 175, y: 150 + fila * 132, w: 160, h: 122 });
+  }
+  this.focus = foco || 0;
+}
+ElegirJuegoScene.prototype.musica = 'aventura';
+ElegirJuegoScene.prototype.enter = function () { this.st = 0; this.dicho = false; };
+ElegirJuegoScene.prototype.update = function (dt) {
+  this.t += dt; this.st += dt;
+  if (!this.dicho && this.st > 0.3) { this.dicho = true; Voz.decir([ELEGIR_FRASE]); }
+};
+ElegirJuegoScene.prototype.nombre = function (i) { return i < this.tipos.length ? TIPOS[this.tipos[i]].nombre : 'Volver a la portada'; };
+ElegirJuegoScene.prototype.draw = function (c) {
+  var t = this.t;
+  drawJungleBg(c, t);
+  drawWood(c, 250, 16, 780, 104, 24);
+  text(c, ELEGIR_FRASE, 640, 54, 44, '#ffe9b0', { title: true, stroke: '#3a1e08', strokeW: 8 });
+  var ps = this.g.players;
+  for (var j = 0; j < ps.length; j++) drawPortrait(c, ps[j].id, 640 + (j - (ps.length - 1) / 2) * 50, 98, 18, t);
+  for (var i = 0; i < this.celdas.length; i++) {
+    var b = this.celdas[i], f = this.focus === i, cx = b.x + b.w / 2;
+    c.fillStyle = f ? 'rgba(255,246,200,0.92)' : 'rgba(255,240,205,0.7)'; rr(c, b.x, b.y, b.w, b.h, 16); c.fill();
+    c.lineWidth = f ? 6 : 2; c.strokeStyle = f ? '#fff' : 'rgba(60,30,10,0.6)'; rr(c, b.x, b.y, b.w, b.h, 16); c.stroke();
+    if (i < this.tipos.length) {
+      drawTile(c, this.tipos[i], cx, b.y + 46, f ? 70 : 62, 0);
+      var nom = TIPOS[this.tipos[i]].nombre;
+      textBlock(c, nom, cx, b.y + 102, b.w - 12, 15, '#3a1e08', { maxLines: 2, bold: true });
+    } else {
+      c.fillStyle = '#7a3b10'; c.beginPath(); c.moveTo(cx - 30, b.y + 46); c.lineTo(cx, b.y + 20); c.lineTo(cx, b.y + 72); c.closePath(); c.fill();
+      c.fillRect(cx - 2, b.y + 36, 32, 20);
+      textBlock(c, 'Volver a la portada', cx, b.y + 102, b.w - 12, 15, '#3a1e08', { maxLines: 2, bold: true });
+    }
+  }
+  if (this.focus < this.tipos.length) text(c, TIPOS[this.tipos[this.focus]].nombre, 640, 688, 28, '#fff', { stroke: '#1b2a12', strokeW: 6 });
+  else text(c, 'Flechas para elegir y OK para jugar', 640, 688, 26, '#fff', { stroke: '#1b2a12', strokeW: 6 });
+};
+ElegirJuegoScene.prototype.mover = function (j) {
+  if (j === this.focus) return;
+  this.focus = j; Sound.click();
+  if (j < this.tipos.length) Voz.decir([TIPOS[this.tipos[j]].nombre]); else Voz.parar();
+};
+ElegirJuegoScene.prototype.onKey = function (k) {
+  var n = this.celdas.length, f = this.focus, cols = this.cols;
+  if (k === 'ArrowRight') this.mover((f + 1) % n);
+  else if (k === 'ArrowLeft') this.mover((f - 1 + n) % n);
+  else if (k === 'ArrowDown') this.mover(f + cols < n ? f + cols : f % cols);
+  else if (k === 'ArrowUp') {
+    if (f - cols >= 0) this.mover(f - cols);
+    else { var j = f; while (j + cols < n) j += cols; this.mover(j); }
+  } else if (k === 'Back' || k === 'Escape') { setScene(new TitleScene()); }
+  else return false;
+  return true;
+};
+ElegirJuegoScene.prototype.onPress = function () { this.elegir(this.focus); };
+ElegirJuegoScene.prototype.onTap = function (x, y) {
+  for (var i = 0; i < this.celdas.length; i++) if (hitBtn(this.celdas[i], x, y)) { this.focus = i; this.elegir(i); return true; }
+  return true;
+};
+ElegirJuegoScene.prototype.elegir = function (i) {
+  if (this.st < 0.3) return;
+  Sound.drum(); Voz.parar();
+  if (i >= this.tipos.length) { setScene(new TitleScene()); return; }
+  var self = this, tipo = this.tipos[i];
+  setScene(new RetoScene(this.g, function () { setScene(new ElegirJuegoScene(self.g, i)); }, { simple: true, tipo: tipo }));
 };
 
 /* ---------- ¿Cuántos jugadores? ---------- */
@@ -166,6 +249,7 @@ CharSelectScene.prototype.choose = function (i) {
   Sound.drum();
   var chosen = this.chosen.concat([CHAR_ORDER[i]]);
   if (chosen.length < this.total) setScene(new CharSelectScene(this.total, chosen));
+  else if (MODO_SIMPLE) setScene(new ElegirJuegoScene(createGame(chosen)));
   else setScene(new BoardScene(createGame(chosen)));
 };
 

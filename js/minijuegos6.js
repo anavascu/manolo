@@ -294,12 +294,12 @@ function drawEscalera(c) {
 function CiruelasGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
-  this.meta = [7, 9, 11, 13][L];
+  this.meta = [7, 11, 13, 15][L];
   this.maxVidas = [5, 4, 3, 3][L];
-  this.vGiro = [1.15, 1.4, 1.75, 2.05][L];     /* velocidad del péndulo */
+  this.vGiro = [1.15, 1.7, 1.95, 2.25][L];     /* velocidad del péndulo */
   this.vSale = [560, 640, 740, 820][L];        /* velocidad del palo al estirarse */
-  this.nAvispas = [1, 1, 2, 3][L];
-  this.vAvispa = [0.5, 0.7, 0.95, 1.15][L];
+  this.nAvispas = [1, 2, 2, 3][L];
+  this.vAvispa = [0.5, 0.85, 1.05, 1.25][L];
   this.pochaT = [11, 9, 7.5, 6.5][L];          /* segundos que aguanta una ciruela madura antes de caerse */
   this.verdeQuita = L >= 1;                    /* a Ander no le quita corazón coger una verde */
   this.S = 0.8;

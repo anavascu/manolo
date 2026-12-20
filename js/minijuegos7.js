@@ -443,12 +443,12 @@ function bbqBurst(x, y, col, n) { Particles.burst(640 + (x - 640) * BBQ_ZOOM, 70
 function BarbacoaGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
-  this.meta = [6, 8, 10, 12][L];
+  this.meta = [6, 10, 12, 14][L];
   this.maxVidas = [5, 4, 3, 3][L];
-  this.zona = [[22, 101], [33, 82], [40, 76], [45, 72]][L];   /* Ander no puede quemar nada */   /* zona verde de calor */
-  this.baja = [8, 11, 14, 17][L];        /* calor que se pierde cada segundo */
-  this.sube = [10, 9, 8.5, 8][L];        /* calor de cada pulsación con el abanico */
-  this.tCoc = [5, 6, 6.5, 7][L];         /* segundos de fuego bueno para hacer una pieza */
+  this.zona = [[22, 101], [35, 78], [42, 74], [46, 71]][L];   /* Ander no puede quemar nada */   /* zona verde de calor */
+  this.baja = [8, 20, 24, 28][L];        /* calor que se pierde cada segundo */
+  this.sube = [10, 6, 5.5, 5][L];        /* calor de cada pulsación con el abanico */
+  this.tCoc = [5, 5.5, 6, 6.5][L];         /* segundos de fuego bueno para hacer una pieza */
   this.tQuema = [3, 2.2, 1.5, 1.2][L];   /* segundos aguantando demasiado fuego antes de quemar algo */
   this.llamas = L >= 1;                   /* llamaradas por la grasa que gotea */
   this.fLlama = [0, 15, 18, 22][L];

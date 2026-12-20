@@ -408,6 +408,8 @@ var VOCES = {
 "¡Ander gana el reto!": "voz/5bd1066dc469.mp3",
 "¡Mami gana el reto!": "voz/40c12790dd7b.mp3",
 "¡Papi gana el reto!": "voz/6d2823942007.mp3",
+"¡Empate!": "voz/21e6146b0760.mp3",
+"¿A qué minijuego jugamos?": "voz/0bf585febb1d.mp3",
 "¡Pesadilla Jurásica!": "voz/32d5f5aecf7b.mp3",
 "Un T-Rex te persigue por la jungla. Salta los troncos y las rocas para llegar a la cueva. Tienes 3 intentos.": "voz/af7522579d28.mp3",
 "Toca la pantalla o pulsa ESPACIO / OK para saltar.": "voz/4063c5255891.mp3",

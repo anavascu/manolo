@@ -475,8 +475,8 @@ function nombreDib(k) { var n = DIBUJOS[k].n; n = n.substring(n.indexOf(' ') + 1
 function TrileroGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
-  this.n = [3, 3, 3, 4][L]; this.cambios = [3, 5, 7, 10][L]; this.dur = [0.95, 0.7, 0.5, 0.36][L];
-  this.target = [2, 2, 3, 3][L]; this.periodo = [1.7, 1.5, 1.3, 1.2][L];
+  this.n = [3, 3, 3, 4][L]; this.cambios = [3, 7, 9, 12][L]; this.dur = [0.95, 0.6, 0.44, 0.32][L];
+  this.target = [2, 3, 3, 4][L]; this.periodo = [1.7, 1.4, 1.2, 1.1][L];
   this.sel = new Selector();
   this.reset();
 }
@@ -696,7 +696,7 @@ var MazoAdiv = {
 function AdivinanzasGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
-  this.nOp = [3, 3, 4, 4][L]; this.target = [2, 3, 3, 3][L]; this.periodo = [1.8, 1.6, 1.4, 1.3][L];
+  this.nOp = [3, 4, 4, 4][L]; this.target = [2, 3, 4, 4][L]; this.periodo = [1.8, 1.5, 1.3, 1.2][L];
   this.sel = new Selector(); this.dificil = L >= 2;
   MazoAdiv.ahora = {};
   this.reset();
@@ -805,7 +805,7 @@ function drawSospechoso(c, x, y, s, a, t, gris) {
 function DetectiveGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
-  this.nS = [3, 4, 6, 8][L]; this.grisAuto = L <= 1; this.negativas = L >= 1; this.dificil = L >= 2;
+  this.nS = [3, 5, 7, 9][L]; this.grisAuto = L <= 1; this.negativas = L >= 1; this.dificil = L >= 2;
   this.target = 2; this.periodo = [1.8, 1.6, 1.4, 1.3][L];
   this.sel = new Selector();
   this.reset();
@@ -946,7 +946,7 @@ var TAMBORES = [
 function LoroGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
-  this.ini = [2, 3, 3, 4][L]; this.meta = [4, 5, 6, 8][L]; this.vel = [0.85, 0.7, 0.55, 0.45][L];
+  this.ini = [2, 3, 4, 4][L]; this.meta = [4, 6, 7, 9][L]; this.vel = [0.85, 0.6, 0.48, 0.4][L];
   this.periodo = [1.4, 1.2, 1.0, 0.9][L];
   this.target = this.meta - this.ini + 1;
   this.sel = new Selector();
@@ -1055,7 +1055,7 @@ LoroGame.prototype.world = function (c) {
 function CambioGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
-  this.nO = [4, 6, 8, 9][L]; this.mirar = [7, 7, 6, 5][L]; this.target = [2, 2, 3, 3][L];
+  this.nO = [4, 7, 9, 10][L]; this.mirar = [7, 6, 5, 4.5][L]; this.target = [2, 3, 3, 4][L];
   this.periodo = [1.6, 1.4, 1.3, 1.2][L];
   this.tipos = [['quita'], ['quita', 'cambia'], ['quita', 'cambia', 'cambia'], ['cambia', 'cambia', 'quita']][L];
   this.sel = new Selector();
