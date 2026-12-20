@@ -672,7 +672,8 @@ MotosGame.prototype.step = function (dt) {
   this.x -= seg.curva * 0.0016 * (this.v / 1000) * dt * this.empuje;
   this.x = clamp(this.x, -2.0, 2.0);
   this.inclina += ((d * 0.32 + seg.curva * 0.06 * vf) - this.inclina) * Math.min(1, dt * 5);
-  this.despl += seg.curva * this.v * dt * 0.0006;
+  /* el fondo gira con las curvas, pero despacio (si va rápido, marea) */
+  this.despl += seg.curva * this.v * dt * 0.00003;
   if (fuera && Math.random() < dt * 10) Particles.burst(rand(560, 720), 690, '#7cbf4a', 3);
   /* rivales: siguen su línea y frenan un poco en las curvas */
   var delante = 0, i, r;
