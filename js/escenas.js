@@ -4,7 +4,7 @@
 /* ---------- Entrada (al abrir el juego) ----------
    En la TV, recién abierta la página, el mando no manda las flechas al juego hasta la primera pulsación.
    Esta pantalla pide pulsar OK (o tocar): con eso la TV da el mando al juego y se desbloquea el sonido. */
-var ENTRADA_FRASE = '¿Quieres empezar la aventura?';
+var ENTRADA_FRASE = '¡Hey, piltrafillas! ¿Queréis empezar la aventura de Manolo?';
 function EntradaScene() { this.t = 0; this.dicho = false; this.ido = false; }
 EntradaScene.prototype.update = function (dt) {
   this.t += dt;
@@ -15,12 +15,13 @@ EntradaScene.prototype.draw = function (c) {
   drawJungleBg(c, t);
   drawWood(c, 250, 40, 780, 150, 28);
   text(c, 'MANOLO\'S ADVENTURE', 640, 116, fitSize(c, 'MANOLO\'S ADVENTURE', 720, 84, true), '#ffd36b', { title: true, stroke: '#3a1e08', strokeW: 12 });
-  drawGuia(c, 640, 345, 1.05, t, {});
-  drawParchment(c, 290, 440, 700, 100);
-  text(c, ENTRADA_FRASE, 640, 490, 44, '#7a3b10', { title: true });
-  this.btn = this.btn || { x: 470, y: 568, w: 340, h: 84, color: '#27ae60' };
+  drawGuia(c, 640, 335, 1.0, t, {});
+  drawParchment(c, 240, 420, 800, 130);
+  text(c, '¡Hey, piltrafillas!', 640, 460, 42, '#b4521a', { title: true });
+  text(c, '¿Queréis empezar la aventura de Manolo?', 640, 512, fitSize(c, '¿Queréis empezar la aventura de Manolo?', 740, 38, true), '#7a3b10', { title: true });
+  this.btn = this.btn || { x: 470, y: 572, w: 340, h: 84, color: '#27ae60' };
   drawBtn(c, this.btn, true, t);
-  text(c, '¡Sí! Pulsa OK', 640, 610, 38, '#fff', { stroke: 'rgba(10,50,20,0.85)', strokeW: 5 });
+  text(c, '¡Sí! Pulsa OK', 640, 614, 38, '#fff', { stroke: 'rgba(10,50,20,0.85)', strokeW: 5 });
 };
 EntradaScene.prototype.seguir = function () {
   if (this.ido) return;
