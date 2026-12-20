@@ -1,4 +1,6 @@
 'use strict';
+/* Cambia este número si se cambian los archivos de música (para que la tele no use los viejos). */
+var MUSICA_VERSION = 2;
 /* Música de fondo: canciones de verdad (carpeta musica/, de dominio público CC0: ver README).
    Algunas partes (el ballet, que va al compás, y el loro) siguen usando sintonías compuestas aquí con notas
    y generada con WebAudio (sin archivos de sonido). Suena en bucle, baja el volumen
@@ -294,7 +296,7 @@ var Musica = {
     if (this.audio) { this.audio.v = this.audioVol; this.saliendo.push(this.audio); this.audio = null; }
     if (!nombre) return;
     var a;
-    try { a = new Audio('musica/' + nombre + '.mp3'); } catch (e) { return; }
+    try { a = new Audio('musica/' + nombre + '.mp3?v=' + MUSICA_VERSION); } catch (e) { return; }
     a.loop = true; a.volume = 0; a.preload = 'auto';
     this.audio = a; this.audioVol = 0;
     /* Si se puede, la canción pasa por WebAudio con su propio volumen: así se puede bajar también
@@ -322,7 +324,10 @@ var Musica = {
     a = this.audio;
     if (!a) return;
     this.conectar(a);
-    var obj = this.volumenObjetivo() * 0.6;   /* canciones grabadas: muy bajitas, muy por debajo de la voz */
+    /* Las canciones ya están grabadas muy bajitas en el archivo (unos 20 dB por debajo de la voz),
+       porque algunas teles no hacen caso al volumen que pone el juego. Aquí solo se bajan más
+       mientras habla Manolo, en los aparatos que sí lo permiten. */
+    var obj = this.vol > 0 ? this.volumenObjetivo() / this.vol : 0;
     if (obj > 0 && a.paused && !this.intentando && Sound.ac) {
       var self = this; this.intentando = true;
       try {
