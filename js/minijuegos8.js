@@ -10,7 +10,7 @@
 var AV_PX = 22;          /* píxeles por metro */
 var AV_SUELO = 640;      /* línea del suelo en pantalla */
 var AV_X0 = 250;         /* dónde está quien lanza */
-var AV_H0 = 4.2;         /* altura del avión al lanzarlo (en metros del juego) */
+var AV_H0 = 5.5;         /* altura del avión al lanzarlo (en metros del juego) */
 
 function drawAvion(c, x, y, s, ang, col, aleteo) {
   c.save(); c.translate(x, y); c.rotate(ang); c.scale(s, s);
@@ -34,10 +34,11 @@ function AvionGame(player, onDone) {
   var L = this.L;
   this.fBarra = [0.42, 0.72, 0.9, 1.08][L];      /* subidas y bajadas de la barra por segundo */
   this.rondas = [2, 3, 3, 3][L];                  /* banderas que hay que pasar */
-  this.metas = [[16, 22], [24, 31, 38], [22, 28, 34], [26, 32, 38]][L];
+  this.metas = [[16, 22], [24, 31, 38], [24, 30, 36], [28, 34, 40]][L];
   this.maxVidas = [5, 4, 3, 3][L];
   this.ritmo = [2.6, 4.6, 5.6, 6.6][L];           /* pulsaciones por segundo para que planee del todo */
-  this.caida = [1.5, 2.5, 2.9, 3.3][L];           /* lo que baja por segundo si no se pulsa */
+  this.caida = [1.5, 2.5, 2.9, 3.3][L];
+  this.desliza = [0.16, 0.14, 0.07, 0.04][L];     /* lo que se libra de frenar al planear (menos, cuanto mayor) */           /* lo que baja por segundo si no se pulsa */
   this.viento = L >= 2;                           /* rachas que lo empujan hacia abajo */
   this.tri = L >= 1;                              /* la barra va a velocidad constante (más difícil acertar arriba) */
   this.col = CHARS[player.id] ? CHARS[player.id].color : '#e74c3c';
@@ -80,7 +81,7 @@ AvionGame.prototype.frac = function () {
 AvionGame.prototype.lives = function () { return [this.maxVidas, this.fallos]; };
 AvionGame.prototype.tap = function () {
   if (this.fase === 'carga') {
-    var p = this.pw = this.barra(), v0 = 2 + 9 * p, a = 0.42;
+    var p = this.pw = this.barra(), v0 = 2 + 9 * p, a = 0.8;
     this.av.vx = v0 * Math.cos(a); this.av.vy = v0 * Math.sin(a);
     this.fase = 'vuelo'; Sound.swish();
     if (this.primero) { this.primero = false; this.say('¡Ahora pulsa muy rápido para que planee!'); }
@@ -103,14 +104,16 @@ AvionGame.prototype.step = function (dt) {
     /* las pulsaciones recientes: cuanto más rápido, más planea */
     this.aire -= this.aire * dt * 2;
     this.planeo = clamp(this.aire / (this.ritmo * 0.5), 0, 1);
-    var objetivo = -this.caida * (1 - 0.8 * this.planeo);
+    /* planeando con fuerza (y con velocidad) llega a subir un poco; sin pulsar, cae */
+    var objetivo = -this.caida + this.planeo * this.caida * 1.4 * Math.min(1.2, av.vx / 3.5);
+    if (av.h > 15) objetivo = Math.min(objetivo, -0.3);
     if (this.viento) {
       this.tRacha -= dt;
       if (this.tRacha <= 0 && this.racha <= 0) { this.racha = rand(0.8, 1.3); this.tRacha = rand(2.5, 4); if (this.msgT <= 0) this.say('¡Una racha de viento!'); }
       if (this.racha > 0) { this.racha -= dt; objetivo -= 1.6; }
     }
-    av.vy += (objetivo - av.vy) * Math.min(1, dt * 1.4);
-    av.vx -= av.vx * dt * (0.24 - 0.19 * this.planeo);
+    av.vy += (objetivo - av.vy) * Math.min(1, dt * 2.4);
+    av.vx -= (av.vx * (0.24 - this.desliza * this.planeo) + Math.max(0, av.vy) * 0.05) * dt;   /* subir cuesta velocidad */
     av.x += av.vx * dt; av.h += av.vy * dt;
     av.ang += (Math.atan2(-av.vy, av.vx) * 0.8 - av.ang) * Math.min(1, dt * 6);
     this.tEst -= dt;
