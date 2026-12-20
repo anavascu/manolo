@@ -474,11 +474,11 @@ function CarreraGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
   this.limite = [17, 15, 14, 13][L];
-  this.ritmo = [2.6, 4.2, 5.2, 5.9][L];            /* pulsaciones por segundo para llegar justo */
+  this.ritmo = [2.6, 3.4, 4.1, 5.9][L];            /* pulsaciones por segundo para llegar justo (más suave para Ewan y Adelyn) */
   this.frena = 1.5; this.dv = (100 / (this.limite - 2.2)) * this.frena / this.ritmo;
   var otros = [], k;
   for (k in CHARS) if (k !== player.id) otros.push(k);
-  this.rivales = shuffle(otros).slice(0, 2);
+  this.rivales = shuffle(otros);   /* corren todos los demás */
   this.reset();
 }
 miniDefine(CarreraGame, {
@@ -486,17 +486,19 @@ miniDefine(CarreraGame, {
   intro: ['¡Los 100 metros lisos de los Juegos Olímpicos! Llega a la meta antes de que se acabe la barra de tiempo.',
     'Cuando oigas «¡Ya!», pulsa muy, muy rápido: cada pulsación es una zancada.'],
   falloT: '¡Se acabó el tiempo!', falloM: function (g) { return 'Te faltaron ' + Math.ceil(100 - g.dist) + ' metros.'; },
-  finT: '¡Medalla!', finM: function (g) { return 'Has llegado ' + ['primero', 'segundo', 'tercero'][g.puesto - 1] + ' y ganas ' + g.gems() + (g.gems() === 1 ? ' huevo de chocolate.' : ' huevos de chocolate.'); }
+  finT: '¡Medalla!', finM: function (g) { return 'Has llegado ' + ['primero', 'segundo', 'tercero', 'cuarto', 'quinto', 'sexto'][g.puesto - 1] + ' y ganas ' + g.gems() + (g.gems() === 1 ? ' huevo de chocolate.' : ' huevos de chocolate.'); }
 });
 CarreraGame.prototype.reset = function () {
   this.dist = 0; this.v = 0; this.reloj = 0; this.cuenta = 0; this.fase = -1; this.puesto = 1; this.paso = 0;
   this.rv = [];
-  for (var i = 0; i < 2; i++) this.rv.push({ d: 0, v: 100 / (this.limite * rand(0.72, 0.92)), paso: rand(0, 3), fin: 0 });
+  /* dos rivales rápidos (como antes) y el resto más lentos, para que las medallas cuesten lo mismo */
+  for (var i = 0; i < this.rivales.length; i++) this.rv.push({ d: 0, v: 100 / (this.limite * (i < 2 ? rand(0.72, 0.92) : rand(0.95, 1.12))), paso: rand(0, 3), fin: 0 });
+  this.rv = shuffle(this.rv);
   this.llegada = 0;
 };
 CarreraGame.prototype.start = function () { this.cuenta = 0; this.fase = -1; };
 CarreraGame.prototype.onRetry = function () { this.start(); };
-CarreraGame.prototype.gems = function () { return this.state === 'fin' ? [3, 2, 1][this.puesto - 1] : 0; };
+CarreraGame.prototype.gems = function () { return this.state === 'fin' ? [3, 2, 1][Math.min(2, this.puesto - 1)] : 0; };
 CarreraGame.prototype.label = function () { return this.fase < 3 ? '¡Atento a la salida!' : 'Metros: ' + Math.floor(this.dist) + ' de 100'; };
 CarreraGame.prototype.frac = function () { return this.dist / 100; };
 CarreraGame.prototype.tap = function () {
@@ -575,7 +577,8 @@ CarreraGame.prototype.world = function (c) {
   var cg = c.createLinearGradient(0, 667, 0, H); cg.addColorStop(0, '#4caf50'); cg.addColorStop(1, '#2f7f33');
   c.fillStyle = cg; c.fillRect(0, 667, W, 60);
   c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 4;
-  for (var l = 0; l < 4; l++) { c.beginPath(); c.moveTo(0, 340 + l * 108); c.lineTo(W, 340 + l * 108); c.stroke(); }
+  var nC = this.rivales.length + 1, aC = 324 / nC;
+  for (var l = 0; l <= nC; l++) { c.beginPath(); c.moveTo(0, 340 + l * aC); c.lineTo(W, 340 + l * aC); c.stroke(); }
   for (var m = 0; m <= 100; m += 10) {
     var mx = m * PXM - camX + 120;
     if (mx < -60 || mx > W + 60) continue;
@@ -588,13 +591,17 @@ CarreraGame.prototype.world = function (c) {
     text(c, 'META', fx, 290, 34, '#ffd23f', { title: true, stroke: '#3a1e08', strokeW: 6 });
   }
   /* corredores: rivales arriba y abajo, el jugador en medio */
-  var carriles = [440, 548, 656], ids = [this.rivales[0], this.p.id, this.rivales[1]];
-  for (var k = 0; k < 3; k++) {
-    var esYo = k === 1, d = esYo ? this.dist : this.rv[k === 0 ? 0 : 1].d, ph = esYo ? this.paso : this.rv[k === 0 ? 0 : 1].paso;
+  /* todos en fila, cada uno en su calle; el jugador en la del medio */
+  c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(0, 340 + Math.floor(nC / 2) * aC, W, aC);
+  var yo = Math.floor(nC / 2), ri = 0, esc = Math.min(0.85, aC / 88);
+  for (var k = 0; k < nC; k++) {
+    var esYo = k === yo, R = esYo ? null : this.rv[ri], id = esYo ? this.p.id : this.rivales[ri];
+    if (!esYo) ri++;
+    var d = esYo ? this.dist : R.d, ph = esYo ? this.paso : R.paso, yC = 340 + (k + 1) * aC - 6;
     var x = d * PXM - camX + 120, corre = this.fase === 3 && (esYo ? this.v > 0.4 : d < 100);
     if (x < -80 || x > W + 80) continue;
-    drawCharacter(c, ids[k], x, carriles[k] - 4, esYo ? 0.85 : 0.72, { t: corre ? ph : t, pose: corre ? 'run' : 'idle', noProp: true, noFx: !esYo || this.v < 5 });
-    if (esYo) text(c, this.p.name, x, carriles[k] + 22, 18, '#fff', { stroke: '#000', strokeW: 4 });
+    drawCharacter(c, id, x, yC, esYo ? esc : esc * 0.88, { t: corre ? ph : t, pose: corre ? 'run' : 'idle', noProp: true, noFx: !esYo || this.v < 5 });
+    if (esYo) text(c, this.p.name, x, yC + 14, 17, '#fff', { stroke: '#000', strokeW: 4 });
   }
 };
 
