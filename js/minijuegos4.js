@@ -695,7 +695,60 @@ var ADIVINANZAS = [
   { t: 'Por fuera papel brillante, por dentro chocolate; en Pascua me esconden y todos me buscan.', r: 'gema', f: 1 },
   { t: 'Tengo cara y no tengo boca; tengo manos y no tengo dedos, y nunca me paro.', r: 'reloj', f: 1 },
   { t: 'Hilo y más hilo, y no soy costurera; hago mi casa en un rincón y espero a las moscas.', r: 'arana', f: 1 },
-  { t: 'Algodón en el cielo que el viento pasea; si se pone oscura, mejor coge el paraguas.', r: 'nube', f: 1 }
+  { t: 'Algodón en el cielo que el viento pasea; si se pone oscura, mejor coge el paraguas.', r: 'nube', f: 1 },
+  /* pistas menos directas (f: 2): hay que pensar un poco */
+  { t: 'Cuando tengo sed, uso la nariz como si fuera una manguera, y aunque peso muchísimo, ando sin hacer ruido. ¿Quién soy?', r: 'elefante', f: 2 },
+  { t: 'Nadie me puede mirar a la cara, y cuando me voy, todo el mundo se pone el pijama. ¿Quién soy?', r: 'sol', f: 2 },
+  { t: 'Pinto el cielo de naranja cuando me voy, y sin mí las plantas no podrían crecer. ¿Quién soy?', r: 'sol', f: 2 },
+  { t: 'Crezco en racimos, colgando de una planta enorme, y los monos me pelan con mucho cuidado. ¿Qué soy?', r: 'platano', f: 2 },
+  { t: 'Llevo un abrigo que me quitas antes de comerme, y si lo tiras al suelo, alguien puede resbalar. ¿Qué soy?', r: 'platano', f: 2 },
+  { t: 'Vivo en una casa de cristal llena de agua, y aunque abro y cierro la boca, nunca digo nada. ¿Quién soy?', r: 'pez', f: 2 },
+  { t: 'Duermo con los ojos abiertos y, en vez de pulmones, respiro por unas rendijas en la cabeza. ¿Quién soy?', r: 'pez', f: 2 },
+  { t: 'Tengo tijeras, pero no corto papel, y cuando voy a algún sitio, nunca voy recto. ¿Quién soy?', r: 'cangrejo', f: 2 },
+  { t: 'Me hacen los niños cuando nieva; llevo bufanda y un sombrero viejo, y no me gusta nada la primavera. ¿Quién soy?', r: 'muneco', f: 2 },
+  { t: 'En un cuento me convirtieron en carroza para llevar a una princesa al baile. ¿Qué soy?', r: 'calabaza', f: 2 },
+  { t: 'Me agarro a las ramas con el pico como si fuera una mano más, y si me enseñas, te digo hola. ¿Quién soy?', r: 'loro', f: 2 },
+  { t: 'Puedo vivir más años que tu abuelo y, si me enseñas, te doy los buenos días. ¿Quién soy?', r: 'loro', f: 2 },
+  { t: 'Te espero en la puerta cuando llegas, cuido la casa y me pongo contentísimo si me tiras un palo. ¿Quién soy?', r: 'perro', f: 2 },
+  { t: 'Mi nariz siempre está fría y mojada, y si me rascas la barriga, muevo la pata sin querer. ¿Quién soy?', r: 'perro', f: 2 },
+  { t: 'De día estoy, pero no me ves; de noche parpadeo, muy lejos, muy lejos. ¿Qué soy?', r: 'estrella', f: 2 },
+  { t: 'Si me ves cruzar el cielo corriendo, cierra los ojos y pide un deseo. ¿Qué soy?', r: 'estrella', f: 2 },
+  { t: 'Hace muchísimos años que nadie me ve vivo, pero mis huesos están en los museos, y era el rey de mi época. ¿Quién soy?', r: 'trex', f: 2 },
+  { t: 'Era tan grande como una casa, pero con mis bracitos no me llegaba ni a la boca. ¿Quién soy?', r: 'trex', f: 2 },
+  { t: 'Siempre voy vestido de traje, como para una fiesta, y aunque tengo alas, me paso el día buceando. ¿Quién soy?', r: 'pinguino', f: 2 },
+  { t: 'Antes de abrirme nadie sabe lo que soy, y cuando me abren, mi ropa va directa a la basura. ¿Qué soy?', r: 'regalo', f: 2 },
+  { t: 'Me esconden en el armario para que no me veas, hasta que llega el día de tu fiesta. ¿Qué soy?', r: 'regalo', f: 2 },
+  { t: 'Una bruja me envenenó en un cuento, y mis semillas, si me cortas de lado, forman una estrella. ¿Qué soy?', r: 'manzana', f: 2 },
+  { t: 'Dicen que si me comes cada día, no tendrás que ir al médico. ¿Qué soy?', r: 'manzana', f: 2 },
+  { t: 'Crezco escondida bajo tierra y solo asoma mi pelo verde; los muñecos de nieve me usan de nariz. ¿Qué soy?', r: 'zanahoria', f: 2 },
+  { t: 'Dicen que tengo siete vidas, veo en la oscuridad y, cuando estoy feliz, hago un ruidito como un motor. ¿Quién soy?', r: 'gato', f: 2 },
+  { t: 'De pequeña tenía cola y nadaba como un pez, y ahora atrapo moscas con la lengua. ¿Quién soy?', r: 'rana', f: 2 },
+  { t: 'Me fui a dormir dentro de un saquito que me hice yo misma, y me desperté con alas. ¿Quién soy?', r: 'mariposa', f: 2 },
+  { t: 'Cuando tengo miedo, escondo la cabeza en mi casa, y en un cuento famoso le gané una carrera a una liebre. ¿Quién soy?', r: 'tortuga', f: 2 },
+  { t: 'Cuando hace mucho frío, en vez de agua suelto copos blancos, y a veces tapo al sol para jugar al escondite. ¿Qué soy?', r: 'nube', f: 2 },
+  { t: 'Las abejas me visitan sin pedir permiso, y si me regalan, me ponen en un jarrón con agua. ¿Qué soy?', r: 'flor', f: 2 },
+  { t: 'Llevo un traje de rayas, vivo con miles de hermanas y todas trabajamos para una reina. ¿Quién soy?', r: 'abeja', f: 2 },
+  { t: 'Me cambio la piel entera, como quien se quita un calcetín, y saco la lengua para oler. ¿Quién soy?', r: 'serpiente', f: 2 },
+  { t: 'No tengo cerebro ni huesos, casi todo mi cuerpo es agua, y bailo con las olas. ¿Quién soy?', r: 'medusa', f: 2 },
+  { t: 'Cuando te rompes uno, te ponen una escayola, y los perros los esconden en el jardín. ¿Qué soy?', r: 'hueso', f: 2 },
+  { t: 'Tengo forma de huevo, pero ninguna gallina me ha puesto: soy dulce, y los ganas en este juego. ¿Qué soy?', r: 'gema', f: 2 },
+  { t: 'Me llevas en la muñeca o me cuelgan en la pared, y por mucho que corro, siempre vuelvo al mismo sitio. ¿Qué soy?', r: 'reloj', f: 2 },
+  { t: 'Tengo hojas, pero no soy un árbol, y tengo lomo, pero no soy un animal. ¿Qué soy?', r: 'libro', f: 2 },
+  { t: 'Si me caigo, me rompo, y si me cuidan calentito, de mí sale alguien que pía. ¿Qué soy?', r: 'huevo', f: 2 },
+  { t: 'Me puedes comer frito, cocido o en tortilla, y por dentro guardo un sol pequeñito. ¿Qué soy?', r: 'huevo', f: 2 },
+  { t: 'Fabrico mi casa con un hilo que sale de mi propio cuerpo, y allí espero a que caiga la comida. ¿Quién soy?', r: 'arana', f: 2 },
+  { t: 'Veo con las orejas, porque grito y escucho el eco, y de día duermo cabeza abajo. ¿Quién soy?', r: 'murcielago', f: 2 },
+  { t: 'Unas noches estoy redonda y otras parezco una sonrisa, y los astronautas han caminado sobre mí. ¿Quién soy?', r: 'luna', f: 2 },
+  { t: 'Me dan patadas y no me enfado; y cuando me meten en la portería, todos gritan. ¿Qué soy?', r: 'balon', f: 2 },
+  { t: 'Soy grande y pesada como una pelota, y en verano escupes mis semillas negras. ¿Qué soy?', r: 'sandia', f: 2 },
+  { t: 'Tengo respaldo, pero no espalda, y tengo patas, pero no puedo caminar. ¿Qué soy?', r: 'silla', f: 2 },
+  { t: 'No tengo boca, pero hablo si me mueven, y llamo a la gente desde lo alto de la iglesia. ¿Qué soy?', r: 'campana', f: 2 },
+  { t: 'Cuando hace bueno me quedo en un rincón, y cuando el cielo llora, me abro como una flor sobre tu cabeza. ¿Qué soy?', r: 'paraguas', f: 2 },
+  { t: 'Voy dejando un caminito brillante por donde paso, y nunca me ha hecho falta buscar casa. ¿Quién soy?', r: 'caracol', f: 2 },
+  { t: 'Tengo pelos, pero no soy un animal, y si consigues abrirme, dentro hay leche. ¿Qué soy?', r: 'coco', f: 2 },
+  { t: 'Parezco una bombilla verde, pero no doy luz: doy zumo. ¿Qué soy?', r: 'pera', f: 2 },
+  { t: 'Aunque llevo corona, no soy reina, y mi piel pincha como un erizo. ¿Qué soy?', r: 'pina', f: 2 },
+  { t: 'Tengo muchas capas, una encima de otra, y quien me corta acaba con los ojos mojados. ¿Qué soy?', r: 'cebolla', f: 2 }
 ];
 /* Respuestas que se parecen: nunca salen juntas como opciones. */
 var PARECIDOS = [['luna', 'estrella', 'murcielago'], ['abeja', 'mariposa'], ['caracol', 'tortuga'], ['platano', 'pina'], ['pez', 'medusa']];
@@ -715,15 +768,16 @@ function familiaDib(k) {
 }
 /* Mazo de adivinanzas: no se repite ninguna hasta que hayan salido todas (se recuerda aunque se recargue). */
 var MazoAdiv = {
-  sacar: function (dificil) {
-    var clave = 'manolo_adiv_' + (dificil ? 1 : 0), vistas = {};
+  /* f: 0 fáciles, 1 clásicas, 2 con pistas menos directas */
+  sacar: function (f) {
+    var clave = 'manolo_adiv_' + f, vistas = {};
     try { var g = JSON.parse(localStorage.getItem(clave) || '[]'); for (var i = 0; i < g.length; i++) vistas[g[i]] = 1; } catch (e) { /* sin almacenamiento */ }
     var libres = [], rec = [];
     try { rec = JSON.parse(localStorage.getItem('manolo_adiv_rec') || '[]'); } catch (e3) { rec = []; }
-    for (var k = 0; k < ADIVINANZAS.length; k++) if ((ADIVINANZAS[k].f === 1) === !!dificil && !vistas[k] && !this.ahora[k]) libres.push(k);
+    for (var k = 0; k < ADIVINANZAS.length; k++) if (ADIVINANZAS[k].f === f && !vistas[k] && !this.ahora[k]) libres.push(k);
     if (!libres.length) {
       vistas = {};
-      for (var j = 0; j < ADIVINANZAS.length; j++) if ((ADIVINANZAS[j].f === 1) === !!dificil && !this.ahora[j]) libres.push(j);
+      for (var j = 0; j < ADIVINANZAS.length; j++) if (ADIVINANZAS[j].f === f && !this.ahora[j]) libres.push(j);
     }
     /* que no salga una respuesta de las últimas (aunque la adivinanza sea otra) */
     var nuevas = [];
@@ -759,7 +813,8 @@ function AdivinanzasGame(player, onDone) {
   var L = this.L;
   this.nOp = [3, 5, 6, 6][L]; this.target = [2, 3, 4, 4][L]; this.periodo = [1.8, 1.5, 1.3, 1.2][L];
   this.parientes = [1, 3, 5, 5][L];   /* opciones que se parecen a la respuesta (misma familia) */
-  this.mezcla = [0, 0.5, 1, 1][L];    /* parte de adivinanzas clásicas (más difíciles) */
+  /* qué parte de cada tipo: [fáciles, clásicas, pistas menos directas] */
+  this.mezcla = [[0.5, 0, 0.5], [0, 0.25, 0.75], [0, 0.5, 0.5], [0, 0.6, 0.4]][L];
   this.sel = new Selector();
   MazoAdiv.ahora = {};
   this.reset();
@@ -778,7 +833,7 @@ AdivinanzasGame.prototype.reset = function () {
 };
 AdivinanzasGame.prototype.start = function () { this.ronda(); };
 AdivinanzasGame.prototype.ronda = function () {
-  var a = MazoAdiv.sacar(Math.random() < this.mezcla);
+  var u = Math.random(), m = this.mezcla, a = MazoAdiv.sacar(u < m[0] ? 0 : (u < m[0] + m[1] ? 1 : 2));
   this.adiv = a; this.ops = shuffle([a.r].concat(MazoAdiv.distractores(a.r, this.nOp - 1, this.parientes)));
   this.fase = 'elegir'; this.elegida = -1;
   this.sel.empezar(this.nOp, this.periodo);
