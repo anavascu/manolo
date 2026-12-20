@@ -98,7 +98,7 @@ RunnerGame.prototype.obsKinds = function (L) { return L >= 2 ? ['tronco', 'roca'
 RunnerGame.prototype.obsDims = { tronco: [66, 34], roca: [50, 42], tocon: [40, 54] };
 RunnerGame.prototype.drawObs = function (c, o, ground) { drawObstacle(c, o, ground); };
 /* Dónde va el perseguidor: al principio (sin golpes) y cuánto se queda detrás del personaje con el último golpe. */
-RunnerGame.prototype.chaserX0 = 190;
+RunnerGame.prototype.chaserX0 = 120;
 RunnerGame.prototype.chaserGap = 190;
 RunnerGame.prototype.drawChaser = function (c, x, y, run, caught) {
   drawTRex3D(c, x, y, 0.9, this.t, { run: run, jaw: caught ? 0.45 : undefined });
@@ -171,7 +171,7 @@ RunnerGame.prototype.drawGoal = function (c, cx, ground) {
 RunnerGame.prototype.reset = function () {
   this.h = 0; this.vh = 0; this.onGround = true;
   this.obs = []; this.gems = []; this.time = 0; this.dist = 0; this.nextObs = 420;
-  this.hits = 0; this.inv = 0; this.trexX = this.chaserX0; this.got = 0; this.caveX = null; this.shake = 0;
+  this.hits = 0; this.inv = 0; this.trexX = this.chaserX0; this.lunge = 0; this.got = 0; this.caveX = null; this.shake = 0;
 };
 RunnerGame.prototype.onPress = function () {
   if (this.state === 'intro') { this.state = 'play'; this.st = 0; Sound.roar(); return; }
@@ -197,6 +197,7 @@ RunnerGame.prototype.update = function (dt) {
     if (this.h <= 0) { this.h = 0; this.vh = 0; this.onGround = true; }
   }
   if (this.inv > 0) this.inv -= dt;
+  if (this.lunge > 0) this.lunge = Math.max(0, this.lunge - dt);
   if (this.state === 'play') {
     if (this.dist >= this.nextObs) {
       var k = pick(this.obsKinds(L)), dims = this.obsDims[k];
@@ -212,7 +213,7 @@ RunnerGame.prototype.update = function (dt) {
     o.x -= v * dt;
     if (o.x < -120) { this.obs.splice(i, 1); continue; }
     if (!o.hit && this.inv <= 0 && this.px + 15 > o.x + 6 && this.px - 15 < o.x + o.w - 6 && this.h < o.h - 4) {
-      o.hit = true; this.hits++; this.inv = 1.0; this.shake = 1; Sound.hit();
+      o.hit = true; this.hits++; this.inv = 1.0; this.shake = 1; this.lunge = 0.6; Sound.hit(); if (this.hits < this.maxHits) Sound.roar();
       if (this.hits >= this.maxHits) { miniFail(this); Sound.roar(); return; }
     }
   }
@@ -409,8 +410,10 @@ RunnerGame.prototype.draw = function (c) {
   if (this.state === 'intro' || this.state === 'fallo') pose = 'idle';
   var showP = this.inv <= 0 || Math.floor(this.t * 12) % 2 === 0;
   if (this.state !== 'fin' && showP) drawCharacter(c, this.p.id, this.px, this.ground - this.h, this.charS, { t: this.t, pose: pose, noProp: true });
-  var trexX = this.state === 'fallo' ? this.px - 150 : this.trexX;
-  this.drawChaser(c, trexX, this.ground + 6, this.state !== 'intro', this.state === 'fallo');
+  /* en cada fallo da un mordisco hacia delante y vuelve a su sitio (un poco más cerca) */
+  var muerde = this.lunge > 0 ? Math.sin((1 - this.lunge / 0.6) * Math.PI) : 0;
+  var trexX = this.state === 'fallo' ? this.px - 150 : this.trexX + muerde * 70;
+  this.drawChaser(c, trexX, this.ground + 6, this.state !== 'intro', this.state === 'fallo' || muerde > 0.15);
   if (this.drawFrente) this.drawFrente(c);
   /* luz cálida del atardecer y bordes un poco más oscuros */
   var vg = c.createRadialGradient(640, 360, 320, 640, 380, 820);
