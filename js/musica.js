@@ -188,7 +188,7 @@ var PISTAS = { jungla: 1, bosque: 1, pradera: 1, playa: 1, nieve: 1, navidad: 1,
 var MUSICA_MINI = { trex: 'montana', cachorros: 'ciudad', esqui: 'nieve', pesca: 'playa',
   lagartijas: 'pradera', cangrejos: 'playa', halloween: 'miedo', natacion: 'playa', bici: 'carrera',
   patinaje: 'navidad', ballet: 'vals', bolas: 'nieve', jungla: 'jungla', piratas: 'piratas', carrera: 'carrera',
-  buggy: 'aventura', motos: 'carrera', ciruelas: 'pradera',
+  buggy: 'aventura', motos: 'carrera', ciruelas: 'pradera', barbacoa: 'playa',
   trilero: 'enigma', adivinanzas: 'enigma', detective: 'enigma2', loro: 'calma', cambio: 'enigma' };
 
 var NOTAS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };

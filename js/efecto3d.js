@@ -56,6 +56,7 @@ function darVolumen(nombre, caja) {
 }
 /* Cajas: [x, y, x0, y0, x1, y1, índice del argumento x, índice del argumento y]. */
 darVolumen('drawCharacter', function (c, id, x, y, s) { return [x, y, -125 * s, -265 * s, 125 * s, 40 * s, 2, 3]; });
+darVolumen('drawVecino', function (c, id, x, y, s) { return [x, y, -125 * s, -265 * s, 125 * s, 40 * s, 2, 3]; });
 darVolumen('drawPuppy', function (c, x, y, s) { return [x, y, -60 * s, -75 * s, 60 * s, 16 * s, 1, 2]; });
 darVolumen('drawCrab', function (c, x, y, s) { return [x, y, -64 * s, -64 * s, 64 * s, 14 * s, 1, 2]; });
 darVolumen('drawPenguin', function (c, x, y, s) { return [x, y, -34 * s, -70 * s, 34 * s, 12 * s, 1, 2]; });
