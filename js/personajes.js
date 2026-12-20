@@ -1095,3 +1095,99 @@ var REAL_STYLE = {
     }
   }
 };
+
+/* ---------- Personajes vistos de espaldas (por ejemplo, subidos en la moto) ----------
+   Solo de cintura para arriba: cuello, espalda, brazos hacia delante y la parte de atrás de la cabeza. */
+var ESPALDA = {
+  adelyn: { ropa: '#d3d3d6', manga: '#d3d3d6', melena: 1.0,
+    extra: function (c, sk, ch) {
+      c.fillStyle = '#b79655'; rr(c, -sk.tw / 2, sk.sh - 3, sk.tw, (sk.hip - sk.sh) * 0.85, 6); c.fill(); outline(c, 2);
+      c.fillStyle = '#c94b4b'; c.fillRect(-sk.tw / 2 + 1, sk.hip - 1, sk.tw - 2, 3);
+    },
+    cabeza: function (c, sk, ch) {
+      var hy = sk.head, r = sk.r;
+      limb(c, -r * 1.02, hy - r * 0.25, r * 1.02, hy - r * 0.25, r * 0.2, OUT);
+      limb(c, -r * 1.02, hy - r * 0.25, r * 1.02, hy - r * 0.25, r * 0.12, '#2a9d8f');
+      c.fillStyle = '#4a4a4a'; rr(c, -r * 0.18, hy - r * 0.34, r * 0.36, r * 0.18, 3); c.fill();
+    } },
+  ewan: { ropa: null, manga: null,
+    extra: function (c, sk, ch) {
+      c.fillStyle = '#d8923a';
+      c.beginPath(); c.moveTo(sk.tw / 2, sk.sh + 14); c.lineTo(-sk.tw / 2 + 12, sk.sh - 3); c.lineTo(-sk.tw / 2, sk.sh + 1);
+      c.lineTo(-sk.tw / 2 - 2, sk.hip + 8); c.lineTo(sk.tw / 2 + 2, sk.hip + 8); c.closePath(); c.fill(); outline(c);
+      c.fillStyle = '#8a4f1c'; var sp = [[-8, -10], [6, -24], [10, -6], [-4, -28], [-14, -2]];
+      for (var s = 0; s < sp.length; s++) { ellipse(c, sp[s][0], sk.hip + sp[s][1], 3.5, 2.6); c.fill(); }
+    },
+    cabeza: function (c, sk, ch) {
+      c.save(); c.translate(-sk.r * 0.6, sk.head - sk.r * 0.75); c.rotate(-0.5); c.scale(sk.k, sk.k); drawBone(c, 0, 0, 11); c.restore();
+    } },
+  ander: { ropa: '#2d4170', manga: '#2d4170',
+    extra: function (c, sk, ch) {
+      var vw = sk.tw * 0.3;
+      c.fillStyle = '#f4a018'; rr(c, -sk.tw / 2, sk.sh - 2, vw, sk.hip - sk.sh + 4, 5); c.fill(); outline(c, 2);
+      rr(c, sk.tw / 2 - vw, sk.sh - 2, vw, sk.hip - sk.sh + 4, 5); c.fill(); outline(c, 2);
+      c.fillStyle = '#2f7fd8'; ellipse(c, 0, (sk.sh + sk.hip) / 2, sk.tw * 0.2, sk.tw * 0.2); c.fill(); outline(c, 1.5);
+      drawPaw(c, 0, (sk.sh + sk.hip) / 2, sk.tw * 0.15, '#fff');
+    } },
+  mami: { ropa: '#d63a5c', manga: '#d63a5c', melena: 1.25, guantes: '#2c3e50',
+    extra: function (c, sk, ch) {
+      var by = sk.sh + (sk.hip - sk.sh) * 0.4;
+      c.fillStyle = '#ffffff'; c.fillRect(-sk.tw / 2 + 1, by, sk.tw - 2, 6);
+      c.fillStyle = '#2c3e50'; c.fillRect(-sk.tw / 2 + 1, by + 6, sk.tw - 2, 3);
+      c.fillStyle = '#b02a48'; rr(c, -sk.r * 0.6, sk.sh - 10, sk.r * 1.2, 13, 6); c.fill(); outline(c, 2);
+    },
+    cabeza: function (c, sk, ch) {
+      var hy = sk.head, r = sk.r;
+      limb(c, -r * 1.02, hy - r * 0.55, r * 1.02, hy - r * 0.55, r * 0.17, OUT);
+      limb(c, -r * 1.02, hy - r * 0.55, r * 1.02, hy - r * 0.55, r * 0.1, '#1f8f4e');
+    } },
+  papi: { ropa: null, manga: null,
+    extra: function (c, sk, ch) {
+      c.strokeStyle = 'rgba(150,90,60,0.35)'; c.lineWidth = 2; c.lineCap = 'round';
+      var ty = sk.sh + (sk.hip - sk.sh) * 0.3;
+      c.beginPath(); c.moveTo(-sk.tw * 0.32, ty - 6); c.quadraticCurveTo(-sk.tw * 0.18, ty + 8, -4, ty + 2); c.stroke();
+      c.beginPath(); c.moveTo(sk.tw * 0.32, ty - 6); c.quadraticCurveTo(sk.tw * 0.18, ty + 8, 4, ty + 2); c.stroke();
+      c.beginPath(); c.moveTo(0, sk.sh + 6); c.lineTo(0, sk.hip - 6); c.stroke();
+      /* cinta de la medalla por detrás del cuello */
+      limb(c, -sk.r * 0.35, sk.sh - 2, 0, sk.sh + 4, 4, '#e74c3c'); limb(c, sk.r * 0.35, sk.sh - 2, 0, sk.sh + 4, 4, '#2f7fd8');
+    },
+    cabeza: function (c, sk, ch) {
+      var hy = sk.head, r = sk.r;
+      c.save(); ellipse(c, 0, hy, r * 1.04, r * 1.04); c.clip();
+      c.fillStyle = ch.hairSide; c.fillRect(-r * 1.2, hy + r * 0.15, r * 2.4, r);
+      c.restore();
+      limb(c, -r * 1.04, hy - r * 0.45, r * 1.04, hy - r * 0.45, r * 0.22, OUT);
+      limb(c, -r * 1.04, hy - r * 0.45, r * 1.04, hy - r * 0.45, r * 0.13, '#1f3a68');
+    } }
+};
+function drawEspalda(c, id, x, y, s, o) {
+  o = o || {};
+  var ch = CHARS[id], sk = skel(ch), e = ESPALDA[id], t = o.t || 0, hy = sk.head, r = sk.r;
+  c.save(); c.translate(x, y); c.scale(s, s);
+  drawArms(c, sk, 0, 'ski', t, e.manga || ch.skin, ch.skin, { w: sk.adult ? 13 : 11, glove: e.guantes });
+  drawNeck(c, sk, ch);
+  drawTorso(c, sk, e.ropa || ch.skin);
+  if (e.extra) e.extra(c, sk, ch);
+  /* orejas y la parte de atrás de la cabeza, toda de pelo */
+  c.fillStyle = ch.skin;
+  ellipse(c, -r * 0.98, hy + r * 0.12, r * 0.2, r * 0.26); c.fill(); outline(c, 2);
+  ellipse(c, r * 0.98, hy + r * 0.12, r * 0.2, r * 0.26); c.fill(); outline(c, 2);
+  if (e.melena) {
+    /* melena larga que cae por la espalda y se mueve con el viento */
+    var largo = hy + (sk.hip - hy) * 0.8 * e.melena, ond = Math.sin(t * 8) * r * 0.08;
+    c.fillStyle = ch.hair;
+    c.beginPath(); c.moveTo(-r * 1.02, hy);
+    c.quadraticCurveTo(-r * 1.12, (hy + largo) / 2, -r * 0.8 + ond, largo);
+    for (var i = 1; i <= 6; i++) c.lineTo(-r * 0.8 + ond + i * r * 1.6 / 6, largo + (i % 2 ? r * 0.18 : 0));
+    c.quadraticCurveTo(r * 1.12, (hy + largo) / 2, r * 1.02, hy); c.closePath(); c.fill(); outline(c, 2.4);
+    c.strokeStyle = ch.hairHi; c.lineWidth = 2.5; c.lineCap = 'round';
+    for (var k = -1; k <= 1; k++) { c.beginPath(); c.moveTo(k * r * 0.4, hy + r * 0.4); c.quadraticCurveTo(k * r * 0.5 + ond, (hy + largo) / 2, k * r * 0.45 + ond, largo - r * 0.2); c.stroke(); }
+  }
+  c.fillStyle = ch.hair; ellipse(c, 0, hy, r * 1.04, r * 1.04); c.fill();
+  if (e.cabeza) e.cabeza(c, sk, ch);
+  ellipse(c, 0, hy, r * 1.04, r * 1.04); outline(c, 2.8);
+  c.strokeStyle = ch.hairHi; c.lineWidth = 3; c.lineCap = 'round';
+  c.beginPath(); c.arc(0, hy + r * 0.1, r * 0.7, Math.PI * 1.15, Math.PI * 1.55); c.stroke();
+  c.beginPath(); c.arc(0, hy + r * 0.1, r * 0.5, Math.PI * 1.6, Math.PI * 1.85); c.stroke();
+  c.restore();
+}

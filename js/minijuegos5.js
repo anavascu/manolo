@@ -198,8 +198,8 @@ function drawBuggyAtras(c, x, y, s, o) {
   c.restore();
 }
 /* Moto de carreras vista desde atrás, con el piloto inclinado. */
-/* Moto vista desde atrás. Con o.id, va subido el propio personaje (se le ve la cara: mira hacia atrás
-   para saludar); sin id, un piloto con casco. */
+/* Moto vista desde atrás. Con o.id, va subido el propio personaje, de espaldas (drawEspalda);
+   sin id, un piloto con casco. */
 function drawMotoAtras(c, x, y, s, o) {
   o = o || {};
   var inc = o.inclina || 0, col = o.color || '#e8352a', casco = o.casco || col, t = o.t || 0;
@@ -220,7 +220,7 @@ function drawMotoAtras(c, x, y, s, o) {
     /* manillar y puños a los lados */
     c.fillStyle = '#2a2a33'; rr(c, -70, -150, 140, 10, 5); c.fill();
     c.save(); c.beginPath(); c.rect(-200, -400, 400, 400 + asiento + 4); c.clip();
-    drawCharacter(c, o.id, 0, pies + Math.sin(t * 14) * 1.2, cs, { t: t, pose: 'ski', noProp: true, noShadow: true, noFx: true });
+    drawEspalda(c, o.id, 0, pies + Math.sin(t * 14) * 1.2, cs, { t: t });
     c.restore();
     /* rodillas a los lados de la moto */
     c.fillStyle = shade(col, -0.45); rr(c, -60, asiento - 4, 22, 34, 10); c.fill(); rr(c, 38, asiento - 4, 22, 34, 10); c.fill();
