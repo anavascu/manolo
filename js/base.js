@@ -10,6 +10,8 @@ var view = { scale: 1, ox: 0, oy: 0, dpr: 1 };
 function resize() {
   var dpr = Math.min(window.devicePixelRatio || 1, 2);
   var w = window.innerWidth, h = window.innerHeight;
+  /* en modo ligero se dibuja a 1280x720 como mucho y el navegador lo amplía (mucho menos trabajo) */
+  if (window.LIGERO) dpr = Math.min(dpr, 1 / Math.max(0.01, Math.min(w / W, h / H)));
   canvas.width = Math.round(w * dpr);
   canvas.height = Math.round(h * dpr);
   canvas.style.width = w + 'px';
@@ -696,7 +698,20 @@ var Rendimiento = {
     if (this.n > 240 && this.media > 25) {
       LIGERO = true;
       try { localStorage.setItem('manolo_ligero', '1'); } catch (e) { /* nada */ }
+      resize();
     }
   }
 };
+if (LIGERO) resize();
+/* En modo ligero no se dibujan sombras difuminadas (son de lo que más cuesta). */
+(function () {
+  try {
+    var d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'shadowBlur');
+    if (!d || !d.set) return;
+    Object.defineProperty(ctx, 'shadowBlur', {
+      get: function () { return d.get.call(this); },
+      set: function (v) { d.set.call(this, LIGERO ? 0 : v); }
+    });
+  } catch (e) { /* nada */ }
+})();
 function startLoop() { requestAnimationFrame(loop); }

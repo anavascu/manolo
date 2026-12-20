@@ -237,27 +237,32 @@ RunnerGame.prototype.update = function (dt) {
 /* Fondo con profundidad: cielo de atardecer, volcanes con bruma, colinas, selva y un suelo que se aleja.
    Lo que se juega (suelo, obstáculos y saltos) está en el mismo sitio de siempre. */
 RunnerGame.prototype.drawBg = function (c) {
-  var gr = this.ground, sc = this.scroll, t = this.t;
-  var g = c.createLinearGradient(0, 0, 0, 560);
-  g.addColorStop(0, '#f08a5d'); g.addColorStop(0.45, '#ffb878'); g.addColorStop(1, '#ffe9c2');
-  c.fillStyle = g; c.fillRect(0, 0, W, H);
-  var sg = c.createRadialGradient(1040, 150, 20, 1040, 150, 320);
-  sg.addColorStop(0, 'rgba(255,250,225,1)'); sg.addColorStop(0.18, 'rgba(255,236,180,0.85)'); sg.addColorStop(1, 'rgba(255,220,160,0)');
-  c.fillStyle = sg; c.fillRect(700, 0, 580, 480);
+  var gr = this.ground, sc = this.scroll, t = this.t, k;
+  /* cielo y sol (fijos) */
+  var cielo = tira('trex_cielo', W, 0, 560, function (c) {
+    var g = c.createLinearGradient(0, 0, 0, 560);
+    g.addColorStop(0, '#f08a5d'); g.addColorStop(0.45, '#ffb878'); g.addColorStop(1, '#ffe9c2');
+    c.fillStyle = g; c.fillRect(0, 0, W, 560);
+    var sg = c.createRadialGradient(1040, 150, 20, 1040, 150, 320);
+    sg.addColorStop(0, 'rgba(255,250,225,1)'); sg.addColorStop(0.18, 'rgba(255,236,180,0.85)'); sg.addColorStop(1, 'rgba(255,220,160,0)');
+    c.fillStyle = sg; c.fillRect(700, 0, 580, 480);
+  });
+  c.drawImage(cielo.cv, 0, 0, cielo.cv.width, cielo.cv.height, 0, 0, W + cielo.extra, 560);
   /* rayos de sol que se mueven despacio */
-  c.save(); c.globalCompositeOperation = 'lighter';
-  for (var ry = 0; ry < 7; ry++) {
-    var ang = 1.75 + ry * 0.2 + Math.sin(t * 0.3 + ry) * 0.03, al = 0.05 + 0.03 * Math.sin(t * 0.7 + ry * 2);
-    c.fillStyle = 'rgba(255,230,170,' + al + ')';
-    c.beginPath(); c.moveTo(1040, 150);
-    c.lineTo(1040 + Math.cos(ang - 0.045) * 1100, 150 + Math.sin(ang - 0.045) * 1100);
-    c.lineTo(1040 + Math.cos(ang + 0.045) * 1100, 150 + Math.sin(ang + 0.045) * 1100); c.closePath(); c.fill();
+  if (!LIGERO) {
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (var ry = 0; ry < 7; ry++) {
+      var ang = 1.75 + ry * 0.2 + Math.sin(t * 0.3 + ry) * 0.03, al = 0.05 + 0.03 * Math.sin(t * 0.7 + ry * 2);
+      c.fillStyle = 'rgba(255,230,170,' + al + ')';
+      c.beginPath(); c.moveTo(1040, 150);
+      c.lineTo(1040 + Math.cos(ang - 0.045) * 1100, 150 + Math.sin(ang - 0.045) * 1100);
+      c.lineTo(1040 + Math.cos(ang + 0.045) * 1100, 150 + Math.sin(ang + 0.045) * 1100); c.closePath(); c.fill();
+    }
+    c.restore();
   }
-  c.restore();
-  /* volcanes lejanos, con luz por la izquierda y humo */
-  var o1 = (sc * 0.05) % 1400;
-  for (var k = 0; k < 2; k++) {
-    var vx = 900 - o1 + k * 1400;
+  /* volcanes lejanos con la bruma de la distancia (en imagen); el humo se mueve */
+  tiraDibujar(c, tira('trex_volcan', 1400, 200, 300, function (c) {
+    var vx = 900;
     var vg = c.createLinearGradient(vx - 200, 0, vx + 200, 0);
     vg.addColorStop(0, '#b07c7e'); vg.addColorStop(0.5, '#8a5f6e'); vg.addColorStop(1, '#5e4152');
     c.fillStyle = vg;
@@ -266,33 +271,35 @@ RunnerGame.prototype.drawBg = function (c) {
     lg.addColorStop(0, '#ff6b35'); lg.addColorStop(1, 'rgba(255,107,53,0)');
     c.fillStyle = lg; c.beginPath(); c.moveTo(vx - 50, 220); c.lineTo(vx + 50, 220); c.lineTo(vx + 20, 330); c.lineTo(vx - 30, 300); c.closePath(); c.fill();
     c.fillStyle = '#ffb347'; rr(c, vx - 50, 214, 100, 12, 6); c.fill();
-    for (var p = 0; p < 5; p++) {
-      var f = ((t * 0.22 + p / 5) % 1);
-      var hg = c.createRadialGradient(vx + Math.sin(f * 4 + p) * 20, 200 - f * 170, 2, vx + Math.sin(f * 4 + p) * 20, 200 - f * 170, 30 + f * 40);
-      hg.addColorStop(0, 'rgba(120,100,110,' + (0.55 * (1 - f)) + ')'); hg.addColorStop(1, 'rgba(120,100,110,0)');
-      c.fillStyle = hg; c.fillRect(vx - 120, 0, 240, 260);
+  }), sc * 0.05);
+  var o1 = (sc * 0.05) % 1400;
+  for (k = 0; k < 2; k++) {
+    var vx2 = 900 - o1 + k * 1400;
+    if (vx2 < -150 || vx2 > W + 150) continue;
+    for (var p = 0; p < 4; p++) {
+      var f = ((t * 0.22 + p / 4) % 1), hx = vx2 + Math.sin(f * 4 + p) * 20, hy = 200 - f * 170, hr = 30 + f * 40;
+      c.fillStyle = 'rgba(120,100,110,' + (0.32 * (1 - f)) + ')';
+      ellipse(c, hx, hy, hr * 0.8, hr * 0.7); c.fill();
     }
   }
-  /* bruma de la distancia */
   var bz = c.createLinearGradient(0, 360, 0, 500);
   bz.addColorStop(0, 'rgba(255,225,190,0)'); bz.addColorStop(1, 'rgba(255,225,190,0.55)');
   c.fillStyle = bz; c.fillRect(0, 360, W, 140);
   /* colinas */
-  var o2 = (sc * 0.15) % 420;
-  for (var m = -1; m < 5; m++) {
-    var mx = m * 420 - o2;
-    var cg = c.createLinearGradient(mx, 380, mx + 420, 520);
+  tiraDibujar(c, tira('trex_colinas', 420, 336, 192, function (c) {
+    var cg = c.createLinearGradient(0, 380, 420, 520);
     cg.addColorStop(0, '#9ab868'); cg.addColorStop(1, '#6a8a45');
-    c.fillStyle = cg; c.beginPath(); c.moveTo(mx, 525); c.quadraticCurveTo(mx + 210, 340, mx + 420, 525); c.closePath(); c.fill();
-  }
+    c.fillStyle = cg; c.beginPath(); c.moveTo(0, 525); c.quadraticCurveTo(210, 340, 420, 525); c.closePath(); c.fill();
+  }), sc * 0.15);
   /* copas de la selva, al fondo del suelo */
-  var o3 = (sc * 0.3) % 120;
-  for (var q = -1; q < 13; q++) {
-    var tx = q * 120 - o3, ty = 520 + (q % 2) * 8;
-    var tg = c.createRadialGradient(tx - 14, ty - 22, 4, tx, ty, 70);
-    tg.addColorStop(0, '#6fae4a'); tg.addColorStop(1, '#2f5f26');
-    c.fillStyle = tg; ellipse(c, tx, ty, 72, 50); c.fill();
-  }
+  tiraDibujar(c, tira('trex_copas', 240, 466, 110, function (c) {
+    for (var q = 0; q < 2; q++) {
+      var tx = q * 120, ty = 520 + q * 8;
+      var tg = c.createRadialGradient(tx - 14, ty - 22, 4, tx, ty, 70);
+      tg.addColorStop(0, '#6fae4a'); tg.addColorStop(1, '#2f5f26');
+      c.fillStyle = tg; ellipse(c, tx, ty, 72, 50); c.fill();
+    }
+  }), sc * 0.3);
   /* suelo que se aleja: hierba con franjas que pasan más despacio a lo lejos */
   var top = 540;
   var fg = c.createLinearGradient(0, top, 0, gr);
@@ -302,71 +309,74 @@ RunnerGame.prototype.drawBg = function (c) {
     var u = r / 5, y = top + 6 + Math.pow(u, 1.4) * (gr - top - 14), vel = 0.55 + 0.45 * u, tam = 0.5 + 0.6 * u;
     var paso = 70 + 50 * u, off = (sc * vel) % paso;
     c.fillStyle = r % 2 ? 'rgba(40,80,20,0.45)' : 'rgba(150,200,90,0.5)';
+    c.beginPath();
     for (var x = -paso; x < W + paso; x += paso) {
       var xx = x - off + (r * 37) % paso;
-      c.beginPath(); c.moveTo(xx, y); c.lineTo(xx + 4 * tam, y - 10 * tam); c.lineTo(xx + 8 * tam, y); c.closePath(); c.fill();
+      c.moveTo(xx, y); c.lineTo(xx + 4 * tam, y - 10 * tam); c.lineTo(xx + 8 * tam, y); c.closePath();
     }
+    c.fill();
   }
-  /* palmeras en el borde del fondo */
-  var o4 = (sc * 0.45) % 280;
-  for (var a = -1; a < 7; a++) drawPalmeraLado(c, a * 280 - o4 + 60, top + 6, 1.25 + (a % 2) * 0.2, t, a * 0.37);
-  /* árboles grandes, más cerca: pasan más deprisa que las palmeras */
-  var o7 = (sc * 0.62) % 680;
-  for (var b2 = -1; b2 < 3; b2++) arbolSelvaLado(c, b2 * 680 - o7 + 260, gr - 30, 0.78 + (b2 & 1) * 0.12, t, b2);
-  /* camino de tierra visto un poco desde arriba: borde del fondo más estrecho y oscuro */
+  /* palmeras en el borde del fondo, y árboles grandes más cerca (pasan más deprisa) */
+  tiraDibujar(c, tira('trex_palmeras', 560, 250, 320, function (c) {
+    drawPalmeraLado(c, 60, top + 6, 1.25, 0, 0); drawPalmeraLado(c, 340, top + 6, 1.45, 0, 0.37);
+  }), sc * 0.45);
+  tiraDibujar(c, tira('trex_arboles', 1360, 230, gr - 230, function (c) {
+    arbolSelvaLado(c, 260, gr - 30, 0.78, 0, 0); arbolSelvaLado(c, 940, gr - 30, 0.9, 0, 1);
+  }), sc * 0.62);
+  /* camino de tierra visto un poco desde arriba */
   var cy0 = gr - 34;
   var pg0 = c.createLinearGradient(0, cy0, 0, gr + 10);
   pg0.addColorStop(0, '#9c7446'); pg0.addColorStop(0.5, '#c79a63'); pg0.addColorStop(1, '#d9ae74');
   c.fillStyle = pg0; c.fillRect(0, cy0, W, gr + 10 - cy0);
-  c.fillStyle = 'rgba(60,90,30,0.55)';
-  var o8 = (sc * 0.8) % 46;
-  for (var hb = -1; hb < 30; hb++) { var hx = hb * 46 - o8; ellipse(c, hx, cy0 + 1, 18 + (hb % 3) * 5, 5); c.fill(); }
+  tiraDibujar(c, tira('trex_matas', 46, cy0 - 6, 14, function (c) {
+    c.fillStyle = 'rgba(60,90,30,0.55)'; ellipse(c, 0, cy0 + 1, 20, 5); c.fill();
+  }), sc * 0.8);
   /* surcos y piedrecitas del camino: los de delante pasan más rápido (perspectiva) */
   for (var fila = 0; fila < 4; fila++) {
-    var uu = fila / 3, yy2 = cy0 + 8 + uu * 30, v2 = 0.82 + 0.18 * uu, pas = 64 + 40 * uu, of2 = (sc * v2) % pas, tm = 0.6 + 0.6 * uu;
-    for (var xx2 = -pas; xx2 < W + pas; xx2 += pas) {
-      var qx = xx2 - of2 + (fila * 29) % pas;
-      c.fillStyle = 'rgba(90,58,26,0.35)'; ellipse(c, qx, yy2, 14 * tm, 2.6 * tm); c.fill();
-      var pgr = c.createRadialGradient(qx + 22 * tm - 1.5, yy2 - 3 * tm, 0.5, qx + 22 * tm, yy2 - 2 * tm, 5 * tm);
-      pgr.addColorStop(0, '#efe0c8'); pgr.addColorStop(1, '#8a7258');
-      c.fillStyle = pgr; ellipse(c, qx + 22 * tm, yy2 - 2 * tm, 5 * tm, 3.4 * tm); c.fill();
+    var uu = fila / 3, yy2 = cy0 + 8 + uu * 30, v2 = 0.82 + 0.18 * uu, pas = 64 + 40 * uu, tm = 0.6 + 0.6 * uu;
+    (function (fila, yy2, pas, tm) {
+      tiraDibujar(c, tira('trex_piedras' + fila, pas, yy2 - 10, 16, function (c) {
+        var qx = (fila * 29) % pas;
+        c.fillStyle = 'rgba(90,58,26,0.35)'; ellipse(c, qx, yy2, 14 * tm, 2.6 * tm); c.fill();
+        var pgr = c.createRadialGradient(qx + 22 * tm - 1.5, yy2 - 3 * tm, 0.5, qx + 22 * tm, yy2 - 2 * tm, 5 * tm);
+        pgr.addColorStop(0, '#efe0c8'); pgr.addColorStop(1, '#8a7258');
+        c.fillStyle = pgr; ellipse(c, qx + 22 * tm, yy2 - 2 * tm, 5 * tm, 3.4 * tm); c.fill();
+      }), sc * v2);
+    })(fila, yy2, pas, tm);
+  }
+  /* canto del suelo: borde de hierba, tierra con capas, raíces, piedras y matas (todo a la misma velocidad) */
+  tiraDibujar(c, tira('trex_canto', 2070, gr - 24, H - gr + 24, function (c) {
+    var dg = c.createLinearGradient(0, gr, 0, H);
+    dg.addColorStop(0, '#8a5d36'); dg.addColorStop(1, '#4e321b');
+    c.fillStyle = dg; c.fillRect(0, gr + 10, 2070, H - gr);
+    c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(0, gr + 46, 2070, 4); c.fillRect(0, gr + 82, 2070, 3);
+    var ao = c.createLinearGradient(0, gr + 10, 0, gr + 40);
+    ao.addColorStop(0, 'rgba(30,15,5,0.55)'); ao.addColorStop(1, 'rgba(30,15,5,0)');
+    c.fillStyle = ao; c.fillRect(0, gr + 10, 2070, 30);
+    c.strokeStyle = '#3e2712'; c.lineCap = 'round';
+    for (var rz = 0; rz < 9; rz++) {
+      var rx0 = rz * 230 + 120;
+      c.lineWidth = 4; c.beginPath(); c.moveTo(rx0, gr + 12); c.quadraticCurveTo(rx0 + 10, gr + 40, rx0 - 4, gr + 62 + (rz & 1) * 14); c.stroke();
+      c.lineWidth = 2.5; c.beginPath(); c.moveTo(rx0 + 4, gr + 30); c.quadraticCurveTo(rx0 + 20, gr + 40, rx0 + 22, gr + 52); c.stroke();
     }
-  }
-  /* canto del suelo: borde de hierba y tierra con capas */
-  var dg = c.createLinearGradient(0, gr, 0, H);
-  dg.addColorStop(0, '#8a5d36'); dg.addColorStop(1, '#4e321b');
-  c.fillStyle = dg; c.fillRect(0, gr + 10, W, H - gr);
-  c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(0, gr + 46, W, 4); c.fillRect(0, gr + 82, W, 3);
-  var ao = c.createLinearGradient(0, gr + 10, 0, gr + 40);
-  ao.addColorStop(0, 'rgba(30,15,5,0.55)'); ao.addColorStop(1, 'rgba(30,15,5,0)');
-  c.fillStyle = ao; c.fillRect(0, gr + 10, W, 30);
-  var o9 = sc % 230;
-  c.strokeStyle = '#3e2712'; c.lineCap = 'round';
-  for (var rz = -1; rz < 7; rz++) {
-    var rx0 = rz * 230 - o9 + 120;
-    c.lineWidth = 4; c.beginPath(); c.moveTo(rx0, gr + 12); c.quadraticCurveTo(rx0 + 10, gr + 40, rx0 - 4, gr + 62 + (rz & 1) * 14); c.stroke();
-    c.lineWidth = 2.5; c.beginPath(); c.moveTo(rx0 + 4, gr + 30); c.quadraticCurveTo(rx0 + 20, gr + 40, rx0 + 22, gr + 52); c.stroke();
-  }
-  var o5 = sc % 90;
-  for (var s = -1; s < 16; s++) {
-    var px = s * 90 - o5 + 30, py = gr + 50 + (s % 3) * 18;
-    var pg = c.createRadialGradient(px - 3, py - 2, 1, px, py, 11);
-    pg.addColorStop(0, '#b89878'); pg.addColorStop(1, '#5e4630');
-    c.fillStyle = pg; ellipse(c, px, py, 11, 6); c.fill();
-  }
-  var gl = c.createLinearGradient(0, gr - 6, 0, gr + 16);
-  gl.addColorStop(0, '#e0b67c'); gl.addColorStop(0.35, '#b8864f'); gl.addColorStop(1, '#6e4724');
-  c.fillStyle = gl; c.fillRect(0, gr + 6, W, 12);
-  c.fillStyle = 'rgba(255,240,210,0.5)'; c.fillRect(0, gr + 6, W, 2);
-  /* matas de hierba en el borde de delante del camino */
-  var o6 = sc % 150;
-  for (var gg = -1; gg < 10; gg++) {
-    var gx = gg * 150 - o6 + 40;
-    for (var hj = 0; hj < 5; hj++) {
-      c.fillStyle = hj % 2 ? '#4c7a1f' : '#6aa336';
-      c.beginPath(); c.moveTo(gx + hj * 5, gr + 10); c.lineTo(gx + hj * 5 + (hj - 2) * 3 + 3, gr - 6 - (hj % 3) * 5); c.lineTo(gx + hj * 5 + 6, gr + 10); c.closePath(); c.fill();
+    for (var s = 0; s < 23; s++) {
+      var px = s * 90 + 30, py = gr + 50 + (s % 3) * 18;
+      var pg = c.createRadialGradient(px - 3, py - 2, 1, px, py, 11);
+      pg.addColorStop(0, '#b89878'); pg.addColorStop(1, '#5e4630');
+      c.fillStyle = pg; ellipse(c, px, py, 11, 6); c.fill();
     }
-  }
+    var gl = c.createLinearGradient(0, gr - 6, 0, gr + 16);
+    gl.addColorStop(0, '#e0b67c'); gl.addColorStop(0.35, '#b8864f'); gl.addColorStop(1, '#6e4724');
+    c.fillStyle = gl; c.fillRect(0, gr + 6, 2070, 12);
+    c.fillStyle = 'rgba(255,240,210,0.5)'; c.fillRect(0, gr + 6, 2070, 2);
+    for (var gg = 0; gg < 14; gg++) {
+      var gx = gg * 150 + 40;
+      for (var hj = 0; hj < 5; hj++) {
+        c.fillStyle = hj % 2 ? '#4c7a1f' : '#6aa336';
+        c.beginPath(); c.moveTo(gx + hj * 5, gr + 10); c.lineTo(gx + hj * 5 + (hj - 2) * 3 + 3, gr - 6 - (hj % 3) * 5); c.lineTo(gx + hj * 5 + 6, gr + 10); c.closePath(); c.fill();
+      }
+    }
+  }), sc);
 };
 /* Sombra suave en el suelo (más pequeña y clara cuanto más alto está lo que la proyecta). */
 function sombraBlanda(c, x, y, rx, ry, alto) {
@@ -417,9 +427,11 @@ RunnerGame.prototype.draw = function (c) {
   this.drawChaser(c, trexX, this.ground + 6, this.state !== 'intro', this.state === 'fallo' || muerde > 0.15);
   if (this.drawFrente) this.drawFrente(c);
   /* luz cálida del atardecer y bordes un poco más oscuros */
-  var vg = c.createRadialGradient(640, 360, 320, 640, 380, 820);
-  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(40,10,0,0.35)');
-  c.fillStyle = vg; c.fillRect(-20, -20, W + 40, H + 40);
+  if (!LIGERO) {
+    var vg = c.createRadialGradient(640, 360, 320, 640, 380, 820);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(40,10,0,0.35)');
+    c.fillStyle = vg; c.fillRect(-20, -20, W + 40, H + 40);
+  }
   c.restore();
   var frac = this.state === 'meta' || this.state === 'fin' ? 1 : this.time / this.duration;
   var tx = this.txt;

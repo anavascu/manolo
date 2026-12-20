@@ -188,4 +188,30 @@ function bloque3D(c, x, y, w, h, fondo, col, colArriba, colLado) {
   c.fillStyle = col; c.fillRect(x, y, w, h);
 }
 
+/* ---------- Fondos que se repiten, guardados como imagen (para que vayan fluidos en la tele) ----------
+   Una "tira" es un trozo de fondo que se repite cada P píxeles. Se dibuja una sola vez en un lienzo
+   aparte y luego, en cada fotograma, solo se copia desplazada (mucho más rápido que redibujarla). */
+function tiraNueva(P0, y0, h, dibuja) {
+  /* las tiras estrechas se hacen más anchas (varias repeticiones) para copiar menos veces */
+  var veces = Math.max(1, Math.ceil(420 / P0)), P = P0 * veces;
+  var R = resVolumen(), cv = document.createElement('canvas'), extra = 4;
+  cv.width = Math.ceil((P + extra) * R); cv.height = Math.ceil(h * R);
+  var k = cv.getContext('2d');
+  k.setTransform(R, 0, 0, R, 0, -y0 * R);
+  /* se dibuja el contenido varias veces, desplazado un periodo, para que los bordes empalmen */
+  for (var m = -1; m <= veces; m++) { k.save(); k.translate(m * P0, 0); dibuja(k); k.restore(); }
+  return { cv: cv, P: P, y0: y0, h: h, R: R, extra: extra };
+}
+function tiraDibujar(c, tira, despl) {
+  var P = tira.P, o = ((despl % P) + P) % P;
+  for (var x = -o; x < W; x += P) c.drawImage(tira.cv, 0, 0, tira.cv.width, tira.cv.height, x, tira.y0, P + tira.extra, tira.h);
+}
+/* Caché de tiras por nombre; se rehace si cambia la resolución de la pantalla. */
+var TIRAS = {};
+function tira(nombre, P, y0, h, dibuja) {
+  var t = TIRAS[nombre];
+  if (!t || t.R !== resVolumen()) t = TIRAS[nombre] = tiraNueva(P, y0, h, dibuja);
+  return t;
+}
+
 activarVolumenMinijuegos();

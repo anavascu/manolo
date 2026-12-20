@@ -303,7 +303,12 @@ BoardScene.prototype.aPantallaX = function (x) { var k = this.camara(); return (
 BoardScene.prototype.aPantallaY = function (y) { var k = this.camara(); return (y - k.cy) * k.z + H / 2; };
 BoardScene.prototype.draw = function (c) {
   var img = this.staticLayer(), k = this.camara();
-  c.drawImage(img, 0, 0, W, H);
+  var iw = img.width / W;
+  if (k.z > 1.001) {
+    /* con la cámara cerca, el centro se copia ampliado una sola vez; los lados, tal cual */
+    c.drawImage(img, 0, 0, VX0 * iw, img.height, 0, 0, VX0, H);
+    c.drawImage(img, VX1 * iw, 0, (W - VX1) * iw, img.height, VX1, 0, W - VX1, H);
+  } else c.drawImage(img, 0, 0, W, H);
   c.save();
   c.beginPath(); c.rect(VX0, 0, VX1 - VX0, H); c.clip();
   c.translate((VX0 + VX1) / 2, H / 2); c.scale(k.z, k.z); c.translate(-k.cx, -k.cy);
@@ -365,7 +370,28 @@ BoardScene.prototype.drawTokens = function (c) {
   }
 };
 /* Jugadores a la izquierda: tarjeta de color para quien tiene el turno. */
+/* Los paneles de los lados casi no cambian: se dibujan en un lienzo aparte y solo se rehacen
+   cuando cambia algo (turno, casillas, huevos…). Así el tablero va más fluido. */
+function panelCache(obj, nombre, clave, x, y, w, h, dibuja, c) {
+  /* mientras se cargan las letras del juego no se guarda (se quedaría con otra letra) */
+  if (document.fonts && document.fonts.status !== 'loaded') { dibuja(c); return; }
+  var R = resVolumen(), p = obj[nombre];
+  if (!p || p.clave !== clave || p.R !== R) {
+    var cv = (p && p.cv) || document.createElement('canvas');
+    cv.width = Math.ceil(w * R); cv.height = Math.ceil(h * R);
+    var k = cv.getContext('2d');
+    k.setTransform(R, 0, 0, R, -x * R, -y * R);
+    dibuja(k);
+    p = obj[nombre] = { cv: cv, clave: clave, R: R };
+  }
+  c.drawImage(p.cv, 0, 0, p.cv.width, p.cv.height, x, y, w, h);
+}
 BoardScene.prototype.drawLeft = function (c) {
+  var self = this, ps = this.g.players, clave = this.g.turn + '|';
+  for (var q = 0; q < ps.length; q++) clave += ps[q].pos + ',' + ps[q].gems + ',' + (ps[q].skip ? 1 : 0) + ';';
+  panelCache(this, '_izq', clave, 16, 16, 262, H - 32, function (k) { self.drawLeftReal(k); }, c);
+};
+BoardScene.prototype.drawLeftReal = function (c) {
   var ps = this.g.players;
   text(c, 'MANOLO\'S', 147, 54, 32, '#2d6a2a', { title: true });
   text(c, 'ADVENTURE', 147, 88, 32, '#2d6a2a', { title: true });
@@ -405,7 +431,10 @@ BoardScene.prototype.drawRight = function (c) {
   drawDado3D(c, 1133 + shake, 178 - salto, 60, this.dieFace, this.dieRot);
   if (this.state === 'espera') drawBtn(c, this.btn, true, t);
   else textBlock(c, this.info, 1133, 300, 228, 22, '#2d3a2a', { maxLines: 4 });
-  /* qué hay en el tablero */
+  /* qué hay en el tablero (no cambia: se dibuja una vez) */
+  panelCache(BoardScene, '_leyenda', 'x', 1018, 388, 230, 304, drawLeyendaTablero, c);
+};
+function drawLeyendaTablero(c) {
   c.fillStyle = 'rgba(255,255,255,0.6)'; rr(c, 1022, 392, 222, 296, 16); c.fill();
   text(c, 'En cada casilla', 1133, 416, 18, '#2d6a2a', { bold: true });
   text(c, 'te toca una prueba:', 1133, 438, 18, '#2d6a2a', { bold: true });

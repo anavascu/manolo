@@ -218,7 +218,13 @@ var Voz = {
       self.cargando = false;
       if (fallo) { self.tocarElementos(srcs); return; }
       var ac = Sound.ac;
-      if (!self.salida) { self.salida = ac.createGain(); self.salida.gain.value = 1; self.salida.connect(ac.destination); }
+      if (!self.salida) {
+        /* la voz de Manolo, más fuerte; un compresor evita que se distorsione */
+        self.salida = ac.createGain(); self.salida.gain.value = 2.2;
+        var comp = ac.createDynamicsCompressor();
+        comp.threshold.value = -14; comp.knee.value = 6; comp.ratio.value = 8; comp.attack.value = 0.003; comp.release.value = 0.2;
+        self.salida.connect(comp); comp.connect(ac.destination);
+      }
       var t = ac.currentTime + 0.04;
       for (var i = 0; i < bufs.length; i++) {
         var n = ac.createBufferSource(); n.buffer = bufs[i]; n.connect(self.salida); n.start(t);
