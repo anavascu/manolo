@@ -56,13 +56,12 @@ TitleScene.prototype.draw = function (c) {
   drawWood(c, 250, 50, 780, 200, 28);
   text(c, 'MANOLO\'S ADVENTURE', 640, 140, fitSize(c, 'MANOLO\'S ADVENTURE', 720, 92, true), '#ffd36b', { title: true, stroke: '#3a1e08', strokeW: 12 });
   text(c, '¿Quién llegará al centro?', 640, 218, 30, '#ffe9b0', { stroke: '#3a1e08', strokeW: 6 });
-  var ids = ['adelyn', 'ewan', 'ander'], xs = [470, 640, 810];
-  for (var i = 0; i < 3; i++) {
-    var hop = Math.max(0, Math.sin(t * 3 + i * 1.3)) * 14;
-    drawCharacter(c, ids[i], xs[i], 600 - hop, 1.45, { t: t + i, pose: i === 1 ? 'idle' : 'wave' });
+  var ids = ['papi', 'adelyn', 'ander', 'ewan', 'mami'], xs = [430, 565, 680, 880, 1030];
+  for (var i = 0; i < ids.length; i++) {
+    var hop = Math.max(0, Math.sin(t * 3 + i * 1.3)) * 12;
+    drawCharacter(c, ids[i], xs[i], 610 - hop, 1.2, { t: t + i, pose: i % 2 ? 'wave' : 'idle' });
   }
-  drawPuppy(c, 900, 600, 1.2, { t: t, collar: '#2f7fd8' });
-  drawTRex(c, 1120, 640, 0.55, t, { run: false });
+  drawPuppy(c, 765, 612, 1.0, { t: t, collar: '#2f7fd8' });
   c.globalAlpha = 0.6 + 0.4 * Math.sin(t * 4);
   /* En algunas TV, recién abierta la página, las flechas no llegan hasta tocar una vez con el puntero. */
   var aviso = t > 3 && !Entrada.tecla && !Entrada.toque;

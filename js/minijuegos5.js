@@ -56,11 +56,11 @@ Pista.prototype.dibujar = function (c, pos, camX, alturaCam, pinta) {
   pos = ((pos % Lp) + Lp) % Lp;
   var base = this.en(pos), frac = (pos % SEG) / SEG;
   var baseY = base.p1.y + (base.p2.y - base.p1.y) * frac, camY = baseY + alturaCam;
-  var dx = -(base.curva * frac), x = 0, maxy = H, visibles = [];
+  var dx = -(base.curva * frac), x = 0, maxy = H, visibles = [], A = this.ancho || ANCHO;
   for (var k = 0; k < VISTA; k++) {
     var s = this.segs[(base.i + k) % n], vuelta = s.i < base.i ? Lp : 0;
     var p1 = { y: s.p1.y, z: s.p1.z + vuelta, wx: -x }, p2 = { y: s.p2.y, z: s.p2.z + vuelta, wx: -x - dx };
-    proyectar(p1, camX, camY, pos, ANCHO); proyectar(p2, camX, camY, pos, ANCHO);
+    proyectar(p1, camX, camY, pos, A); proyectar(p2, camX, camY, pos, A);
     x += dx; dx += s.curva;
     s.v1 = p1; s.v2 = p2; s.clip = maxy;
     if (p1.cz <= CAM_D || p2.sy >= p1.sy || p2.sy >= maxy) { s.oculto = true; continue; }
@@ -383,6 +383,13 @@ function dibujarCosas(c, lista, t, dibujaUna) {
 /* =====================================================================
    BUGGY TELEDIRIGIDO EN EL JARDÍN
    ===================================================================== */
+/* Pista del buggy más ancha que la de las motos (más sitio para esquivar); los objetos no crecen. */
+var BUGGY_ANCHO = 1450;
+/* El buggy se ve unos 7 tramos por delante de la cámara: ahí es donde choca, salta y coge huevos. */
+var BUGGY_Z = 1450;
+/* Medio ancho de cada cosa (sin escalar) y del buggy en pantalla, para los choques. Para chocar hace falta
+   tocar de verdad (un poco menos que lo dibujado); para coger huevos y rampas hay algo más de margen. */
+var BUGGY_MEDIO = { roca: 95, gnomo: 36, cubo: 48, balon: 46, cono: 38, rampa: 170, charco: 140, huevo: 45, buggy: 112, coger: 140 };
 function BuggyGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
@@ -403,6 +410,7 @@ miniDefine(BuggyGame, {
 BuggyGame.frases = ['¡Cuidado!', '¡Qué salto!'];
 BuggyGame.prototype.reset = function () {
   this.pista = this.crearPista();
+  this.pista.ancho = BUGGY_ANCHO;
   this.pos = 0; this.x = 0; this.golpes = 0; this.huevos = 0; this.alto = 0; this.valto = 0; this.choque = 0;
   this.despl = 0; this.inclina = 0; this.rueda = 0; this.msg = ''; this.msgT = 0; this.v = 0;
 };
@@ -449,7 +457,7 @@ BuggyGame.prototype.crearPista = function () {
 };
 BuggyGame.prototype.gems = function () { return Math.min(5, Math.floor(this.huevos / 3) + (this.state === 'fin' ? 1 : 0)); };
 BuggyGame.prototype.label = function () { return 'Huevos cogidos: ' + this.huevos; };
-BuggyGame.prototype.frac = function () { return this.pos / this.metaZ; };
+BuggyGame.prototype.frac = function () { return Math.min(1, (this.pos + BUGGY_Z) / this.metaZ); };
 BuggyGame.prototype.lives = function () { return [this.maxGolpes, this.golpes]; };
 BuggyGame.prototype.say = function (m) { this.msg = m; this.msgT = 1.1; };
 BuggyGame.prototype.anim = function (dt) {
@@ -479,15 +487,23 @@ BuggyGame.prototype.step = function (dt) {
     if (this.alto <= 0) { this.alto = 0; this.valto = 0; if (aire) { Sound.drum(); this.shake = 0.25; } }
   }
   /* choques y recogidas en los tramos que acabamos de cruzar */
-  var s0 = Math.floor(antes / SEG), s1 = Math.floor(this.pos / SEG);
+  var bz0 = antes + BUGGY_Z, bz1 = this.pos + BUGGY_Z, kx = ANCHO / BUGGY_ANCHO;
+  var s0 = Math.floor(bz0 / SEG), s1 = Math.floor(bz1 / SEG);
   for (var sn = s0; sn <= s1; sn++) {
     var sg = P.segs[sn];
     if (!sg) continue;
     for (var i = 0; i < sg.cosas.length; i++) {
       var o = sg.cosas[i];
       if (o.deco || o.hecho) continue;
-      if (o.z < antes || o.z > this.pos + 1) continue;
-      var cerca = Math.abs(this.x - o.x) < (o.w || 0.2) + 0.22;
+      /* las cosas se dibujan al principio de su tramo */
+      var oz = o.z - SEG / 2;
+      if (oz < bz0 || oz > bz1 + 1) continue;
+      /* se mira en la pantalla: dónde se ha dibujado la cosa (también en las curvas) y lo ancha que se ve */
+      var cerca;
+      if (sg.v1 && !sg.oculto) {
+        var ex = sg.v1.esc * W / 2 * 2.2, ox = sg.v1.sx + sg.v1.sw * o.x;
+        cerca = Math.abs(ox - 640) < (BUGGY_MEDIO[o.tipo] || 40) * ex + (o.obst ? BUGGY_MEDIO.buggy : BUGGY_MEDIO.coger);
+      } else cerca = Math.abs(this.x - o.x) < ((o.w || 0.2) + 0.22) * kx;
       if (!cerca) continue;
       if (o.tipo === 'huevo') {
         var enAlto = (o.alto || 0) > 0;
@@ -509,7 +525,7 @@ BuggyGame.prototype.step = function (dt) {
       }
     }
   }
-  if (this.pos >= this.metaZ) this.win();
+  if (this.pos + BUGGY_Z >= this.metaZ) this.win();
 };
 BuggyGame.prototype.world = function (c) {
   var t = this.t, P = this.pista;
@@ -526,7 +542,7 @@ BuggyGame.prototype.world = function (c) {
   }
   var self = this;
   c.fillStyle = "#6fbf4a"; c.fillRect(0, HORIZONTE, W, H - HORIZONTE);
-  var lista = P.dibujar(c, this.pos, this.x * ANCHO, CAM_H, function (c, s, p1, p2) {
+  var lista = P.dibujar(c, this.pos, this.x * BUGGY_ANCHO, CAM_H, function (c, s, p1, p2) {
     var claro = s.franja;
     pintarTramo(c, p1, p2, claro ? '#7fcf5a' : '#74c552', claro ? '#c9a66b' : '#b9965c', claro ? '#b98d55' : '#ad834e', null, 1.15);
     /* huellas de ruedas */

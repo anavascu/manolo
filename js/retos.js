@@ -58,6 +58,8 @@ RetoScene.prototype.jugar = function () {
   });
   G.reto = true;
   setScene(G);
+  /* en el modo simple, las instrucciones solo se explican antes del primer jugador */
+  if (this.simple && this.i > 0 && G.state === 'intro' && G.onPress) { Voz.parar(); G.onPress(); }
 };
 RetoScene.prototype.terminar = function () {
   var max = 0, i;
