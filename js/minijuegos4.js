@@ -703,6 +703,16 @@ function parecidos(a, b) {
   for (var i = 0; i < PARECIDOS.length; i++) if (PARECIDOS[i].indexOf(a) >= 0 && PARECIDOS[i].indexOf(b) >= 0) return true;
   return false;
 }
+/* Familias de dibujos: para que las opciones se parezcan y haya que escuchar bien. */
+var FAMILIAS_DIB = [
+  ['elefante', 'pez', 'cangrejo', 'loro', 'perro', 'trex', 'pinguino', 'caracol', 'arana', 'murcielago', 'gato', 'rana', 'mariposa', 'tortuga', 'abeja', 'serpiente', 'medusa'],
+  ['platano', 'pera', 'coco', 'manzana', 'zanahoria', 'sandia', 'pina', 'cebolla', 'calabaza', 'huevo', 'hueso'],
+  ['sol', 'luna', 'estrella', 'nube', 'flor'],
+  ['regalo', 'reloj', 'libro', 'paraguas', 'gema', 'balon', 'silla', 'campana', 'muneco']];
+function familiaDib(k) {
+  for (var i = 0; i < FAMILIAS_DIB.length; i++) if (FAMILIAS_DIB[i].indexOf(k) >= 0) return FAMILIAS_DIB[i];
+  return [];
+}
 /* Mazo de adivinanzas: no se repite ninguna hasta que hayan salido todas (se recuerda aunque se recargue). */
 var MazoAdiv = {
   sacar: function (dificil) {
@@ -729,13 +739,16 @@ var MazoAdiv = {
   ahora: {},
   /* dibujos que han salido hace poco como opciones (para variar) */
   vistosOp: [],
-  distractores: function (r, n) {
-    var nuevos = [], viejos = [], self = this;
+  /* n opciones falsas; las primeras «parientes», de la misma familia que la respuesta (animales, frutas…) */
+  distractores: function (r, n, parientes) {
+    var nuevos = [], viejos = [], fam = [], self = this, fr = familiaDib(r), out = [];
     for (var k in DIBUJOS) {
       if (k === r || parecidos(k, r)) continue;
-      (this.vistosOp.indexOf(k) < 0 ? nuevos : viejos).push(k);
+      if (fr.indexOf(k) >= 0) fam.push(k);
+      else (this.vistosOp.indexOf(k) < 0 ? nuevos : viejos).push(k);
     }
-    var out = shuffle(nuevos).concat(shuffle(viejos)).slice(0, n);
+    out = shuffle(fam).slice(0, parientes || 0);
+    out = out.concat(shuffle(nuevos).concat(shuffle(viejos)).slice(0, n - out.length));
     for (var i = 0; i < out.length; i++) self.vistosOp.push(out[i]);
     if (this.vistosOp.length > 18) this.vistosOp = this.vistosOp.slice(this.vistosOp.length - 18);
     return out;
@@ -744,8 +757,10 @@ var MazoAdiv = {
 function AdivinanzasGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
-  this.nOp = [3, 4, 4, 4][L]; this.target = [2, 3, 4, 4][L]; this.periodo = [1.8, 1.5, 1.3, 1.2][L];
-  this.sel = new Selector(); this.dificil = L >= 2;
+  this.nOp = [3, 5, 6, 6][L]; this.target = [2, 3, 4, 4][L]; this.periodo = [1.8, 1.5, 1.3, 1.2][L];
+  this.parientes = [1, 3, 5, 5][L];   /* opciones que se parecen a la respuesta (misma familia) */
+  this.mezcla = [0, 0.5, 1, 1][L];    /* parte de adivinanzas clásicas (más difíciles) */
+  this.sel = new Selector();
   MazoAdiv.ahora = {};
   this.reset();
 }
@@ -763,15 +778,15 @@ AdivinanzasGame.prototype.reset = function () {
 };
 AdivinanzasGame.prototype.start = function () { this.ronda(); };
 AdivinanzasGame.prototype.ronda = function () {
-  var a = MazoAdiv.sacar(this.dificil);
-  this.adiv = a; this.ops = shuffle([a.r].concat(MazoAdiv.distractores(a.r, this.nOp - 1)));
+  var a = MazoAdiv.sacar(Math.random() < this.mezcla);
+  this.adiv = a; this.ops = shuffle([a.r].concat(MazoAdiv.distractores(a.r, this.nOp - 1, this.parientes)));
   this.fase = 'elegir'; this.elegida = -1;
   this.sel.empezar(this.nOp, this.periodo);
   enigmaDecir(this, a.t);
 };
 AdivinanzasGame.prototype.opciones = function () {
-  var w = this.nOp === 4 ? 200 : 230;
-  return rejilla(this.nOp, this.nOp, 60, 1060, 330, 680, w, 250);
+  var w = [0, 0, 0, 230, 200, 172, 150][this.nOp];
+  return rejilla(this.nOp, this.nOp, 40, 1070, 330, 680, w, 250);
 };
 AdivinanzasGame.prototype.tocar = function (x, y) {
   if (Math.abs(x - 1160) < 90 && y > 300 && y < 560 && this.adiv && this.fase === 'elegir') { enigmaDecir(this, this.adiv.t); return true; }
@@ -795,8 +810,8 @@ AdivinanzasGame.prototype.world = function (c) {
     c.fillStyle = fin && bueno ? '#c8f7c5' : (fin && i === this.elegida ? '#ffc9c9' : 'rgba(255,248,225,0.95)');
     rr(c, b.x, b.y, b.w, b.h, 20); c.fill();
     c.strokeStyle = '#7a3b10'; c.lineWidth = 3; rr(c, b.x, b.y, b.w, b.h, 20); c.stroke();
-    dibujar(c, this.ops[i], b.x + b.w / 2, b.y + 105, 1.3, this.t);
-    text(c, nombreDib(this.ops[i]), b.x + b.w / 2, b.y + b.h - 28, fitSize(c, nombreDib(this.ops[i]), b.w - 20, 26), '#3a1e08', { bold: true });
+    dibujar(c, this.ops[i], b.x + b.w / 2, b.y + 105, Math.min(1.3, b.w / 165), this.t);
+    text(c, nombreDib(this.ops[i]), b.x + b.w / 2, b.y + b.h - 28, fitSize(c, nombreDib(this.ops[i]), b.w - 14, 26), '#3a1e08', { bold: true });
   }
   if (this.fase === 'elegir') drawCursor(c, r[this.sel.i], this.t);
 };
