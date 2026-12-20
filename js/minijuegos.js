@@ -101,11 +101,27 @@ RunnerGame.prototype.drawChaser = function (c, x, y, run, caught) {
   drawTRex(c, x, y, 0.9, this.t, { run: run, jaw: caught ? 0.45 : undefined });
 };
 RunnerGame.prototype.drawGoal = function (c, cx, ground) {
-  c.fillStyle = '#6d6252';
+  var g = c.createLinearGradient(cx - 40, ground - 300, cx + 420, ground);
+  g.addColorStop(0, '#a89a84'); g.addColorStop(0.5, '#7a6d5b'); g.addColorStop(1, '#4a4034');
+  c.fillStyle = g;
   c.beginPath(); c.moveTo(cx - 40, ground + 10); c.quadraticCurveTo(cx + 40, ground - 300, cx + 360, ground - 240);
   c.lineTo(cx + 420, ground + 10); c.closePath(); c.fill();
-  c.fillStyle = '#1e1a14';
+  c.strokeStyle = 'rgba(40,30,20,0.35)'; c.lineWidth = 3;
+  c.beginPath(); c.moveTo(cx + 230, ground - 220); c.lineTo(cx + 260, ground - 120); c.lineTo(cx + 320, ground - 80); c.moveTo(cx + 20, ground - 150); c.lineTo(cx + 60, ground - 190); c.stroke();
+  var cg = c.createRadialGradient(cx + 120, ground - 40, 10, cx + 120, ground - 60, 150);
+  cg.addColorStop(0, '#000'); cg.addColorStop(1, '#2a221a');
+  c.fillStyle = cg;
   c.beginPath(); c.moveTo(cx + 40, ground + 10); c.quadraticCurveTo(cx + 110, ground - 210, cx + 200, ground + 10); c.closePath(); c.fill();
+  /* hiedra colgando y una antorcha que invita a entrar */
+  c.strokeStyle = '#3d7a1f'; c.lineWidth = 3;
+  for (var i = 0; i < 5; i++) { c.beginPath(); c.moveTo(cx + 60 + i * 26, ground - 150 - (i % 2) * 20); c.quadraticCurveTo(cx + 66 + i * 26, ground - 110, cx + 58 + i * 26, ground - 80 + (i % 3) * 14); c.stroke(); }
+  var fl = 0.7 + 0.3 * Math.sin(this.t * 13);
+  var tg = c.createRadialGradient(cx + 230, ground - 110, 2, cx + 230, ground - 110, 90);
+  tg.addColorStop(0, 'rgba(255,200,90,' + (0.55 * fl) + ')'); tg.addColorStop(1, 'rgba(255,200,90,0)');
+  c.fillStyle = tg; c.fillRect(cx + 140, ground - 200, 180, 180);
+  c.fillStyle = '#5a3416'; rr(c, cx + 226, ground - 104, 8, 40, 3); c.fill();
+  c.fillStyle = '#ffb347'; ellipse(c, cx + 230, ground - 114, 7, 12 * fl); c.fill();
+  c.fillStyle = '#fff2b0'; ellipse(c, cx + 230, ground - 110, 3, 6 * fl); c.fill();
 };
 RunnerGame.prototype.reset = function () {
   this.h = 0; this.vh = 0; this.onGround = true;
@@ -181,6 +197,16 @@ RunnerGame.prototype.drawBg = function (c) {
   var sg = c.createRadialGradient(1040, 150, 20, 1040, 150, 320);
   sg.addColorStop(0, 'rgba(255,250,225,1)'); sg.addColorStop(0.18, 'rgba(255,236,180,0.85)'); sg.addColorStop(1, 'rgba(255,220,160,0)');
   c.fillStyle = sg; c.fillRect(700, 0, 580, 480);
+  /* rayos de sol que se mueven despacio */
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (var ry = 0; ry < 7; ry++) {
+    var ang = 1.75 + ry * 0.2 + Math.sin(t * 0.3 + ry) * 0.03, al = 0.05 + 0.03 * Math.sin(t * 0.7 + ry * 2);
+    c.fillStyle = 'rgba(255,230,170,' + al + ')';
+    c.beginPath(); c.moveTo(1040, 150);
+    c.lineTo(1040 + Math.cos(ang - 0.045) * 1100, 150 + Math.sin(ang - 0.045) * 1100);
+    c.lineTo(1040 + Math.cos(ang + 0.045) * 1100, 150 + Math.sin(ang + 0.045) * 1100); c.closePath(); c.fill();
+  }
+  c.restore();
   /* volcanes lejanos, con luz por la izquierda y humo */
   var o1 = (sc * 0.05) % 1400;
   for (var k = 0; k < 2; k++) {
@@ -237,11 +263,43 @@ RunnerGame.prototype.drawBg = function (c) {
   /* palmeras en el borde del fondo */
   var o4 = (sc * 0.45) % 280;
   for (var a = -1; a < 7; a++) drawPalmeraLado(c, a * 280 - o4 + 60, top + 6, 1.25 + (a % 2) * 0.2, t, a * 0.37);
+  /* árboles grandes, más cerca: pasan más deprisa que las palmeras */
+  var o7 = (sc * 0.62) % 680;
+  for (var b2 = -1; b2 < 3; b2++) arbolSelvaLado(c, b2 * 680 - o7 + 260, gr - 30, 0.78 + (b2 & 1) * 0.12, t, b2);
+  /* camino de tierra visto un poco desde arriba: borde del fondo más estrecho y oscuro */
+  var cy0 = gr - 34;
+  var pg0 = c.createLinearGradient(0, cy0, 0, gr + 10);
+  pg0.addColorStop(0, '#9c7446'); pg0.addColorStop(0.5, '#c79a63'); pg0.addColorStop(1, '#d9ae74');
+  c.fillStyle = pg0; c.fillRect(0, cy0, W, gr + 10 - cy0);
+  c.fillStyle = 'rgba(60,90,30,0.55)';
+  var o8 = (sc * 0.8) % 46;
+  for (var hb = -1; hb < 30; hb++) { var hx = hb * 46 - o8; ellipse(c, hx, cy0 + 1, 18 + (hb % 3) * 5, 5); c.fill(); }
+  /* surcos y piedrecitas del camino: los de delante pasan más rápido (perspectiva) */
+  for (var fila = 0; fila < 4; fila++) {
+    var uu = fila / 3, yy2 = cy0 + 8 + uu * 30, v2 = 0.82 + 0.18 * uu, pas = 64 + 40 * uu, of2 = (sc * v2) % pas, tm = 0.6 + 0.6 * uu;
+    for (var xx2 = -pas; xx2 < W + pas; xx2 += pas) {
+      var qx = xx2 - of2 + (fila * 29) % pas;
+      c.fillStyle = 'rgba(90,58,26,0.35)'; ellipse(c, qx, yy2, 14 * tm, 2.6 * tm); c.fill();
+      var pgr = c.createRadialGradient(qx + 22 * tm - 1.5, yy2 - 3 * tm, 0.5, qx + 22 * tm, yy2 - 2 * tm, 5 * tm);
+      pgr.addColorStop(0, '#efe0c8'); pgr.addColorStop(1, '#8a7258');
+      c.fillStyle = pgr; ellipse(c, qx + 22 * tm, yy2 - 2 * tm, 5 * tm, 3.4 * tm); c.fill();
+    }
+  }
   /* canto del suelo: borde de hierba y tierra con capas */
   var dg = c.createLinearGradient(0, gr, 0, H);
   dg.addColorStop(0, '#8a5d36'); dg.addColorStop(1, '#4e321b');
   c.fillStyle = dg; c.fillRect(0, gr + 10, W, H - gr);
   c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(0, gr + 46, W, 4); c.fillRect(0, gr + 82, W, 3);
+  var ao = c.createLinearGradient(0, gr + 10, 0, gr + 40);
+  ao.addColorStop(0, 'rgba(30,15,5,0.55)'); ao.addColorStop(1, 'rgba(30,15,5,0)');
+  c.fillStyle = ao; c.fillRect(0, gr + 10, W, 30);
+  var o9 = sc % 230;
+  c.strokeStyle = '#3e2712'; c.lineCap = 'round';
+  for (var rz = -1; rz < 7; rz++) {
+    var rx0 = rz * 230 - o9 + 120;
+    c.lineWidth = 4; c.beginPath(); c.moveTo(rx0, gr + 12); c.quadraticCurveTo(rx0 + 10, gr + 40, rx0 - 4, gr + 62 + (rz & 1) * 14); c.stroke();
+    c.lineWidth = 2.5; c.beginPath(); c.moveTo(rx0 + 4, gr + 30); c.quadraticCurveTo(rx0 + 20, gr + 40, rx0 + 22, gr + 52); c.stroke();
+  }
   var o5 = sc % 90;
   for (var s = -1; s < 16; s++) {
     var px = s * 90 - o5 + 30, py = gr + 50 + (s % 3) * 18;
@@ -250,13 +308,17 @@ RunnerGame.prototype.drawBg = function (c) {
     c.fillStyle = pg; ellipse(c, px, py, 11, 6); c.fill();
   }
   var gl = c.createLinearGradient(0, gr - 6, 0, gr + 16);
-  gl.addColorStop(0, '#8bc34a'); gl.addColorStop(1, '#4f7d22');
-  c.fillStyle = gl; c.fillRect(0, gr - 4, W, 18);
-  c.fillStyle = '#4c7a1f';
-  var o6 = sc % 60;
-  for (var gg = -1; gg < 23; gg++) {
-    var gx = gg * 60 - o6;
-    c.beginPath(); c.moveTo(gx, gr - 2); c.lineTo(gx + 6, gr - 16); c.lineTo(gx + 12, gr - 2); c.closePath(); c.fill();
+  gl.addColorStop(0, '#e0b67c'); gl.addColorStop(0.35, '#b8864f'); gl.addColorStop(1, '#6e4724');
+  c.fillStyle = gl; c.fillRect(0, gr + 6, W, 12);
+  c.fillStyle = 'rgba(255,240,210,0.5)'; c.fillRect(0, gr + 6, W, 2);
+  /* matas de hierba en el borde de delante del camino */
+  var o6 = sc % 150;
+  for (var gg = -1; gg < 10; gg++) {
+    var gx = gg * 150 - o6 + 40;
+    for (var hj = 0; hj < 5; hj++) {
+      c.fillStyle = hj % 2 ? '#4c7a1f' : '#6aa336';
+      c.beginPath(); c.moveTo(gx + hj * 5, gr + 10); c.lineTo(gx + hj * 5 + (hj - 2) * 3 + 3, gr - 6 - (hj % 3) * 5); c.lineTo(gx + hj * 5 + 6, gr + 10); c.closePath(); c.fill();
+    }
   }
 };
 /* Sombra suave en el suelo (más pequeña y clara cuanto más alto está lo que la proyecta). */
@@ -285,6 +347,15 @@ RunnerGame.prototype.draw = function (c) {
   for (var s = 0; s < this.obs.length; s++) sombraBlanda(c, this.obs[s].x + this.obs[s].w / 2 + 6, this.ground + 2, this.obs[s].w * 0.7, 9, 0);
   if (this.state !== 'fin') sombraBlanda(c, this.px, this.ground + 2, 40, 10, this.h);
   for (var i = 0; i < this.obs.length; i++) this.drawObs(c, this.obs[i], this.ground);
+  for (var e2 = 0; e2 < this.gems.length; e2++) sombraBlanda(c, this.gems[e2].x, this.ground + 2, 16, 5, this.gems[e2].y);
+  if (this.onGround && (this.state === 'play' || this.state === 'meta')) {
+    /* polvo que levantan los pies al correr */
+    for (var d = 0; d < 5; d++) {
+      var f = (this.t * 2.2 + d / 5) % 1;
+      c.fillStyle = 'rgba(214,180,130,' + (0.5 * (1 - f)) + ')';
+      ellipse(c, this.px - 18 - f * 70, this.ground - 6 - f * 18 - (d % 2) * 6, 7 + f * 12, 5 + f * 8); c.fill();
+    }
+  }
   for (var j = 0; j < this.gems.length; j++) {
     var g = this.gems[j];
     drawGem(c, g.x, this.ground - g.y + Math.sin(this.t * 4 + g.x * 0.01) * 5, 16, '#2ee6c9');
@@ -295,6 +366,7 @@ RunnerGame.prototype.draw = function (c) {
   if (this.state !== 'fin' && showP) drawCharacter(c, this.p.id, this.px, this.ground - this.h, this.charS, { t: this.t, pose: pose, noProp: true });
   var trexX = this.state === 'fallo' ? this.px - 150 : this.trexX;
   this.drawChaser(c, trexX, this.ground + 6, this.state !== 'intro', this.state === 'fallo');
+  if (this.drawFrente) this.drawFrente(c);
   /* luz cálida del atardecer y bordes un poco más oscuros */
   var vg = c.createRadialGradient(640, 360, 320, 640, 380, 820);
   vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(40,10,0,0.35)');
@@ -322,30 +394,106 @@ function destaca(c, forma, relleno) {
   c.strokeStyle = OUT; c.lineWidth = 4; c.stroke();
 }
 function drawObstacle(c, o, ground) {
-  var x = o.x, y = ground;
+  var x = o.x, y = ground, g;
   c.save();
   if (o.hit) { c.globalAlpha = 0.5; }
   if (o.k === 'tronco') {
-    destaca(c, function () { c.beginPath(); rr(c, x, y - o.h, o.w, o.h, o.h / 2); }, '#9a5a24');
-    c.fillStyle = '#f0c98a'; ellipse(c, x + o.w - o.h / 2 + 2, y - o.h / 2, o.h / 2 - 4, o.h / 2 - 4); c.fill();
+    /* tronco tumbado: cilindro con la corteza iluminada por arriba y el corte con anillos */
+    var rx = o.h * 0.3, cx2 = x + o.w - rx;
+    destaca(c, function () { c.beginPath(); rr(c, x, y - o.h, o.w - rx, o.h, o.h / 2); }, '#9a5a24');
+    g = c.createLinearGradient(0, y - o.h, 0, y);
+    g.addColorStop(0, '#c98a4c'); g.addColorStop(0.35, '#9a5a24'); g.addColorStop(1, '#5a3014');
+    c.fillStyle = g; rr(c, x + 3, y - o.h + 3, o.w - rx - 3, o.h - 6, o.h / 2 - 3); c.fill();
+    c.strokeStyle = 'rgba(40,20,5,0.45)'; c.lineWidth = 2;
+    for (var b = 0; b < 4; b++) {
+      var by = y - o.h * (0.25 + b * 0.18);
+      c.beginPath(); c.moveTo(x + 10 + b * 6, by); c.quadraticCurveTo(x + o.w * 0.35, by - 2, x + o.w * 0.62 - b * 5, by + 1); c.stroke();
+    }
+    c.fillStyle = 'rgba(255,235,200,0.35)'; rr(c, x + 12, y - o.h + 5, o.w * 0.5, 4, 2); c.fill();
+    /* corte del tronco (visto un poco de lado) */
+    g = c.createRadialGradient(cx2 - 3, y - o.h / 2 - 4, 1, cx2, y - o.h / 2, o.h / 2);
+    g.addColorStop(0, '#fbe2b4'); g.addColorStop(1, '#d9a866');
+    c.fillStyle = g; ellipse(c, cx2, y - o.h / 2, rx, o.h / 2 - 1); c.fill();
     c.strokeStyle = OUT; c.lineWidth = 3; c.stroke();
-    c.strokeStyle = '#9a5a24'; c.lineWidth = 2.5; ellipse(c, x + o.w - o.h / 2 + 2, y - o.h / 2, o.h / 5, o.h / 5); c.stroke();
-    c.strokeStyle = 'rgba(40,20,5,0.5)'; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(x + 12, y - o.h * 0.35); c.lineTo(x + o.w * 0.55, y - o.h * 0.35); c.moveTo(x + 18, y - o.h * 0.7); c.lineTo(x + o.w * 0.5, y - o.h * 0.7); c.stroke();
+    c.strokeStyle = 'rgba(140,85,35,0.7)'; c.lineWidth = 1.6;
+    for (var a = 1; a <= 3; a++) { ellipse(c, cx2, y - o.h / 2, rx * a / 4, (o.h / 2) * a / 4); c.stroke(); }
+    /* musgo y una ramita */
+    c.fillStyle = '#5fb33a'; ellipse(c, x + o.w * 0.3, y - o.h + 2, 12, 4); c.fill(); ellipse(c, x + o.w * 0.46, y - o.h + 3, 7, 3); c.fill();
+    c.strokeStyle = '#6b3d18'; c.lineWidth = 4; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(x + o.w * 0.22, y - o.h + 4); c.lineTo(x + o.w * 0.16, y - o.h - 10); c.stroke();
+    c.fillStyle = '#6aa336'; ellipse(c, x + o.w * 0.14, y - o.h - 13, 6, 3.5, -0.5); c.fill();
   } else if (o.k === 'roca') {
+    /* roca con caras: la de la izquierda iluminada y la de la derecha en sombra */
+    var P = [[x, y], [x + 6, y - o.h * 0.6], [x + o.w * 0.4, y - o.h], [x + o.w * 0.8, y - o.h * 0.8], [x + o.w, y]];
     destaca(c, function () {
-      c.beginPath(); c.moveTo(x, y); c.lineTo(x + 6, y - o.h * 0.6); c.lineTo(x + o.w * 0.4, y - o.h); c.lineTo(x + o.w * 0.8, y - o.h * 0.8);
-      c.lineTo(x + o.w, y); c.closePath();
+      c.beginPath(); c.moveTo(P[0][0], P[0][1]); for (var i = 1; i < P.length; i++) c.lineTo(P[i][0], P[i][1]); c.closePath();
     }, '#8f949c');
-    c.fillStyle = '#d5d9df';
-    c.beginPath(); c.moveTo(x + 8, y - o.h * 0.6); c.lineTo(x + o.w * 0.4, y - o.h + 3); c.lineTo(x + o.w * 0.45, y - o.h * 0.5); c.closePath(); c.fill();
+    var mx = x + o.w * 0.48, my = y - o.h * 0.45;
+    c.fillStyle = '#c3c7cd'; c.beginPath(); c.moveTo(P[1][0] + 2, P[1][1]); c.lineTo(P[2][0], P[2][1] + 3); c.lineTo(mx, my); c.lineTo(x + 4, y - 2); c.closePath(); c.fill();
+    c.fillStyle = '#6b7079'; c.beginPath(); c.moveTo(P[3][0] - 1, P[3][1] + 2); c.lineTo(P[4][0] - 3, y - 2); c.lineTo(mx, y - 2); c.lineTo(mx, my); c.closePath(); c.fill();
+    c.fillStyle = '#e8ebef'; c.beginPath(); c.moveTo(x + 8, y - o.h * 0.6); c.lineTo(x + o.w * 0.4, y - o.h + 3); c.lineTo(x + o.w * 0.43, y - o.h * 0.62); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(40,40,50,0.35)'; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(P[2][0], P[2][1] + 3); c.lineTo(mx, my); c.lineTo(P[3][0] - 1, P[3][1] + 2); c.moveTo(mx, my); c.lineTo(mx - 3, y - 3); c.stroke();
+    c.fillStyle = 'rgba(95,179,58,0.9)'; ellipse(c, x + o.w * 0.42, y - o.h + 3, 9, 3.5, 0.3); c.fill();
+    /* piedrecitas al lado */
+    c.fillStyle = '#9aa0a8'; ellipse(c, x + o.w + 7, y - 3, 6, 4); c.fill(); c.strokeStyle = OUT; c.lineWidth = 2; c.stroke();
   } else {
+    /* tocón: cilindro de pie con la tapa de anillos, raíces y una seta */
     destaca(c, function () { c.beginPath(); rr(c, x, y - o.h, o.w, o.h, 6); }, '#8a5226');
-    c.fillStyle = '#f0c98a'; ellipse(c, x + o.w / 2, y - o.h, o.w / 2, 7); c.fill(); c.strokeStyle = OUT; c.lineWidth = 3; c.stroke();
+    g = c.createLinearGradient(x, 0, x + o.w, 0);
+    g.addColorStop(0, '#b4743a'); g.addColorStop(0.45, '#8a5226'); g.addColorStop(1, '#4e2a10');
+    c.fillStyle = g; rr(c, x + 3, y - o.h + 3, o.w - 6, o.h - 6, 4); c.fill();
+    c.strokeStyle = 'rgba(40,20,5,0.4)'; c.lineWidth = 2;
+    for (var v = 1; v < 4; v++) { c.beginPath(); c.moveTo(x + v * o.w / 4, y - o.h + 8); c.lineTo(x + v * o.w / 4 + (v - 2) * 2, y - 4); c.stroke(); }
+    c.fillStyle = '#6b3d18';
+    c.beginPath(); c.moveTo(x - 10, y); c.quadraticCurveTo(x - 2, y - 14, x + 6, y - 12); c.lineTo(x + 8, y); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(x + o.w + 10, y); c.quadraticCurveTo(x + o.w + 2, y - 12, x + o.w - 6, y - 10); c.lineTo(x + o.w - 8, y); c.closePath(); c.fill();
+    g = c.createRadialGradient(x + o.w / 2 - 4, y - o.h - 2, 1, x + o.w / 2, y - o.h, o.w / 2);
+    g.addColorStop(0, '#fbe2b4'); g.addColorStop(1, '#d9a866');
+    c.fillStyle = g; ellipse(c, x + o.w / 2, y - o.h, o.w / 2, 7); c.fill(); c.strokeStyle = OUT; c.lineWidth = 3; c.stroke();
+    c.strokeStyle = 'rgba(140,85,35,0.7)'; c.lineWidth = 1.4; ellipse(c, x + o.w / 2, y - o.h, o.w / 4, 3.5); c.stroke();
     c.fillStyle = '#5fb33a'; ellipse(c, x + 6, y - o.h + 16, 8, 5); c.fill();
+    c.fillStyle = '#f4efe4'; rr(c, x + o.w - 2, y - 14, 4, 12, 2); c.fill();
+    c.fillStyle = '#e23b2e'; ellipse(c, x + o.w, y - 15, 8, 5); c.fill(); c.strokeStyle = OUT; c.lineWidth = 1.5; c.stroke();
+    c.fillStyle = '#fff'; ellipse(c, x + o.w - 3, y - 16, 1.6, 1.2); c.fill(); ellipse(c, x + o.w + 3, y - 17, 1.4, 1); c.fill();
   }
   c.restore();
 }
+/* Árbol de la selva visto de lado, con tronco iluminado y copa con volumen. */
+function arbolSelvaLado(c, x, y, k, t, v) {
+  c.save(); c.translate(x, y); c.scale(k, k);
+  var g = c.createLinearGradient(-26, 0, 26, 0);
+  g.addColorStop(0, '#8a6440'); g.addColorStop(0.5, '#5e4128'); g.addColorStop(1, '#3a2614');
+  c.fillStyle = g;
+  c.beginPath(); c.moveTo(-34, 0); c.quadraticCurveTo(-18, -8, -18, -60); c.lineTo(-14, -230); c.lineTo(14, -230); c.lineTo(18, -60); c.quadraticCurveTo(18, -8, 34, 0); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(30,18,8,0.4)'; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(-6, -20); c.lineTo(-4, -200); c.moveTo(7, -40); c.lineTo(8, -180); c.stroke();
+  c.strokeStyle = '#3d7a1f'; c.lineWidth = 3;
+  c.beginPath(); c.moveTo(-40, -230); c.quadraticCurveTo(-48 + Math.sin(t * 1.3 + v) * 4, -150, -40, -90); c.stroke();
+  var bolas = [[-60, -250, 62], [55, -258, 66], [0, -300, 74], [-24, -220, 48], [34, -214, 44]];
+  for (var b = 0; b < bolas.length; b++) {
+    var bb = bolas[b], bg = c.createRadialGradient(bb[0] - 20, bb[1] - 22, 6, bb[0], bb[1], bb[2]);
+    bg.addColorStop(0, '#9bd66b'); bg.addColorStop(0.6, '#4a9233'); bg.addColorStop(1, '#245019');
+    c.fillStyle = bg; ellipse(c, bb[0] + Math.sin(t * 0.9 + b + v) * 1.5, bb[1], bb[2], bb[2] * 0.8); c.fill();
+  }
+  c.restore();
+}
+/* Plantas en primer plano que pasan muy deprisa por debajo: dan sensación de profundidad. */
+RunnerGame.prototype.drawFrente = function (c) {
+  var o = (this.scroll * 1.7) % 640;
+  for (var i = -1; i < 3; i++) {
+    var x = i * 640 - o + 140;
+    c.save(); c.translate(x, H + 8);
+    for (var f = 0; f < 7; f++) {
+      var a = -Math.PI / 2 + (f - 3) * 0.32 + Math.sin(this.t * 1.6 + f + i) * 0.03, L2 = 70 + (f % 3) * 18;
+      c.save(); c.rotate(a);
+      var g = c.createLinearGradient(0, 0, L2, 0); g.addColorStop(0, '#16300f'); g.addColorStop(1, '#2f5a1c');
+      c.fillStyle = g; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(L2 * 0.5, -16, L2, 2); c.quadraticCurveTo(L2 * 0.5, 12, 0, 0); c.fill();
+      c.restore();
+    }
+    c.restore();
+  }
+};
 function drawHeart(c, x, y, r, col) {
   c.fillStyle = col;
   c.beginPath();
