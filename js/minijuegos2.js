@@ -269,22 +269,42 @@ function drawConstantina(c, x, y, s, t, o) {
   c.fillStyle = skin; ellipse(c, -42, -200 + wave, 6, 6); c.fill(); outline(c, 1.6);
   limbO(c, 16, -160, 36, -104, 8, skin);
   c.fillStyle = skin; ellipse(c, 38, -100, 6, 6); c.fill(); outline(c, 1.6);
-  /* cuello y collar de perlas */
+  /* cuello y colgante */
   c.fillStyle = skin; rr(c, -6, -186, 12, 22, 4); c.fill(); outline(c, 1.8);
-  c.fillStyle = '#fff';
-  for (var p = -3; p <= 3; p++) { ellipse(c, p * 4.5, -168 + Math.abs(p) * -1.2 + 4, 2.4, 2.4); c.fill(); }
-  /* cabeza */
-  var hy = -206;
-  c.fillStyle = '#9e9e9e'; ellipse(c, 0, hy - 24, 13, 11); c.fill(); outline(c, 2);
+  c.strokeStyle = '#d4a548'; c.lineWidth = 1.4; c.beginPath(); c.arc(0, -172, 7, 0.2 * Math.PI, 0.8 * Math.PI); c.stroke();
+  c.fillStyle = '#ff6fa8'; ellipse(c, 0, -164, 2.6, 2.6); c.fill();
+  /* cabeza: profesora joven con coleta castaña */
+  var hy = -206, pelo = '#7a4a2a', brillo = '#ad7a4f', sw = Math.sin(t * 2.4) * 3;
+  /* coleta (detrás de la cabeza, se balancea) */
+  c.fillStyle = pelo;
+  c.beginPath(); c.moveTo(10, hy - 20);
+  c.bezierCurveTo(34 + sw * 0.4, hy - 22, 36 + sw, hy + 8, 26 + sw * 1.4, hy + 34);
+  c.quadraticCurveTo(22 + sw, hy + 12, 12, hy - 6); c.closePath(); c.fill(); outline(c, 2);
+  c.strokeStyle = brillo; c.lineWidth = 2; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(18, hy - 14); c.quadraticCurveTo(28 + sw * 0.5, hy + 2, 26 + sw, hy + 20); c.stroke();
+  c.fillStyle = '#c39bd3'; ellipse(c, 13, hy - 17, 4.5, 5.5); c.fill(); outline(c, 1.4);
   c.fillStyle = skin; ellipse(c, 0, hy, 21, 23); c.fill(); outline(c, 2.4);
-  c.fillStyle = '#b0b0b0';
-  c.beginPath(); c.moveTo(-22, hy - 2); c.quadraticCurveTo(-22, hy - 26, 0, hy - 25); c.quadraticCurveTo(22, hy - 26, 22, hy - 2);
-  c.quadraticCurveTo(12, hy - 16, 0, hy - 14); c.quadraticCurveTo(-12, hy - 16, -22, hy - 2); c.closePath(); c.fill(); outline(c, 2);
-  c.strokeStyle = OUT; c.lineWidth = 2;
-  ellipse(c, -8, hy + 1, 6.5, 5.5); c.stroke(); ellipse(c, 8, hy + 1, 6.5, 5.5); c.stroke();
-  c.beginPath(); c.moveTo(-1.5, hy + 1); c.lineTo(1.5, hy + 1); c.stroke();
-  c.fillStyle = '#3a2818'; ellipse(c, -8, hy + 1.5, 2, 2.2); c.fill(); ellipse(c, 8, hy + 1.5, 2, 2.2); c.fill();
-  c.fillStyle = 'rgba(240,100,110,0.35)'; ellipse(c, -13, hy + 9, 4.5, 3); c.fill(); ellipse(c, 13, hy + 9, 4.5, 3); c.fill();
+  /* flequillo y pelo recogido */
+  c.fillStyle = pelo;
+  c.beginPath(); c.moveTo(-22, hy + 2); c.quadraticCurveTo(-23, hy - 27, 0, hy - 26); c.quadraticCurveTo(23, hy - 27, 22, hy + 2);
+  c.quadraticCurveTo(18, hy - 12, 4, hy - 15); c.quadraticCurveTo(-8, hy - 8, -18, hy - 10); c.quadraticCurveTo(-21, hy - 4, -22, hy + 2);
+  c.closePath(); c.fill(); outline(c, 2);
+  c.strokeStyle = brillo; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(-12, hy - 21); c.quadraticCurveTo(0, hy - 25, 12, hy - 21); c.stroke();
+  /* ojos grandes con pestañas */
+  var parp = (t % 3.4) < 0.12;
+  for (var e = -1; e <= 1; e += 2) {
+    var ex = e * 8;
+    if (parp) { limb(c, ex - 4, hy + 2, ex + 4, hy + 2, 1.8, OUT); continue; }
+    c.fillStyle = '#fff'; ellipse(c, ex, hy + 1, 5, 6); c.fill(); outline(c, 1.4);
+    c.fillStyle = '#5b3b23'; ellipse(c, ex + 0.6, hy + 2, 3.3, 3.9); c.fill();
+    c.fillStyle = '#140d08'; ellipse(c, ex + 0.6, hy + 2.3, 1.7, 2); c.fill();
+    c.fillStyle = '#fff'; ellipse(c, ex + 1.8, hy + 0.5, 1.2, 1.2); c.fill();
+    limb(c, ex + e * 4, hy - 3.5, ex + e * 6.5, hy - 5.5, 1.4, OUT);
+  }
+  c.fillStyle = shade(pelo, -0.2);
+  for (var bs = -1; bs <= 1; bs += 2) { c.beginPath(); c.moveTo(bs * 3, hy - 7); c.quadraticCurveTo(bs * 8, hy - 11, bs * 13, hy - 7); c.quadraticCurveTo(bs * 8, hy - 9, bs * 3, hy - 6); c.closePath(); c.fill(); }
+  c.fillStyle = 'rgba(240,100,110,0.35)'; ellipse(c, -13, hy + 10, 4.5, 3); c.fill(); ellipse(c, 13, hy + 10, 4.5, 3); c.fill();
   c.strokeStyle = '#a8323c'; c.lineWidth = 2.4;
   c.beginPath();
   if (o.sad) c.arc(0, hy + 18, 6, 1.15 * Math.PI, 1.85 * Math.PI); else c.arc(0, hy + 10, 7, 0.15 * Math.PI, 0.85 * Math.PI);
@@ -1415,7 +1435,7 @@ BalletGame.prototype.world = function (c) {
   drawCharacter(c, this.p.id, 0, -(this.spin > 0 ? Math.sin(this.spin * Math.PI) * 30 : 0), 1.0, { t: t, pose: pose, noProp: true, noFx: true });
   c.restore();
   /* Constantina */
-  drawConstantina(c, 1010, 680, 1.25, t, { tap: this.tap0 > 0 ? 1 : 0, sad: this.sad > 0 });
+  drawConstantina(c, 1010, 680, 0.8, t, { tap: this.tap0 > 0 ? 1 : 0, sad: this.sad > 0 });
   text(c, 'Constantina', 1010, 706, 20, '#5a2a40', { stroke: '#fff', strokeW: 4 });
   var m = this.state === 'play' && this.msgT > 0 ? this.msg : '¡Y un, dos, tres!';
   drawBubble(c, 760, 250, 300, 80, 990, 380, m, 26);

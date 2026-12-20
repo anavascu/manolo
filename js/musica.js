@@ -286,28 +286,43 @@ var Musica = {
     if (Sound.muted) return 0;
     var s = Game.scene;
     var habla = Voz.hablando() || (s && s.d && s.d.habla && s.d.habla());
-    return habla ? this.vol * 0.3 : this.vol;
+    return habla ? this.vol * 0.25 : this.vol;
   },
   /* ---- Canciones grabadas: un elemento <audio> en bucle, con fundido al cambiar ---- */
   audio: null, saliendo: [],
   ponerPista: function (nombre) {
-    if (this.audio) { this.saliendo.push(this.audio); this.audio = null; }
+    if (this.audio) { this.audio.v = this.audioVol; this.saliendo.push(this.audio); this.audio = null; }
     if (!nombre) return;
     var a;
     try { a = new Audio('musica/' + nombre + '.mp3'); } catch (e) { return; }
     a.loop = true; a.volume = 0; a.preload = 'auto';
     this.audio = a; this.audioVol = 0;
+    /* Si se puede, la canción pasa por WebAudio con su propio volumen: así se puede bajar también
+       en iPhone/iPad (allí el volumen del <audio> no se puede cambiar). */
+    a.nodo = null; a.probado = false;
+    this.conectar(a);
+  },
+  conectar: function (a) {
+    if (a.probado || !Sound.ac || location.protocol === 'file:') return;
+    a.probado = true;
+    try {
+      var g = Sound.ac.createGain(); g.gain.value = Math.max(0, Math.min(1, a.volume));
+      Sound.ac.createMediaElementSource(a).connect(g); g.connect(Sound.ac.destination);
+      a.nodo = g; a.volume = 1;
+    } catch (e) { a.nodo = null; }
   },
   pistas: function () {
     var dt = 0.03, i, a;
     for (i = this.saliendo.length - 1; i >= 0; i--) {
       a = this.saliendo[i];
-      try { a.volume = Math.max(0, a.volume - dt * 1.6); } catch (e) { /* nada */ }
-      if (a.volume <= 0.01) { try { a.pause(); a.src = ''; } catch (e) { /* nada */ } this.saliendo.splice(i, 1); }
+      a.v = Math.max(0, (a.v || 0) - dt * 0.5);
+      this.ponerVol(a, a.v);
+      if (a.v <= 0.005) { try { a.pause(); a.src = ''; } catch (e) { /* nada */ } this.saliendo.splice(i, 1); }
     }
     a = this.audio;
     if (!a) return;
-    var obj = this.volumenObjetivo() * 1.1;   /* canciones grabadas: bajitas, por debajo de la voz */
+    this.conectar(a);
+    var obj = this.volumenObjetivo() * 0.6;   /* canciones grabadas: bajitas, muy por debajo de la voz */
     if (obj > 0 && a.paused && !this.intentando && Sound.ac) {
       var self = this; this.intentando = true;
       try {
@@ -317,10 +332,15 @@ var Musica = {
       } catch (e) { this.intentando = false; }
     }
     this.audioVol += (obj - this.audioVol) * Math.min(1, dt * 3);
-    try { a.volume = Math.max(0, Math.min(1, this.audioVol)); } catch (e) { /* nada */ }
+    this.ponerVol(a, this.audioVol);
     if (obj === 0 && this.audioVol < 0.01 && !a.paused) { try { a.pause(); } catch (e) { /* nada */ } }
   },
 
+  ponerVol: function (a, v) {
+    v = Math.max(0, Math.min(1, v));
+    if (a.nodo) { try { a.nodo.gain.value = v; } catch (e) { /* nada */ } return; }
+    try { a.volume = v; } catch (e) { /* nada */ }
+  },
   programar: function () {
     this.pistas();
     if (!this.cancion || !this.asegurarNodos()) return;
