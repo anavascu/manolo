@@ -59,7 +59,7 @@ AvionGame.prototype.reset = function () {
 AvionGame.prototype.nuevoLanz = function () {
   this.fase = 'carga'; this.tb = 0; this.pw = 0; this.aire = 0; this.planeo = 0; this.aleteo = 0;
   this.av = { x: 0, h: AV_H0, vx: 0, vy: 0, ang: -0.2 };
-  this.cam = this.cam || 0; this.estela = []; this.tEst = 0; this.tFin = 0; this.racha = 0; this.tRacha = rand(1.5, 3);
+  this.cam = 0; this.estela = [];   /* cada lanzamiento empieza con la cámara como al principio */ this.tEst = 0; this.tFin = 0; this.racha = 0; this.tRacha = rand(1.5, 3);
   this.meta = this.metas[this.ronda];
 };
 AvionGame.prototype.start = function () { this.say('¡Pulsa cuando la barra esté arriba del todo!'); };
