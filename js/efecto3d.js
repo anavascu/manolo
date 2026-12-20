@@ -39,17 +39,17 @@ function conVolumen(c, x, y, x0, y0, x1, y1, dibuja, o) {
   c.drawImage(cv, 0, 0, w, h, x + x0, y + y0, w / R, h / R);
 }
 /* Envuelve una función de dibujo global para que, dentro de los minijuegos, salga con volumen. */
-function darVolumen(nombre, caja) {
+function darVolumen(nombre, caja, siempre) {
   var plano = window[nombre];
   if (!plano || plano.conVolumen) return;
   var nueva = function () {
     var a = arguments, c = a[0];
-    if (!VOLUMEN || c !== ctx) return plano.apply(this, a);
+    if (!(VOLUMEN || siempre) || c !== ctx) return plano.apply(this, a);
     var b = caja.apply(null, a), self = this;
     var args = Array.prototype.slice.call(a);
     conVolumen(c, b[0], b[1], b[2], b[3], b[4], b[5], function (k) {
       args[0] = k; args[b[6]] = 0; args[b[7]] = 0; plano.apply(self, args);
-    });
+    }, b[8]);
   };
   nueva.conVolumen = true; nueva.plano = plano;
   window[nombre] = nueva;
@@ -57,6 +57,8 @@ function darVolumen(nombre, caja) {
 /* Cajas: [x, y, x0, y0, x1, y1, índice del argumento x, índice del argumento y]. */
 darVolumen('drawCharacter', function (c, id, x, y, s) { return [x, y, -125 * s, -265 * s, 125 * s, 40 * s, 2, 3]; });
 darVolumen('drawVecino', function (c, id, x, y, s) { return [x, y, -125 * s, -265 * s, 125 * s, 40 * s, 2, 3]; });
+/* Manolo sale con volumen en todas partes (tablero, preguntas, adivinanzas…), no solo en los minijuegos. */
+darVolumen('drawManolo', function (c, x, y, s) { return [x, y, -62 * s, -165 * s, 62 * s, 54 * s, 1, 2, { luz: 0.3, sombra: 0.26 }]; }, true);
 darVolumen('drawPuppy', function (c, x, y, s) { return [x, y, -60 * s, -75 * s, 60 * s, 16 * s, 1, 2]; });
 darVolumen('drawCrab', function (c, x, y, s) { return [x, y, -64 * s, -64 * s, 64 * s, 14 * s, 1, 2]; });
 darVolumen('drawPenguin', function (c, x, y, s) { return [x, y, -34 * s, -70 * s, 34 * s, 12 * s, 1, 2]; });

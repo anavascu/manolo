@@ -22,7 +22,9 @@ function drawManolo(c, x, y, s, t, o) {
   c.fillStyle = '#8d8d8d';
   for (var p = -1; p <= 1; p += 2) { ellipse(c, p * 8 - 2, -2, 7, 4); c.fill(); outline(c, 1.5); }
   /* cuerpo */
-  c.fillStyle = '#e53935'; ellipse(c, 0, -52, 28, 40); c.fill(); outline(c, 2.4);
+  var cg = c.createRadialGradient(-6, -66, 4, 0, -52, 44);
+  cg.addColorStop(0, '#ff6a5c'); cg.addColorStop(0.6, '#e53935'); cg.addColorStop(1, '#b71c1c');
+  c.fillStyle = cg; ellipse(c, 0, -52, 28, 40); c.fill(); outline(c, 2.4);
   c.fillStyle = '#ff7043'; ellipse(c, -8, -46, 14, 26); c.fill();
   /* ala */
   c.save(); c.translate(8, -78); c.rotate(-0.25 - flap);
@@ -35,7 +37,9 @@ function drawManolo(c, x, y, s, t, o) {
   c.restore();
   /* cabeza */
   var hy = -104;
-  c.fillStyle = '#e53935'; ellipse(c, -4, hy, 25, 24); c.fill(); outline(c, 2.4);
+  var hg = c.createRadialGradient(-10, hy - 10, 3, -4, hy, 30);
+  hg.addColorStop(0, '#ff6a5c'); hg.addColorStop(0.6, '#e53935'); hg.addColorStop(1, '#b71c1c');
+  c.fillStyle = hg; ellipse(c, -4, hy, 25, 24); c.fill(); outline(c, 2.4);
   c.fillStyle = '#fff4ea'; ellipse(c, -14, hy - 1, 11, 10); c.fill();
   c.strokeStyle = 'rgba(120,60,40,0.5)'; c.lineWidth = 1;
   for (var l = 0; l < 3; l++) { c.beginPath(); c.moveTo(-22, hy + 2 + l * 3); c.lineTo(-10, hy + 4 + l * 3); c.stroke(); }
