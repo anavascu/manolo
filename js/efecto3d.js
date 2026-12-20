@@ -14,6 +14,7 @@ function resVolumen() { return clamp(view.dpr * view.scale, 1, 2); }
 /* Dibuja algo con volumen. (x0,y0)-(x1,y1) es la caja que ocupa, relativa a (x, y). */
 function conVolumen(c, x, y, x0, y0, x1, y1, dibuja, o) {
   o = o || {};
+  if (LIGERO) { c.save(); c.translate(x, y); dibuja(c); c.restore(); return; }
   var R = resVolumen(), w = Math.ceil((x1 - x0) * R), h = Math.ceil((y1 - y0) * R);
   if (w < 2 || h < 2 || w > 2400 || h > 2400) { c.save(); c.translate(x, y); dibuja(c); c.restore(); return; }
   var i = VOL_N++ % 8, cv = VOL_LIENZOS[i];
@@ -95,7 +96,7 @@ function cielo3D(c, arriba, abajo, alto, sol, t) {
   var sg = c.createRadialGradient(sol.x, sol.y, 6, sol.x, sol.y, sol.r || 260);
   sg.addColorStop(0, 'rgba(255,252,225,1)'); sg.addColorStop(0.16, 'rgba(255,240,190,0.8)'); sg.addColorStop(1, 'rgba(255,235,180,0)');
   c.fillStyle = sg; c.fillRect(sol.x - 300, sol.y - 300, 600, 600);
-  if (sol.rayos === false) return;
+  if (sol.rayos === false || LIGERO) return;
   c.save(); c.globalCompositeOperation = 'lighter';
   for (var r = 0; r < 7; r++) {
     var a = (sol.ang || 1.9) + (r - 3) * 0.22 + Math.sin((t || 0) * 0.3 + r) * 0.03, al = 0.04 + 0.025 * Math.sin((t || 0) * 0.7 + r * 2);
@@ -171,6 +172,7 @@ function frente3D(c, despl, t, col1, col2, cada) {
 }
 /* Luz ambiente y bordes algo más oscuros (se pone al final del dibujo del mundo). */
 function luz3D(c, tono, fuerza) {
+  if (LIGERO) return;
   var vg = c.createRadialGradient(640, 360, 340, 640, 380, 820);
   vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(' + (tono || '20,10,0') + ',' + (fuerza || 0.32) + ')');
   c.fillStyle = vg; c.fillRect(-20, -20, W + 40, H + 40);

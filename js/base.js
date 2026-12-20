@@ -658,6 +658,7 @@ function drawDie(c, x, y, s, face, rot) {
 var lastT = 0;
 function loop(now) {
   if (!lastT) lastT = now;
+  Rendimiento.medir(now - lastT);
   var dt = Math.min(0.05, (now - lastT) / 1000);
   lastT = now;
   Game.t += dt;
@@ -682,4 +683,20 @@ function loop(now) {
   }
   requestAnimationFrame(loop);
 }
+/* Modo ligero: si el aparato (por ejemplo la tele) no llega a unos 40 fotogramas por segundo,
+   se quitan los efectos más costosos (volumen de los personajes, luces y rayos de sol) para que
+   el juego vaya fluido. Se recuerda en ese aparato. */
+var LIGERO = false;
+try { LIGERO = localStorage.getItem('manolo_ligero') === '1'; } catch (e) { /* sin almacenamiento */ }
+var Rendimiento = {
+  media: 16.7, n: 0,
+  medir: function (ms) {
+    if (LIGERO || document.hidden || ms <= 0 || ms > 250) return;
+    this.media += (ms - this.media) * 0.03; this.n++;
+    if (this.n > 240 && this.media > 25) {
+      LIGERO = true;
+      try { localStorage.setItem('manolo_ligero', '1'); } catch (e) { /* nada */ }
+    }
+  }
+};
 function startLoop() { requestAnimationFrame(loop); }

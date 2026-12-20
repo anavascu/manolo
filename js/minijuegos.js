@@ -107,6 +107,7 @@ RunnerGame.prototype.drawChaser = function (c, x, y, run, caught) {
    sombra por abajo, una sombra en el suelo y polvo al pisar. */
 var TREX_LIENZO = null, TREX_SILUETA = null;
 function drawTRex3D(c, x, y, s, t, o) {
+  if (LIGERO) { drawTRex(c, x, y, s, t, { run: o.run, jaw: o.jaw }); return; }
   var ox = Math.ceil(225 * s), oy = Math.ceil(280 * s), w = Math.ceil(435 * s), h = Math.ceil(300 * s);
   if (!TREX_LIENZO) TREX_LIENZO = document.createElement('canvas');
   var cv = TREX_LIENZO;
@@ -135,7 +136,7 @@ function drawTRex3D(c, x, y, s, t, o) {
   q.globalCompositeOperation = 'source-in'; q.fillStyle = '#3a0d06'; q.fillRect(0, 0, w, h);
   q.globalCompositeOperation = 'source-over';
   sombraBlanda(c, x + 10 * s, y - 4, 200 * s, 16, 0);
-  for (var a = 0; a < 8; a++) c.drawImage(sv, x - ox + Math.round(Math.cos(a * Math.PI / 4) * 3), y - oy + Math.round(Math.sin(a * Math.PI / 4) * 3));
+  for (var a = 0; a < 4; a++) c.drawImage(sv, x - ox + Math.round(Math.cos(a * Math.PI / 2 + 0.785) * 3.5), y - oy + Math.round(Math.sin(a * Math.PI / 2 + 0.785) * 3.5));
   c.drawImage(cv, x - ox, y - oy);
   if (o && o.run !== false) {
     for (var d = 0; d < 4; d++) {
