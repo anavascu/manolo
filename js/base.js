@@ -374,56 +374,75 @@ var Particles = {
 /* ---------- Iconos ---------- */
 /* Huevo de chocolate (el premio del juego), medio envuelto en papel de colores.
    Se sigue llamando drawGem porque antes el premio eran gemas. */
-var PAPEL_HUEVO = { '#2ee6c9': '#f4c430', '#27d3c3': '#f4c430' };
-function drawGem(c, x, y, r, col) {
-  var papel = PAPEL_HUEVO[col] || col || '#f4c430', w = r * 0.8, h = r * 1.02;
-  c.save(); c.translate(x, y + r * 0.05);
+var PAPEL_HUEVO = { '#2ee6c9': '#e8452c', '#27d3c3': '#e8452c' };
+/* Huevo sorpresa de chocolate: envuelto en papel de aluminio blanco con una banda de color y lunares,
+   y arriba el papel abierto, con el chocolate con leche y la capa blanca de dentro asomando.
+   papel = color de la banda; oro = papel dorado (el huevo de oro del centro). */
+function drawHuevoChoco(c, r, papel, oro) {
+  var w = r * 0.76, h = r * 1.08;
   function huevo() { c.beginPath(); c.moveTo(0, -h); c.bezierCurveTo(w * 0.95, -h, w * 1.05, h * 0.25, w, h * 0.35);
     c.bezierCurveTo(w * 0.9, h * 0.95, -w * 0.9, h * 0.95, -w, h * 0.35); c.bezierCurveTo(-w * 1.05, h * 0.25, -w * 0.95, -h, 0, -h); c.closePath(); }
   huevo();
-  var g = c.createRadialGradient(-w * 0.35, -h * 0.4, r * 0.05, 0, 0, r * 1.1);
-  g.addColorStop(0, '#a0643a'); g.addColorStop(0.55, '#6b3b1c'); g.addColorStop(1, '#3d1f0c');
+  /* papel de aluminio: blanco (o dorado), mate y con arrugas */
+  var g = c.createLinearGradient(-w, -h, w, h);
+  if (oro) { g.addColorStop(0, '#fff3b8'); g.addColorStop(0.4, '#f2c230'); g.addColorStop(1, '#a8740a'); }
+  else { g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, '#eef0f3'); g.addColorStop(1, '#b9bec7'); }
   c.fillStyle = g; c.fill();
-  c.lineWidth = Math.max(1, r * 0.08); c.strokeStyle = 'rgba(40,18,5,0.6)'; c.stroke();
-  /* papel brillante en la mitad de abajo, con el borde en zigzag */
   c.save(); huevo(); c.clip();
-  c.beginPath(); c.moveTo(-w * 1.2, h * 1.2);
-  for (var i = 0; i <= 8; i++) c.lineTo(-w * 1.2 + i * w * 0.3, h * 0.05 + (i % 2 ? -h * 0.14 : h * 0.02));
-  c.lineTo(w * 1.2, h * 1.2); c.closePath();
-  var pg = c.createLinearGradient(-w, 0, w, 0);
-  pg.addColorStop(0, papel); pg.addColorStop(0.35, '#fffbe6'); pg.addColorStop(0.5, papel); pg.addColorStop(1, 'rgba(0,0,0,0.25)');
-  c.fillStyle = papel; c.fill(); c.fillStyle = pg; c.globalAlpha = 0.55; c.fill(); c.globalAlpha = 1;
+  /* banda de color con lunares */
+  c.fillStyle = papel;
+  c.beginPath(); c.moveTo(-w * 1.2, h * 0.08); c.quadraticCurveTo(0, h * 0.3, w * 1.2, h * 0.08);
+  c.lineTo(w * 1.2, h * 0.62); c.quadraticCurveTo(0, h * 0.84, -w * 1.2, h * 0.62); c.closePath(); c.fill();
+  if (r > 7) {
+    c.fillStyle = oro ? '#fff3b0' : 'rgba(255,255,255,0.9)';
+    for (var d = -2; d <= 2; d++) { c.beginPath(); c.arc(d * w * 0.42, h * 0.42 + Math.abs(d) * -h * 0.06, r * 0.075, 0, Math.PI * 2); c.fill(); }
+  }
+  /* arrugas del papel */
+  if (r > 9) {
+    c.lineWidth = Math.max(0.8, r * 0.035); c.lineCap = 'round';
+    var arr = [[-0.6, -0.1, -0.3, 0.05], [0.35, -0.15, 0.6, 0.0], [-0.3, 0.75, 0.0, 0.8], [0.45, 0.68, 0.7, 0.5]];
+    for (var a = 0; a < arr.length; a++) {
+      c.strokeStyle = 'rgba(255,255,255,0.75)';
+      c.beginPath(); c.moveTo(arr[a][0] * w, arr[a][1] * h); c.lineTo(arr[a][2] * w, arr[a][3] * h); c.stroke();
+      c.strokeStyle = 'rgba(0,0,0,0.15)';
+      c.beginPath(); c.moveTo(arr[a][0] * w, arr[a][1] * h + r * 0.06); c.lineTo(arr[a][2] * w, arr[a][3] * h + r * 0.06); c.stroke();
+    }
+  }
+  /* arriba, el papel abierto: chocolate con leche con el borde de papel rasgado */
+  var cy = -h * 0.42;
+  c.beginPath(); c.moveTo(-w * 1.2, -h * 1.2); c.lineTo(w * 1.2, -h * 1.2); c.lineTo(w * 1.2, cy);
+  for (var k = 0; k <= 7; k++) c.lineTo(w * 1.2 - k * w * 0.343, cy + (k % 2 ? h * 0.1 : -h * 0.02));
+  c.closePath();
+  var cg = c.createRadialGradient(-w * 0.3, -h * 0.85, r * 0.05, 0, -h * 0.5, r * 0.9);
+  cg.addColorStop(0, '#b0703f'); cg.addColorStop(0.6, '#7a4320'); cg.addColorStop(1, '#4e260f');
+  c.fillStyle = cg; c.fill();
+  /* brillo suave del chocolate */
+  c.fillStyle = 'rgba(255,225,190,0.35)';
+  c.beginPath(); c.ellipse(-w * 0.3, -h * 0.75, w * 0.18, h * 0.08, -0.3, 0, Math.PI * 2); c.fill();
   c.restore();
-  /* brillo */
-  c.fillStyle = 'rgba(255,240,220,0.55)';
-  c.beginPath(); c.ellipse(-w * 0.38, -h * 0.45, w * 0.16, h * 0.26, -0.4, 0, Math.PI * 2); c.fill();
+  /* borde del papel (doblado, un poco levantado) */
+  c.save(); huevo(); c.clip();
+  c.strokeStyle = oro ? '#ffe9a0' : '#ffffff'; c.lineWidth = Math.max(1, r * 0.08); c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(w * 1.2, cy);
+  for (var q = 1; q <= 7; q++) c.lineTo(w * 1.2 - q * w * 0.343, cy + (q % 2 ? h * 0.1 : -h * 0.02));
+  c.stroke();
+  c.restore();
+  huevo(); c.lineWidth = Math.max(1, r * 0.07); c.strokeStyle = oro ? 'rgba(110,70,5,0.8)' : 'rgba(60,35,20,0.55)'; c.stroke();
+}
+function drawGem(c, x, y, r, col) {
+  var papel = PAPEL_HUEVO[col] || col || '#e8452c';
+  c.save(); c.translate(x, y + r * 0.05);
+  drawHuevoChoco(c, r, papel, false);
   c.restore();
 }
 /* El huevo de oro gigante del centro del tablero. */
 function drawHuevoOro(c, x, y, r, t) {
   t = t || 0;
-  var w = r * 0.8, h = r * 1.02;
   c.save(); c.translate(x, y);
   var gl = c.createRadialGradient(0, 0, r * 0.3, 0, 0, r * 2.2);
-  gl.addColorStop(0, 'rgba(255,220,100,0.55)'); gl.addColorStop(1, 'rgba(255,220,100,0)');
+  gl.addColorStop(0, 'rgba(255,220,100,0.5)'); gl.addColorStop(1, 'rgba(255,220,100,0)');
   c.fillStyle = gl; c.fillRect(-r * 2.2, -r * 2.2, r * 4.4, r * 4.4);
-  c.beginPath(); c.moveTo(0, -h); c.bezierCurveTo(w * 0.95, -h, w * 1.05, h * 0.25, w, h * 0.35);
-  c.bezierCurveTo(w * 0.9, h * 0.95, -w * 0.9, h * 0.95, -w, h * 0.35); c.bezierCurveTo(-w * 1.05, h * 0.25, -w * 0.95, -h, 0, -h); c.closePath();
-  var g = c.createRadialGradient(-w * 0.35, -h * 0.4, r * 0.05, 0, h * 0.1, r * 1.15);
-  g.addColorStop(0, '#fff6c4'); g.addColorStop(0.3, '#ffd84a'); g.addColorStop(0.75, '#d99a14'); g.addColorStop(1, '#8a5a06');
-  c.fillStyle = g; c.fill();
-  c.lineWidth = Math.max(1, r * 0.06); c.strokeStyle = '#7a4f05'; c.stroke();
-  /* franjas decoradas */
-  c.save(); c.clip();
-  c.strokeStyle = 'rgba(160,30,60,0.85)'; c.lineWidth = r * 0.12;
-  c.beginPath(); c.moveTo(-w * 1.1, -h * 0.05); c.quadraticCurveTo(0, h * 0.12, w * 1.1, -h * 0.05); c.stroke();
-  c.strokeStyle = 'rgba(30,110,170,0.85)'; c.lineWidth = r * 0.06;
-  c.beginPath(); c.moveTo(-w * 1.1, h * 0.22); c.quadraticCurveTo(0, h * 0.38, w * 1.1, h * 0.22); c.stroke();
-  c.fillStyle = '#fff3b0';
-  for (var i = -2; i <= 2; i++) { c.beginPath(); c.arc(i * w * 0.38, h * 0.08 + Math.abs(i) * -h * 0.02, r * 0.05, 0, Math.PI * 2); c.fill(); }
-  c.restore();
-  c.fillStyle = 'rgba(255,255,255,0.7)';
-  c.beginPath(); c.ellipse(-w * 0.38, -h * 0.45, w * 0.15, h * 0.25, -0.4, 0, Math.PI * 2); c.fill();
+  drawHuevoChoco(c, r, '#c8102e', true);
   for (var k = 0; k < 4; k++) {
     var a = t * 1.3 + k * 1.57; c.globalAlpha = 0.5 + 0.5 * Math.sin(t * 4 + k);
     drawStar(c, Math.cos(a) * r * 1.25, Math.sin(a) * r * 1.1, r * 0.13, '#fff');
@@ -533,10 +552,10 @@ function drawPaisaje(c) {
   c.fillStyle = pg; c.fillRect(0, 252, W, H - 252);
   /* manchas de hierba que se hacen más grandes al acercarse */
   for (var m = 0; m < 70; m++) {
-    var u = ((m * 0.618) % 1), y = 262 + Math.pow(u, 1.6) * 460, r = 10 + (y - 250) * 0.12, mx = (m * 197) % W;
+    var u = ((m * 0.618034) % 1), y = 262 + Math.pow(u, 1.6) * 460, r = 10 + (y - 250) * 0.12, mx = ((m * 0.754878 + 0.31) % 1) * W;
     var mg = c.createRadialGradient(mx, y, 0, mx, y, r);
     var col = m % 2 ? 'rgba(150,200,90,' : 'rgba(30,70,25,';
-    mg.addColorStop(0, col + '0.35)'); mg.addColorStop(1, col + '0)');
+    mg.addColorStop(0, col + '0.16)'); mg.addColorStop(1, col + '0)');
     c.fillStyle = mg; c.fillRect(mx - r, y - r, r * 2, r * 2);
   }
 }
