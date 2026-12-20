@@ -647,7 +647,7 @@ CasaArbolGame.frases = (function () {
 })();
 CasaArbolGame.prototype.reset = function () {
   this.pila = []; this.n = 0; this.vidas = 0; this.perfectos = 0; this.msg = ''; this.msgT = 0;
-  this.cam = 0; this.caidas = []; this.fase = 'cuelga'; this.fase0 = 0; this.pieza = null; this.tb = rand(0, 1);
+  this.zoom = 1; this.oy = 0; this.caidas = []; this.fase = 'cuelga'; this.fase0 = 0; this.pieza = null; this.tb = rand(0, 1);
   this.nueva(true);
 };
 CasaArbolGame.prototype.start = function () { this.anunciar(); };
@@ -694,9 +694,11 @@ CasaArbolGame.prototype.step = function (dt) {
       this.nueva(); this.anunciar();
     }
   }
-  /* la cámara sube con la casa (la polea siempre se ve) */
-  var obj = Math.max(0, 90 - this.polea());
-  this.cam += (obj - this.cam) * Math.min(1, dt * 3);
+  /* la cámara sube con la casa y, cuando ya no cabe, se aleja un poco:
+     siempre se ve la casa entera, desde la base hasta la polea */
+  var Tt = this.polea() - 70, Bb = CASA_BASE + 60, z = Math.max(0.5, Math.min(1, 570 / (Bb - Tt)));
+  var oy = z >= 1 ? Math.max(0, 70 - Tt) : 70 - Tt * z, k = Math.min(1, dt * 3);
+  this.zoom += (z - this.zoom) * k; this.oy += (oy - this.oy) * k;
 };
 CasaArbolGame.prototype.aterriza = function () {
   var P = this.pieza, top = this.arriba(), cx = this.centro(), dx = P.x - cx;
@@ -707,7 +709,7 @@ CasaArbolGame.prototype.aterriza = function () {
     this.pila.push({ tipo: P.tipo, x: x, yb: top, top: top - CASA_PIEZAS[P.tipo].h + (P.tipo === 'tejado' ? 0 : 0) });
     this.n++; this.shake = 0.15;
     Sound.drum();
-    if (perfecto) { this.perfectos++; Sound.gem(); this.say('¡Perfecto!'); Particles.burst(x, top + this.cam, '#ffd23f', 18); }
+    if (perfecto) { this.perfectos++; Sound.gem(); this.say('¡Perfecto!'); Particles.burst((x - 640) * this.zoom + 640, top * this.zoom + this.oy, '#ffd23f', 18); }
     else this.say('¡Bien colocada!');
     if (this.n >= this.orden.length) Particles.confetti(640, 300, 70);
     this.fase = 'espera'; this.esperaT = this.n >= this.orden.length ? 1.6 : 1.1; this.pieza = null;
@@ -721,22 +723,22 @@ CasaArbolGame.prototype.aterriza = function () {
   }
 };
 CasaArbolGame.prototype.world = function (c) {
-  var t = this.t, cam = this.cam, i;
+  var t = this.t, cam = this.oy, z = this.zoom, i;
   cielo3D(c, '#5fb0ee', '#dff2ff', H, { x: 1080, y: 100 + cam * 0.2, r: 220 }, t);
   for (i = 0; i < 4; i++) nube3D(c, ((i * 420 + t * 10) % 1700) - 200, 90 + (i % 2) * 70 + cam * 0.3, 0.6 + (i % 2) * 0.2);
   montes3D(c, [
     { y: 520 + cam * 0.5, alto: 120, col1: '#a9d3b0', col2: '#8cc097', f: 0.005, v: 0 },
     { y: 600 + cam * 0.7, alto: 70, col1: '#86c66e', col2: '#68ad55', f: 0.009, v: 0 }], 0, '220,240,255');
+  /* a partir de aquí, el mundo con la cámara (altura y zoom) */
+  c.save(); c.translate(640, cam); c.scale(z, z); c.translate(-640, 0); cam = 0;
   /* jardín: césped y valla */
-  var yS = CASA_SUELO + cam;
-  if (yS - 60 < H) {
-    var g = c.createLinearGradient(0, yS - 60, 0, yS + 40); g.addColorStop(0, '#7cc75a'); g.addColorStop(1, '#4f9a37');
-    c.fillStyle = g; c.fillRect(0, yS - 60, W, H - yS + 60 + 400);
-    c.fillStyle = '#f1e3c6';
-    for (i = 0; i < 26; i++) { rr(c, i * 50 + 6, yS - 110, 20, 60, 6); c.fill(); outline(c, 1.5); }
-    rr(c, 0, yS - 96, W, 10, 4); c.fill(); outline(c, 1.5);
-    c.fillStyle = '#7cc75a'; c.fillRect(0, yS - 54, W, 60);
-  }
+  var yS = CASA_SUELO;
+  var g = c.createLinearGradient(0, yS - 60, 0, yS + 40); g.addColorStop(0, '#7cc75a'); g.addColorStop(1, '#4f9a37');
+  c.fillStyle = g; c.fillRect(-1000, yS - 60, W + 2000, 1200);
+  c.fillStyle = '#f1e3c6';
+  for (i = -20; i < 46; i++) { rr(c, i * 50 + 6, yS - 110, 20, 60, 6); c.fill(); outline(c, 1.5); }
+  rr(c, -1000, yS - 96, W + 2000, 10, 4); c.fill(); outline(c, 1.5);
+  c.fillStyle = '#7cc75a'; c.fillRect(-1000, yS - 54, W + 2000, 60);
   drawArbolCasa(c, t, cam, 'copa');
   drawArbolCasa(c, t, cam, 'tronco');
   /* la casa que ya está hecha */
@@ -768,6 +770,7 @@ CasaArbolGame.prototype.world = function (c) {
     c.save(); c.translate(d.x, d.yb + cam - CASA_PIEZAS[d.tipo].h / 2); c.rotate(d.rot);
     drawPiezaCasa(c, d.tipo, 0, CASA_PIEZAS[d.tipo].h / 2, t); c.restore();
   }
+  c.restore();
   /* quien construye, en una rama baja a la izquierda */
   c.strokeStyle = '#6b4626'; c.lineWidth = 22; c.lineCap = 'round';
   c.beginPath(); c.moveTo(-20, 640); c.quadraticCurveTo(140, 612, 300, 640); c.stroke();
