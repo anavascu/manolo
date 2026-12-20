@@ -317,9 +317,9 @@ function drawCamaElastica(c, x, y, t, parte, hundir) {
     c.fillStyle = lg; ellipse(c, x, y + hundir * 0.3, rx * 0.84, ry * 0.78); c.fill();
     c.strokeStyle = 'rgba(255,255,255,0.25)'; c.lineWidth = 2; ellipse(c, x, y, rx * 0.92, ry * 0.88); c.stroke();
   } else {
-    c.fillStyle = 'rgba(40,50,60,0.12)';
+    c.fillStyle = 'rgba(40,50,60,0.05)';
     c.beginPath(); c.ellipse(x, y - alto, rx, ry, 0, 0, Math.PI); c.lineTo(x - rx, y); c.ellipse(x, y, rx, ry, 0, Math.PI, 0, true); c.closePath(); c.fill();
-    c.strokeStyle = 'rgba(40,50,60,0.35)'; c.lineWidth = 1;
+    c.strokeStyle = 'rgba(40,50,60,0.16)'; c.lineWidth = 1;
     for (var r = 1; r < 14; r++) {
       var ax = x - rx + r * (rx * 2 / 14), f = Math.sqrt(Math.max(0, 1 - Math.pow((ax - x) / rx, 2)));
       c.beginPath(); c.moveTo(ax, y - alto + ry * f); c.lineTo(ax, y + ry * f); c.stroke();
@@ -592,8 +592,8 @@ BarbacoaGame.prototype.world = function (c) {
   var cx = 945, cy = 462;
   var b1 = Math.abs(Math.sin(t * 2.6)), b2 = Math.abs(Math.sin(t * 2.6 + 1.6));
   drawCamaElastica(c, cx, cy, t, 'atras', (1 - Math.min(b1, b2)) * 10);
-  sombraBlanda(c, cx - 55, cy + 4, 34, 7, b1 * 85);
-  drawVecino(c, 'zoe', cx - 55, cy + 4, 0.56, { t: t, pose: b1 > 0.25 ? 'jump' : 'idle', alto: b1 * 85, noShadow: true });
+  sombraBlanda(c, cx - 70, cy + 14, 40, 8, b1 * 70);
+  drawVecino(c, 'zoe', cx - 70, cy + 14, 0.72, { t: t, pose: b1 > 0.25 ? 'jump' : 'idle', alto: b1 * 70, noShadow: true });
   if (st.cama) {
     sombraBlanda(c, cx + 50, cy + 8, 30, 6, b2 * 80);
     drawCharacter(c, st.cama, cx + 50, cy + 8 - b2 * 80, 0.56, { t: t, pose: b2 > 0.25 ? 'jump' : 'idle', noProp: true, noShadow: true, noFx: true });
