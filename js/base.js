@@ -600,12 +600,20 @@ function drawJungleBg(c, t) {
   for (var h = 0; h < hs.length; h++) drawLeaf(c, hs[h][0], hs[h][1], hs[h][3], hs[h][2] + Math.sin(t * 0.8 + h) * 0.03, h % 2 ? '#1f4d18' : '#2b6a22');
   c.restore();
 }
+/* Tarjeta clara (cristal con un toque cálido), con sombra suave y borde dorado: instrucciones y mensajes. */
 function drawParchment(c, x, y, w, h) {
-  c.fillStyle = 'rgba(0,0,0,0.35)'; rr(c, x + 6, y + 10, w, h, 22); c.fill();
-  c.fillStyle = '#7a4a1e'; rr(c, x, y, w, h, 22); c.fill();
-  var g = c.createRadialGradient(x + w / 2, y + h / 2, 10, x + w / 2, y + h / 2, Math.max(w, h) * 0.7);
-  g.addColorStop(0, '#fbf0d0'); g.addColorStop(1, '#e6cb92');
-  c.fillStyle = g; rr(c, x + 10, y + 10, w - 20, h - 20, 16); c.fill();
+  c.save();
+  c.shadowColor = 'rgba(0,0,0,0.4)'; c.shadowBlur = 30; c.shadowOffsetY = 12;
+  var g = c.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, 'rgba(255,253,245,0.95)'); g.addColorStop(1, 'rgba(250,240,220,0.93)');
+  c.fillStyle = g; rr(c, x, y, w, h, 26); c.fill();
+  c.restore();
+  var gl = c.createLinearGradient(0, y, 0, y + 70);
+  gl.addColorStop(0, 'rgba(255,255,255,0.9)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = gl; rr(c, x + 8, y + 6, w - 16, 64, 20); c.fill();
+  var bg = c.createLinearGradient(x, y, x + w, y + h);
+  bg.addColorStop(0, '#ffe39a'); bg.addColorStop(0.5, '#d9a441'); bg.addColorStop(1, '#ffe39a');
+  c.strokeStyle = bg; c.lineWidth = 4; rr(c, x + 2, y + 2, w - 4, h - 4, 24); c.stroke();
 }
 /* Placa de títulos: cristal verde oscuro con borde dorado y brillo arriba. */
 function drawWood(c, x, y, w, h, r) {

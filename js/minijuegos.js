@@ -50,10 +50,21 @@ function miniPanel(c, title, lines, foot, t) {
 function lineaFin(g) { return g.reto ? '¡Reto completado! Veremos quién gana.' : '¡Ahora, a buscar a ' + GUIA.nombre + ' para la pregunta final!'; }
 function miniHUD(c, frac, label, gems, p, t) {
   if (Game.scene && Game.scene.p === p) Game.scene.ultimoFrac = clamp(frac, 0, 1);
-  c.fillStyle = 'rgba(0,0,0,0.35)'; rr(c, 300, 16, 680, 44, 22); c.fill();
-  c.fillStyle = '#ffd23f'; rr(c, 306, 22, Math.max(32, 668 * clamp(frac, 0, 1)), 32, 16); c.fill();
+  /* barra de progreso de cristal */
+  c.save(); c.shadowColor = 'rgba(0,0,0,0.3)'; c.shadowBlur = 12; c.shadowOffsetY = 4;
+  c.fillStyle = 'rgba(255,255,255,0.72)'; rr(c, 300, 16, 680, 44, 22); c.fill();
+  c.restore();
+  var bw = Math.max(32, 668 * clamp(frac, 0, 1));
+  var pg = c.createLinearGradient(0, 22, 0, 54);
+  pg.addColorStop(0, '#ffe680'); pg.addColorStop(1, '#f5a623');
+  c.fillStyle = pg; rr(c, 306, 22, bw, 32, 16); c.fill();
+  c.fillStyle = 'rgba(255,255,255,0.45)'; rr(c, 312, 25, Math.max(20, bw - 12), 10, 5); c.fill();
   text(c, label, 640, 39, 22, '#3a2208', { stroke: 'rgba(255,255,255,0.7)', strokeW: 4 });
+  /* retrato con aro blanco y contador de huevos */
+  c.save(); c.shadowColor = 'rgba(0,0,0,0.3)'; c.shadowBlur = 10; c.shadowOffsetY = 3;
+  c.fillStyle = '#fff'; ellipse(c, 50, 42, 34, 34); c.fill(); c.restore();
   drawPortrait(c, p.id, 50, 42, 30, t);
+  c.fillStyle = 'rgba(0,0,0,0.28)'; rr(c, 90, 22, 92, 40, 20); c.fill();
   drawGem(c, 110, 42, 16, '#2ee6c9');
   text(c, '× ' + gems, 134, 42, 30, '#fff', { align: 'left', stroke: '#000', strokeW: 5 });
 }
@@ -160,45 +171,102 @@ RunnerGame.prototype.update = function (dt) {
     if (this.caveX <= this.px + 30) { this.state = 'fin'; this.st = 0; Sound.ok(); Particles.confetti(this.px, 300, 50); }
   }
 };
+/* Fondo con profundidad: cielo de atardecer, volcanes con bruma, colinas, selva y un suelo que se aleja.
+   Lo que se juega (suelo, obstáculos y saltos) está en el mismo sitio de siempre. */
 RunnerGame.prototype.drawBg = function (c) {
-  var g = c.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#ffb35c'); g.addColorStop(0.65, '#ffe4ad');
+  var gr = this.ground, sc = this.scroll, t = this.t;
+  var g = c.createLinearGradient(0, 0, 0, 560);
+  g.addColorStop(0, '#f08a5d'); g.addColorStop(0.45, '#ffb878'); g.addColorStop(1, '#ffe9c2');
   c.fillStyle = g; c.fillRect(0, 0, W, H);
-  c.fillStyle = 'rgba(255,245,200,0.9)'; ellipse(c, 1040, 140, 60, 60); c.fill();
-  var o1 = (this.scroll * 0.05) % 1400;
+  var sg = c.createRadialGradient(1040, 150, 20, 1040, 150, 320);
+  sg.addColorStop(0, 'rgba(255,250,225,1)'); sg.addColorStop(0.18, 'rgba(255,236,180,0.85)'); sg.addColorStop(1, 'rgba(255,220,160,0)');
+  c.fillStyle = sg; c.fillRect(700, 0, 580, 480);
+  /* volcanes lejanos, con luz por la izquierda y humo */
+  var o1 = (sc * 0.05) % 1400;
   for (var k = 0; k < 2; k++) {
     var vx = 900 - o1 + k * 1400;
-    c.fillStyle = '#8a5f6e';
-    c.beginPath(); c.moveTo(vx - 260, 470); c.lineTo(vx - 50, 220); c.lineTo(vx + 50, 220); c.lineTo(vx + 260, 470); c.closePath(); c.fill();
-    c.fillStyle = '#ff6b35'; rr(c, vx - 50, 214, 100, 14, 7); c.fill();
-    c.fillStyle = '#ff9f43';
-    c.beginPath(); c.moveTo(vx - 30, 226); c.lineTo(vx - 10, 290); c.lineTo(vx, 226); c.closePath(); c.fill();
-    for (var p = 0; p < 4; p++) {
-      var f = ((this.t * 0.25 + p / 4) % 1);
-      c.fillStyle = 'rgba(110,100,110,' + (0.5 * (1 - f)) + ')';
-      ellipse(c, vx + Math.sin(f * 4 + p) * 20, 200 - f * 170, 24 + f * 40, 20 + f * 30); c.fill();
+    var vg = c.createLinearGradient(vx - 200, 0, vx + 200, 0);
+    vg.addColorStop(0, '#b07c7e'); vg.addColorStop(0.5, '#8a5f6e'); vg.addColorStop(1, '#5e4152');
+    c.fillStyle = vg;
+    c.beginPath(); c.moveTo(vx - 280, 480); c.quadraticCurveTo(vx - 120, 300, vx - 50, 220); c.lineTo(vx + 50, 220); c.quadraticCurveTo(vx + 120, 300, vx + 280, 480); c.closePath(); c.fill();
+    var lg = c.createLinearGradient(0, 214, 0, 330);
+    lg.addColorStop(0, '#ff6b35'); lg.addColorStop(1, 'rgba(255,107,53,0)');
+    c.fillStyle = lg; c.beginPath(); c.moveTo(vx - 50, 220); c.lineTo(vx + 50, 220); c.lineTo(vx + 20, 330); c.lineTo(vx - 30, 300); c.closePath(); c.fill();
+    c.fillStyle = '#ffb347'; rr(c, vx - 50, 214, 100, 12, 6); c.fill();
+    for (var p = 0; p < 5; p++) {
+      var f = ((t * 0.22 + p / 5) % 1);
+      var hg = c.createRadialGradient(vx + Math.sin(f * 4 + p) * 20, 200 - f * 170, 2, vx + Math.sin(f * 4 + p) * 20, 200 - f * 170, 30 + f * 40);
+      hg.addColorStop(0, 'rgba(120,100,110,' + (0.55 * (1 - f)) + ')'); hg.addColorStop(1, 'rgba(120,100,110,0)');
+      c.fillStyle = hg; c.fillRect(vx - 120, 0, 240, 260);
     }
   }
-  var o2 = (this.scroll * 0.15) % 420;
-  c.fillStyle = '#7f9a55';
+  /* bruma de la distancia */
+  var bz = c.createLinearGradient(0, 360, 0, 500);
+  bz.addColorStop(0, 'rgba(255,225,190,0)'); bz.addColorStop(1, 'rgba(255,225,190,0.55)');
+  c.fillStyle = bz; c.fillRect(0, 360, W, 140);
+  /* colinas */
+  var o2 = (sc * 0.15) % 420;
   for (var m = -1; m < 5; m++) {
     var mx = m * 420 - o2;
-    c.beginPath(); c.moveTo(mx, 520); c.quadraticCurveTo(mx + 210, 330, mx + 420, 520); c.closePath(); c.fill();
+    var cg = c.createLinearGradient(mx, 380, mx + 420, 520);
+    cg.addColorStop(0, '#9ab868'); cg.addColorStop(1, '#6a8a45');
+    c.fillStyle = cg; c.beginPath(); c.moveTo(mx, 525); c.quadraticCurveTo(mx + 210, 340, mx + 420, 525); c.closePath(); c.fill();
   }
-  var o3 = (this.scroll * 0.45) % 280;
-  for (var q = -1; q < 7; q++) drawPalm(c, q * 280 - o3 + 60, this.ground + 4, 1 + (q % 2) * 0.2);
-  c.fillStyle = '#5e8c2a'; c.fillRect(0, this.ground - 4, W, 20);
-  c.fillStyle = '#7a5230'; c.fillRect(0, this.ground + 14, W, H - this.ground);
-  c.fillStyle = '#6a4626';
-  var o4 = this.scroll % 90;
-  for (var s = -1; s < 16; s++) { ellipse(c, s * 90 - o4 + 30, this.ground + 50 + (s % 3) * 18, 10, 5); c.fill(); }
+  /* copas de la selva, al fondo del suelo */
+  var o3 = (sc * 0.3) % 120;
+  for (var q = -1; q < 13; q++) {
+    var tx = q * 120 - o3, ty = 520 + (q % 2) * 8;
+    var tg = c.createRadialGradient(tx - 14, ty - 22, 4, tx, ty, 70);
+    tg.addColorStop(0, '#6fae4a'); tg.addColorStop(1, '#2f5f26');
+    c.fillStyle = tg; ellipse(c, tx, ty, 72, 50); c.fill();
+  }
+  /* suelo que se aleja: hierba con franjas que pasan más despacio a lo lejos */
+  var top = 540;
+  var fg = c.createLinearGradient(0, top, 0, gr);
+  fg.addColorStop(0, '#5f8f34'); fg.addColorStop(1, '#7cb342');
+  c.fillStyle = fg; c.fillRect(0, top, W, gr - top);
+  for (var r = 0; r < 6; r++) {
+    var u = r / 5, y = top + 6 + Math.pow(u, 1.4) * (gr - top - 14), vel = 0.55 + 0.45 * u, tam = 0.5 + 0.6 * u;
+    var paso = 70 + 50 * u, off = (sc * vel) % paso;
+    c.fillStyle = r % 2 ? 'rgba(40,80,20,0.45)' : 'rgba(150,200,90,0.5)';
+    for (var x = -paso; x < W + paso; x += paso) {
+      var xx = x - off + (r * 37) % paso;
+      c.beginPath(); c.moveTo(xx, y); c.lineTo(xx + 4 * tam, y - 10 * tam); c.lineTo(xx + 8 * tam, y); c.closePath(); c.fill();
+    }
+  }
+  /* palmeras en el borde del fondo */
+  var o4 = (sc * 0.45) % 280;
+  for (var a = -1; a < 7; a++) drawPalmeraLado(c, a * 280 - o4 + 60, top + 6, 1.25 + (a % 2) * 0.2, t, a * 0.37);
+  /* canto del suelo: borde de hierba y tierra con capas */
+  var dg = c.createLinearGradient(0, gr, 0, H);
+  dg.addColorStop(0, '#8a5d36'); dg.addColorStop(1, '#4e321b');
+  c.fillStyle = dg; c.fillRect(0, gr + 10, W, H - gr);
+  c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(0, gr + 46, W, 4); c.fillRect(0, gr + 82, W, 3);
+  var o5 = sc % 90;
+  for (var s = -1; s < 16; s++) {
+    var px = s * 90 - o5 + 30, py = gr + 50 + (s % 3) * 18;
+    var pg = c.createRadialGradient(px - 3, py - 2, 1, px, py, 11);
+    pg.addColorStop(0, '#b89878'); pg.addColorStop(1, '#5e4630');
+    c.fillStyle = pg; ellipse(c, px, py, 11, 6); c.fill();
+  }
+  var gl = c.createLinearGradient(0, gr - 6, 0, gr + 16);
+  gl.addColorStop(0, '#8bc34a'); gl.addColorStop(1, '#4f7d22');
+  c.fillStyle = gl; c.fillRect(0, gr - 4, W, 18);
   c.fillStyle = '#4c7a1f';
-  var o5 = this.scroll % 60;
+  var o6 = sc % 60;
   for (var gg = -1; gg < 23; gg++) {
-    var gx = gg * 60 - o5;
-    c.beginPath(); c.moveTo(gx, this.ground - 2); c.lineTo(gx + 6, this.ground - 16); c.lineTo(gx + 12, this.ground - 2); c.closePath(); c.fill();
+    var gx = gg * 60 - o6;
+    c.beginPath(); c.moveTo(gx, gr - 2); c.lineTo(gx + 6, gr - 16); c.lineTo(gx + 12, gr - 2); c.closePath(); c.fill();
   }
 };
+/* Sombra suave en el suelo (más pequeña y clara cuanto más alto está lo que la proyecta). */
+function sombraBlanda(c, x, y, rx, ry, alto) {
+  var k = 1 / (1 + (alto || 0) / 160);
+  var g = c.createRadialGradient(x, y, 1, x, y, rx * k);
+  g.addColorStop(0, 'rgba(0,0,0,' + (0.42 * k) + ')'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = g; c.save(); c.translate(x, y); c.scale(1, ry / rx); c.translate(-x, -y);
+  ellipse(c, x, y, rx * k, rx * k); c.fill(); c.restore();
+}
 function drawPalm(c, x, y, s) {
   c.save(); c.translate(x, y); c.scale(s, s);
   c.strokeStyle = '#6b4a2a'; c.lineWidth = 14; c.lineCap = 'round';
@@ -213,6 +281,9 @@ RunnerGame.prototype.draw = function (c) {
   if (this.shake > 0) c.translate(rand(-8, 8) * this.shake, rand(-5, 5) * this.shake);
   this.drawBg(c);
   if (this.caveX !== null) this.drawGoal(c, this.caveX, this.ground);
+  /* sombras en el suelo */
+  for (var s = 0; s < this.obs.length; s++) sombraBlanda(c, this.obs[s].x + this.obs[s].w / 2 + 6, this.ground + 2, this.obs[s].w * 0.7, 9, 0);
+  if (this.state !== 'fin') sombraBlanda(c, this.px, this.ground + 2, 40, 10, this.h);
   for (var i = 0; i < this.obs.length; i++) this.drawObs(c, this.obs[i], this.ground);
   for (var j = 0; j < this.gems.length; j++) {
     var g = this.gems[j];
@@ -224,6 +295,10 @@ RunnerGame.prototype.draw = function (c) {
   if (this.state !== 'fin' && showP) drawCharacter(c, this.p.id, this.px, this.ground - this.h, this.charS, { t: this.t, pose: pose, noProp: true });
   var trexX = this.state === 'fallo' ? this.px - 150 : this.trexX;
   this.drawChaser(c, trexX, this.ground + 6, this.state !== 'intro', this.state === 'fallo');
+  /* luz cálida del atardecer y bordes un poco más oscuros */
+  var vg = c.createRadialGradient(640, 360, 320, 640, 380, 820);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(40,10,0,0.35)');
+  c.fillStyle = vg; c.fillRect(-20, -20, W + 40, H + 40);
   c.restore();
   var frac = this.state === 'meta' || this.state === 'fin' ? 1 : this.time / this.duration;
   var tx = this.txt;

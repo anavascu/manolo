@@ -201,6 +201,7 @@ function drawBuggyAtras(c, x, y, s, o) {
 function drawMotoAtras(c, x, y, s, o) {
   o = o || {};
   var inc = o.inclina || 0, col = o.color || '#e8352a', casco = o.casco || col, t = o.t || 0;
+  if (o.id) o.talla = 0.85 + 0.25 * clamp((CHARS[o.id].cm - 94) / 81, 0, 1);
   c.save(); c.translate(x, y); c.scale(s, s);
   sombraSuelo(c, 0, 2, 80, 16, 0.5);
   c.rotate(inc);
@@ -213,19 +214,41 @@ function drawMotoAtras(c, x, y, s, o) {
   c.fillStyle = col; c.beginPath(); c.moveTo(-34, -96); c.lineTo(34, -96); c.lineTo(22, -132); c.lineTo(-22, -132); c.closePath(); c.fill();
   c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(-26, -128, 52, 6);
   c.fillStyle = '#ff3b30'; rr(c, -14, -104, 28, 8, 3); c.fill();
-  /* piloto: piernas, espalda, brazos y casco */
+  /* piloto: piernas, espalda, brazos y casco (más grande o más pequeño según quién sea) */
+  if (o.talla) { c.translate(0, -96); c.scale(o.talla, o.talla); c.translate(0, 96); }
   c.fillStyle = '#1d1d24'; rr(c, -48, -128, 22, 46, 10); c.fill(); rr(c, 26, -128, 22, 46, 10); c.fill();
   c.fillStyle = col; c.beginPath(); c.moveTo(-40, -132); c.quadraticCurveTo(-48, -196, 0, -206); c.quadraticCurveTo(48, -196, 40, -132); c.closePath(); c.fill();
   c.fillStyle = '#fff'; c.fillRect(-6, -200, 12, 64);
   c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.moveTo(-40, -132); c.quadraticCurveTo(-44, -170, -30, -196); c.lineTo(-24, -136); c.closePath(); c.fill();
   c.fillStyle = col; rr(c, -62, -190, 20, 40, 9); c.fill(); rr(c, 42, -190, 20, 40, 9); c.fill();
   c.fillStyle = '#1d1d24'; ellipse(c, -54, -150, 10, 9); c.fill(); ellipse(c, 54, -150, 10, 9); c.fill();
+  /* el pelo de cada personaje asoma por debajo del casco */
+  var ch = o.id ? CHARS[o.id] : null;
+  if (ch) {
+    c.fillStyle = ch.hair;
+    if (ch.lashes) {
+      /* melena larga que ondea con el viento */
+      var ond = Math.sin(t * 9) * 6;
+      c.beginPath(); c.moveTo(-22, -206); c.quadraticCurveTo(-30, -170, -18 + ond, -150);
+      c.lineTo(18 + ond, -150); c.quadraticCurveTo(30, -170, 22, -206); c.closePath(); c.fill();
+      c.fillStyle = ch.hairHi; c.fillRect(-4 + ond * 0.5, -196, 6, 40);
+    } else {
+      c.beginPath(); c.moveTo(-24, -206); c.lineTo(-20, -194); c.lineTo(-10, -200); c.lineTo(0, -192); c.lineTo(10, -200); c.lineTo(20, -194); c.lineTo(24, -206); c.closePath(); c.fill();
+    }
+    c.fillStyle = ch.skin; rr(c, -9, -206, 18, 10, 4); c.fill();
+  }
   c.fillStyle = casco; ellipse(c, 0, -222, 30, 28); c.fill();
   c.fillStyle = 'rgba(255,255,255,0.45)'; ellipse(c, -10, -232, 10, 7, -0.5); c.fill();
   c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 2; ellipse(c, 0, -222, 30, 28); c.stroke();
   c.fillStyle = '#fff'; c.fillRect(-30, -220, 60, 5);
   if (o.nombre) text(c, o.nombre, 0, -170, 16, '#fff', { bold: true, stroke: 'rgba(0,0,0,0.6)', strokeW: 3 });
   c.restore();
+  /* retrato encima, para saber quién va en cada moto */
+  if (ch && o.retrato) {
+    var ry = y - 262 * s * (o.talla || 1) - 26;
+    c.fillStyle = '#fff'; ellipse(c, x, ry, 24, 24); c.fill();
+    drawPortrait(c, o.id, x, ry, 21, t);
+  }
 }
 function drawArbolParque(c, x, y, s, tipo) {
   c.save(); c.translate(x, y); c.scale(s, s);
@@ -577,14 +600,14 @@ MotosGame.prototype.crearPista = function () {
 MotosGame.prototype.reset = function () {
   this.pista = this.crearPista();
   this.vuelta = 1; this.pos = 2 * SEG + 10; this.x = 0; this.v = 0; this.despl = 0; this.inclina = 0;
-  this.puesto = 6; this.cuenta = 3.4; this.choque = 0; this.msg = ''; this.msgT = 0; this.acabado = false;
+  this.puesto = 5; this.puestoDicho = 5; this.tPend = 0; this.cuenta = 3.4; this.choque = 0; this.msg = ''; this.msgT = 0; this.acabado = false;
   /* rivales en la parrilla, delante de nosotros */
   var otros = [], k;
   for (k in CHARS) if (k !== this.p.id) otros.push(k);
   otros = shuffle(otros);
   var cols = ['#2f8ff0', '#16a085', '#f39c12', '#8e44ad', '#2c3e50'];
   this.rivales = [];
-  for (var i = 0; i < 5; i++) {
+  for (var i = 0; i < otros.length; i++) {
     var id = otros[i % otros.length];
     this.rivales.push({ id: id, nombre: CHARS[id].name, col: CHARS[id].color || cols[i], z: this.pos + 220 + i * 240, x: [-0.5, 0.5][i % 2],
       v: 0, vmax: this.vmax * this.vRival * rand(0.94, 1.06), fase: rand(0, 6) });
@@ -596,7 +619,7 @@ MotosGame.prototype.gems = function () { return this.state === 'fin' ? [5, 3, 2]
 MotosGame.prototype.largoCarrera = function () { return this.vueltas * this.pista.largo(); };
 MotosGame.prototype.label = function () {
   if (this.cuenta > 0) return '¡Atento a la salida!';
-  return 'Vuelta ' + Math.min(this.vuelta, this.vueltas) + ' de ' + this.vueltas + ' · Puesto ' + this.puesto + 'º de 6';
+  return 'Vuelta ' + Math.min(this.vuelta, this.vueltas) + ' de ' + this.vueltas + ' · Puesto ' + this.puesto + 'º de ' + (this.rivales.length + 1);
 };
 MotosGame.prototype.frac = function () { return clamp((this.pos - 2 * SEG) / this.largoCarrera(), 0, 1); };
 MotosGame.prototype.say = function (m) { this.msg = m; this.msgT = 1.1; };
@@ -649,7 +672,11 @@ MotosGame.prototype.step = function (dt) {
     if (r.z > this.pos) delante++;
   }
   var nuevo = 1 + delante;
-  if (nuevo < this.puesto && this.t - (this.tAdel || -9) > 2) { Sound.gem(); this.say('¡Adelantamiento!'); this.tAdel = this.t; }
+  /* solo se celebra un adelantamiento que dura (no los que se pierden enseguida) */
+  if (nuevo < this.puestoDicho) {
+    this.tPend += dt;
+    if (this.tPend > 0.8) { Sound.gem(); this.say('¡Adelantamiento!'); this.puestoDicho = nuevo; this.tPend = 0; }
+  } else { this.tPend = 0; if (nuevo > this.puestoDicho) this.puestoDicho = nuevo; }
   this.puesto = nuevo;
   /* vueltas */
   var v = Math.floor((this.pos - 2 * SEG) / Lp) + 1;
@@ -685,10 +712,10 @@ MotosGame.prototype.world = function (c) {
   }
   lista.sort(function (a, b) { return (a.y || 0) - (b.y || 0); });
   dibujarCosas(c, lista, t, function (c, o, x, y, esc, t) {
-    if (o.tipo === 'rival') drawMotoAtras(c, x, y, esc * 2.4, { color: o.r.col, t: t, inclina: Math.sin(t * 2 + o.r.fase) * 0.05, nombre: o.r.nombre });
+    if (o.tipo === 'rival') drawMotoAtras(c, x, y, esc * 2.4, { id: o.r.id, color: o.r.col, t: t, inclina: Math.sin(t * 2 + o.r.fase) * 0.05, nombre: o.r.nombre, retrato: esc * 2.4 > 0.35 });
     else drawCosaJardin(c, o, x, y, o.tipo === 'meta' ? esc : esc * 2.2, t);
   });
-  drawMotoAtras(c, 640, 700, 1.25, { color: CHARS[this.p.id].color || '#e8352a', inclina: this.inclina, t: t });
+  drawMotoAtras(c, 640, 700, 1.25, { id: this.p.id, nombre: this.p.name, color: CHARS[this.p.id].color || '#e8352a', inclina: this.inclina, t: t });
   if (this.msgT > 0) text(c, this.msg, 640, 210, 52, '#fff', { title: true, stroke: '#1b1b1b', strokeW: 8 });
   if (this.state === 'play' && this.L <= 1) {
     c.globalAlpha = 0.35;
