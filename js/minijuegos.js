@@ -651,20 +651,36 @@ RescueGame.prototype.update = function (dt) {
   }
 };
 RescueGame.prototype.draw = function (c) {
-  var g = c.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#4b5d78'); g.addColorStop(1, '#9fb3c8');
-  c.fillStyle = g; c.fillRect(0, 0, W, H);
-  c.fillStyle = '#6f8a6a';
-  c.beginPath(); c.moveTo(0, 520); c.quadraticCurveTo(300, 380, 640, 500); c.quadraticCurveTo(950, 400, W, 480); c.lineTo(W, H); c.lineTo(0, H); c.closePath(); c.fill();
-  c.fillStyle = 'rgba(60,70,90,0.9)';
+  VOLUMEN = true;
+  cielo3D(c, '#3c4d68', '#a9bccf', H, null, this.t);
+  /* colinas con niebla de lluvia entre ellas */
+  montes3D(c, [{ y: 440, alto: 120, col1: '#7f95a3', col2: '#93a8b4', f: 0.004 }, { y: 480, alto: 90, col1: '#6a8670', col2: '#7f9a80', f: 0.007 },
+    { y: this.ground - 4, alto: 70, col1: '#55764a', col2: '#668a55', f: 0.011 }], 0, '170,185,200');
+  /* casitas del pueblo a lo lejos */
+  for (var cs = 0; cs < 5; cs++) {
+    var hx = 520 + cs * 150, hy = 470 + (cs % 2) * 10;
+    c.fillStyle = 'rgba(90,100,115,0.75)'; c.fillRect(hx, hy - 30, 44, 30);
+    c.fillStyle = 'rgba(110,70,70,0.75)'; c.beginPath(); c.moveTo(hx - 6, hy - 30); c.lineTo(hx + 22, hy - 50); c.lineTo(hx + 50, hy - 30); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,220,120,0.8)'; c.fillRect(hx + 8, hy - 22, 8, 8); c.fillRect(hx + 26, hy - 22, 8, 8);
+  }
   for (var k = 0; k < 7; k++) {
     var cx = ((k * 220 + this.t * 15) % 1500) - 100;
-    ellipse(c, cx, 70, 90, 40); c.fill(); ellipse(c, cx + 60, 50, 70, 40); c.fill(); ellipse(c, cx - 60, 60, 60, 30); c.fill();
+    nube3D(c, cx, 62, 1.3, 'rgba(92,104,128,0.95)', 'rgba(50,58,78,0.95)');
   }
   if (Math.sin(this.t * 0.9) > 0.985) { c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(0, 0, W, H); }
-  c.fillStyle = '#4f7a35'; c.fillRect(0, this.ground - 6, W, H - this.ground + 6);
-  c.fillStyle = '#5f8f3d'; c.fillRect(0, this.ground - 6, W, 10);
-  drawTruck(c, 30, this.ground + 2, this.inTruck, this.t);
+  suelo3D(c, this.ground - 6, H, '#4a7333', '#5f8f3d', 0, { filas: 5 });
+  /* charcos que reflejan el cielo y en los que salpica la lluvia */
+  var charcos = [[420, this.ground + 30, 70], [860, this.ground + 70, 90], [1150, this.ground + 24, 50]];
+  for (var ch = 0; ch < charcos.length; ch++) {
+    var pg = c.createLinearGradient(0, charcos[ch][1] - 10, 0, charcos[ch][1] + 10);
+    pg.addColorStop(0, 'rgba(160,180,200,0.75)'); pg.addColorStop(1, 'rgba(90,110,135,0.75)');
+    c.fillStyle = pg; ellipse(c, charcos[ch][0], charcos[ch][1], charcos[ch][2], charcos[ch][2] * 0.16); c.fill();
+    var fr = (this.t * 1.7 + ch * 0.37) % 1;
+    c.strokeStyle = 'rgba(230,240,255,' + (0.6 * (1 - fr)) + ')'; c.lineWidth = 1.5;
+    ellipse(c, charcos[ch][0] + (ch - 1) * 18, charcos[ch][1], 4 + fr * 22, (4 + fr * 22) * 0.3); c.stroke();
+  }
+  c.fillStyle = 'rgba(0,0,0,0.25)'; ellipse(c, 150, this.ground + 6, 130, 12); c.fill();
+  conVolumen(c, 30, this.ground + 2, -10, -160, 260, 30, function (k) { drawTruck(k, 0, 0, this.inTruck, this.t); }.bind(this));
   c.strokeStyle = 'rgba(220,230,255,0.45)'; c.lineWidth = 2;
   c.beginPath();
   for (var r = 0; r < this.rain.length; r++) { var d = this.rain[r]; c.moveTo(d.x, d.y); c.lineTo(d.x - 4, d.y + 16); }
@@ -690,9 +706,13 @@ RescueGame.prototype.draw = function (c) {
     }
   }
   var pose = this.state === 'play' ? 'up' : 'up';
+  sombraBlanda(c, this.px, this.ground + 2, 46, 10, 0);
   drawCharacter(c, this.p.id, this.px, this.ground, this.charS, { t: this.t, pose: pose, facing: this.dir, noProp: true });
   drawBasket(c, this.px, this.ground + this.basketDy + 6, 104);
   if (this.p.id === 'ander') drawPuppy(c, this.px - this.dir * 60, this.ground, 0.8, { t: this.t, facing: this.dir, collar: '#2f7fd8' });
+  frente3D(c, 0, this.t, '#1d3318', '#2e4a26', 640);
+  luz3D(c, '10,20,40', 0.38);
+  VOLUMEN = false;
   miniHUD(c, this.saved / this.target, 'Cachorros a salvo: ' + this.saved + ' de ' + this.target, Math.floor(this.saved / 2), this.p, this.t);
   miniLives(c, this.maxMiss, this.missed);
   miniTries(c, this);
@@ -799,12 +819,15 @@ SkiGame.prototype.update = function (dt) {
 };
 function drawPine(c, x, y, s) {
   c.save(); c.translate(x, y); c.scale(s, s);
-  c.fillStyle = 'rgba(80,110,160,0.25)'; ellipse(c, 8, 2, 34, 8); c.fill();
+  c.fillStyle = 'rgba(80,110,160,0.28)';
+  c.beginPath(); c.moveTo(-30, 0); c.quadraticCurveTo(-60, 10, -90, 18); c.lineTo(-70, 26); c.quadraticCurveTo(-20, 14, 30, 4); c.closePath(); c.fill();
   c.fillStyle = '#6b4a2a'; c.fillRect(-6, -18, 12, 20);
   var lv = [[-42, -18, -70], [-34, -50, -100], [-24, -80, -128]];
   for (var i = 0; i < lv.length; i++) {
-    c.fillStyle = '#2e6b3a';
-    c.beginPath(); c.moveTo(lv[i][0], lv[i][1]); c.lineTo(-lv[i][0], lv[i][1]); c.lineTo(0, lv[i][2]); c.closePath(); c.fill();
+    c.fillStyle = '#245a30';
+    c.beginPath(); c.moveTo(lv[i][0], lv[i][1]); c.lineTo(0, lv[i][1] + 4); c.lineTo(0, lv[i][2]); c.closePath(); c.fill();
+    c.fillStyle = '#3a8048';
+    c.beginPath(); c.moveTo(0, lv[i][1] + 4); c.lineTo(-lv[i][0], lv[i][1]); c.lineTo(0, lv[i][2]); c.closePath(); c.fill();
     c.fillStyle = '#f7fbff';
     c.beginPath(); c.moveTo(lv[i][0] * 0.45, lv[i][2] + (lv[i][1] - lv[i][2]) * 0.45); c.lineTo(-lv[i][0] * 0.45, lv[i][2] + (lv[i][1] - lv[i][2]) * 0.45);
     c.lineTo(0, lv[i][2]); c.closePath(); c.fill();
@@ -812,14 +835,30 @@ function drawPine(c, x, y, s) {
   c.restore();
 }
 SkiGame.prototype.draw = function (c) {
-  var g = c.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#dbe9f7'); g.addColorStop(1, '#ffffff');
+  VOLUMEN = true;
+  var g = c.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#dde9f6');
   c.fillStyle = g; c.fillRect(0, 0, W, H);
+  /* bañeras de nieve (bultos) con su lado en sombra azulada: dan relieve a la pista */
+  var off = this.dist % 240;
+  for (var k = -1; k < 5; k++) {
+    for (var b = 0; b < 4; b++) {
+      var mx = ((b * 347 + k * 191) % 1180) + 50, my = k * 240 - off + (b % 2) * 120;
+      var mg = c.createRadialGradient(mx + 26, my - 18, 4, mx, my, 90);
+      mg.addColorStop(0, 'rgba(255,255,255,0.9)'); mg.addColorStop(0.55, 'rgba(200,218,240,0.35)'); mg.addColorStop(1, 'rgba(160,185,220,0)');
+      c.fillStyle = mg; ellipse(c, mx, my, 100, 46); c.fill();
+    }
+  }
   c.strokeStyle = 'rgba(150,180,215,0.35)'; c.lineWidth = 3;
-  var off = this.dist % 160;
-  for (var k = 0; k < 7; k++) {
-    var yy = k * 160 - off;
+  var off2 = this.dist % 160;
+  for (var k2 = 0; k2 < 7; k2++) {
+    var yy = k2 * 160 - off2;
     c.beginPath(); c.moveTo(0, yy); c.bezierCurveTo(300, yy - 40, 900, yy + 40, W, yy); c.stroke();
+  }
+  /* brillos de la nieve */
+  for (var bri = 0; bri < 24; bri++) {
+    var bx = (bri * 211) % W, by = ((bri * 137 - this.dist) % H + H) % H, al = 0.5 + 0.5 * Math.sin(this.t * 6 + bri);
+    c.fillStyle = 'rgba(255,255,255,' + al + ')'; c.fillRect(bx - 1, by - 4, 2, 8); c.fillRect(bx - 4, by - 1, 8, 2);
   }
   c.strokeStyle = 'rgba(140,165,200,0.6)'; c.lineWidth = 3;
   for (var side = -1; side <= 1; side += 2) {
@@ -846,11 +885,21 @@ SkiGame.prototype.draw = function (c) {
     if (!drawn && o.y > this.py) { this.drawSkier(c); drawn = true; }
     if (o.k === 'pino') drawPine(c, o.x, o.y, 0.9);
     else if (o.k === 'roca') {
-      c.fillStyle = '#8d9aa8'; ellipse(c, o.x, o.y - 12, 30, 18); c.fill();
+      c.fillStyle = 'rgba(80,110,160,0.3)'; ellipse(c, o.x - 14, o.y + 2, 40, 9); c.fill();
+      var rg = c.createRadialGradient(o.x + 8, o.y - 22, 3, o.x, o.y - 12, 34);
+      rg.addColorStop(0, '#c3ccd6'); rg.addColorStop(1, '#5d6a78');
+      c.fillStyle = rg; ellipse(c, o.x, o.y - 12, 30, 18); c.fill();
       c.fillStyle = '#f7fbff'; ellipse(c, o.x - 4, o.y - 24, 20, 8); c.fill();
     } else drawGem(c, o.x, o.y - 20 + Math.sin(this.t * 4 + o.x) * 4, 16, '#ff4fa3');
   }
   if (!drawn) this.drawSkier(c);
+  /* bordes de la pista con bosque nevado y luz fría */
+  var bl = c.createLinearGradient(0, 0, 90, 0); bl.addColorStop(0, 'rgba(40,70,60,0.55)'); bl.addColorStop(1, 'rgba(40,70,60,0)');
+  c.fillStyle = bl; c.fillRect(0, 0, 90, H);
+  var br = c.createLinearGradient(W, 0, W - 90, 0); br.addColorStop(0, 'rgba(40,70,60,0.55)'); br.addColorStop(1, 'rgba(40,70,60,0)');
+  c.fillStyle = br; c.fillRect(W - 90, 0, 90, H);
+  luz3D(c, '20,40,80', 0.3);
+  VOLUMEN = false;
   miniHUD(c, this.finishY !== null ? 1 : this.time / this.duration, '¡Baja hasta la meta!', this.got, this.p, this.t);
   miniLives(c, this.maxHits, this.hits);
   miniTries(c, this);
@@ -876,6 +925,7 @@ SkiGame.prototype.drawSkier = function (c) {
     }
     return;
   }
+  c.fillStyle = 'rgba(80,110,160,0.3)'; ellipse(c, x - 16, y + 4, 34, 8); c.fill();
   var ang = Math.atan2(this.v, this.dir * this.lat);
   c.save(); c.translate(x, y); c.rotate(ang - Math.PI / 2);
   c.fillStyle = '#d63031';

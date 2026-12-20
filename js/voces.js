@@ -68,6 +68,8 @@ var VOCES = {
 "Has superado «Buggy loco en el jardín».": "voz/fb71b19561cf.mp3",
 "Gran Premio de motos": "voz/fd27a7b9fda4.mp3",
 "Has superado «Gran Premio de motos».": "voz/965508a81058.mp3",
+"Las ciruelas de Bambina": "voz/e5c72bbe164a.mp3",
+"Has superado «Las ciruelas de Bambina».": "voz/45851a886349.mp3",
 "Los tres cocos": "voz/af75dd59863a.mp3",
 "Has superado «Los tres cocos».": "voz/49e6e018fbc1.mp3",
 "Las adivinanzas de Manolo": "voz/c1a8c77ae4b6.mp3",
@@ -83,6 +85,8 @@ var VOCES = {
 "¡Trampa! Arenas movedizas": "voz/941e3130c1e6.mp3",
 "¡Trampa! Monos traviesos": "voz/78081511f1b6.mp3",
 "¡Trampa! Lianas enredadas": "voz/c35f9c311fc7.mp3",
+"Sube a la escalera, que el árbol está lleno: ¡ciruelas moradas para Bambina, qué rico y qué bueno!": "voz/2b22037c5c17.mp3",
+"Moradas sí, las verdes no: ¡y si viene una avispa, la esquivo yo!": "voz/ab55cfce30f5.mp3",
 "Rampas, gnomos y un cubo de colores: ¡conduce el buggy entre las flores!": "voz/0e9c6c10ce7c.mp3",
 "Ruedas gordas y motor a tope: ¡salta las rampas al galope!": "voz/510bb9f570cc.mp3",
 "Casco puesto y motor rugiendo: ¡adelanta a todos, que vas corriendo!": "voz/1d7ddca79266.mp3",
@@ -376,6 +380,9 @@ var VOCES = {
 "¡Qué salto!": "voz/88232c9b7dfc.mp3",
 "¡Última vuelta!": "voz/16882b79626a.mp3",
 "¡Adelantamiento!": "voz/d169f67f470b.mp3",
+"¡Esa está verde!": "voz/d6496fb12fd5.mp3",
+"¡Cuidado, una avispa!": "voz/c5148ad72ee7.mp3",
+"¡Gracias!": "voz/a2bd8b332aba.mp3",
 "¡Un cofre del tesoro! Ganas 3 huevos de chocolate.": "voz/71cd2f7f3ba1.mp3",
 "¡Una liana mágica te columpia hacia delante! Avanzas 2 casillas.": "voz/f6c605b860a6.mp3",
 "¡Manolo te lleva volando! Avanzas 3 casillas.": "voz/478aa15ac880.mp3",
@@ -484,5 +491,9 @@ var VOCES = {
 "¡Carrera de motos en el circuito! La moto acelera sola: tú solo giras con las flechas (o tocando a un lado de la pantalla).": "voz/92859e3d1c3d.mp3",
 "En las curvas, la moto se va hacia fuera: ¡gira hacia dentro para no salirte a la hierba! Adelanta a los demás y llega entre los tres primeros.": "voz/643ef603da7c.mp3",
 "¡Fuera del podio!": "voz/34fbc3ccec4f.mp3",
-"¡Al podio!": "voz/a2d6dad592fa.mp3"
+"¡Al podio!": "voz/a2d6dad592fa.mp3",
+"¡Vamos a ayudar a Bambina, la vecina de al lado, a coger las ciruelas de su árbol! Desde la escalera, el palo de coger ciruelas se mueve solo de un lado a otro.": "voz/c3485a0d2caa.mp3",
+"Pulsa cuando apunte a una ciruela morada y el palo se estirará para cogerla. ¡Las verdes todavía no, y cuidado con las avispas!": "voz/ea160b4f6cde.mp3",
+"¡Se acabaron los corazones!": "voz/739173154116.mp3",
+"¡Cesta llena!": "voz/5a6d0a59fe2f.mp3"
 };

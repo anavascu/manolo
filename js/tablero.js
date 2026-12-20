@@ -26,6 +26,7 @@ var TIPOS = {
   carrera: { nombre: 'Ready, set, go!', color: '#f2b632', borde: '#8a6510' },
   buggy: { nombre: 'Buggy loco en el jardín', color: '#a86b32', borde: '#5c3714' },
   motos: { nombre: 'Gran Premio de motos', color: '#fd9644', borde: '#9c4f12' },
+  ciruelas: { nombre: 'Las ciruelas de Bambina', color: '#8e44ad', borde: '#4a1d5c' },
   trilero: { nombre: 'Los tres cocos', color: '#7d3c98', borde: '#f4d03f', enigma: true },
   adivinanzas: { nombre: 'Las adivinanzas de Manolo', color: '#7d3c98', borde: '#f4d03f', enigma: true },
   detective: { nombre: '¿Quién se llevó el huevo de oro?', color: '#7d3c98', borde: '#f4d03f', enigma: true },
@@ -38,6 +39,8 @@ var TIPOS = {
   lianas: { nombre: 'Lianas enredadas', corto: 'Pierdes un turno', color: '#c0392b', borde: '#6e1a12', trampa: true }
 };
 var RIMAS = {
+  ciruelas: ['Sube a la escalera, que el árbol está lleno: ¡ciruelas moradas para Bambina, qué rico y qué bueno!',
+    'Moradas sí, las verdes no: ¡y si viene una avispa, la esquivo yo!'],
   buggy: ['Rampas, gnomos y un cubo de colores: ¡conduce el buggy entre las flores!',
     'Ruedas gordas y motor a tope: ¡salta las rampas al galope!'],
   motos: ['Casco puesto y motor rugiendo: ¡adelanta a todos, que vas corriendo!',
@@ -147,7 +150,7 @@ function buildPath(n) {
 }
 
 var PRUEBAS = ['trex', 'cachorros', 'esqui', 'pesca', 'lagartijas', 'cangrejos', 'halloween', 'natacion', 'bici', 'patinaje', 'ballet',
-  'bolas', 'jungla', 'piratas', 'carrera', 'buggy', 'motos'];
+  'bolas', 'jungla', 'piratas', 'carrera', 'buggy', 'motos', 'ciruelas'];
 /* Casillas de enigma (moradas): pruebas para pensar. Una de cada tres pruebas del camino es un enigma. */
 var ENIGMAS = ['trilero', 'adivinanzas', 'detective', 'loro', 'cambio'];
 /* ---------- Partida guardada (en el propio aparato: tele, móvil u ordenador) ---------- */
@@ -350,6 +353,7 @@ function drawTipoIcon(c, tipo, x, y, s) {
   else if (tipo === 'carrera') drawMedalIcon(c, x, y, s);
   else if (tipo === 'buggy') drawBuggyIcon(c, x, y, s);
   else if (tipo === 'motos') drawBanderaIcon(c, x, y, s);
+  else if (tipo === 'ciruelas') drawCiruela(c, x, y + s * 0.25, s * 0.85, 1, 0);
   else if (tipo === 'trilero') drawCocoIcon(c, x, y, s);
   else if (tipo === 'adivinanzas') { setFont(c, s * 2.3, true, true); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffe680'; c.fillText('?', x, y + s * 0.15); }
   else if (tipo === 'detective') drawLupa(c, x, y, s);
