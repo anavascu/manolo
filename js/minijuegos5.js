@@ -479,7 +479,8 @@ BuggyGame.prototype.step = function (dt) {
   this.x -= seg.curva * 0.0018 * (this.v / 1000) * dt * 1.5 * (aire ? 0.5 : 1);
   this.x = clamp(this.x, -1.8, 1.8);
   this.inclina += ((d * 0.08 - seg.curva * 0.01) - this.inclina) * Math.min(1, dt * 6);
-  this.despl += seg.curva * this.v * dt * 0.0006;
+  /* el fondo gira con las curvas, pero despacio (si va rápido, marea) */
+  this.despl += seg.curva * this.v * dt * 0.00003;
   this.rueda += this.v * dt / 160;
   /* salto */
   if (aire || this.valto > 0) {
