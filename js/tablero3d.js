@@ -213,30 +213,30 @@ function drawHuevoCentro(c, t) {
   c.fillStyle = 'rgba(80,50,0,0.3)'; ellipse(c, top.x, top.y, 24 - Math.sin(t * 2) * 2, 9); c.fill();
   drawHuevoOro(c, gp.x, gp.y, 34, t);
 }
-/* Dado con volumen: arriba se ve el número que ha salido. */
+/* Dado visto casi desde arriba: la cara de arriba (la que ha salido) se ve grande y clara,
+   y debajo asoma un poco la cara de delante para dar volumen. */
 function drawDado3D(c, x, y, s, face, rot) {
+  var L = s * 1.6, h = L / 2, fr = s * 0.34, r = L * 0.18;
   c.save(); c.translate(x, y); c.rotate(rot || 0);
-  c.fillStyle = 'rgba(0,0,0,0.3)'; ellipse(c, 0, s * 1.05, s * 1.0, s * 0.3); c.fill();
-  function cara(pts, col) { c.fillStyle = col; c.beginPath(); c.moveTo(pts[0][0] * s, pts[0][1] * s); for (var i = 1; i < pts.length; i++) c.lineTo(pts[i][0] * s, pts[i][1] * s); c.closePath(); c.fill(); }
-  var L = [[-0.87, -0.5], [0, 0], [0, 1], [-0.87, 0.5]], R = [[0.87, -0.5], [0, 0], [0, 1], [0.87, 0.5]], T = [[-0.87, -0.5], [0, -1], [0.87, -0.5], [0, 0]];
-  cara(L, '#e6e1d8'); cara(R, '#cfc8bb'); cara(T, '#ffffff');
-  c.strokeStyle = 'rgba(0,0,0,0.12)'; c.lineWidth = 2;
-  /* puntos de una cara: o = esquina, u y v = lados (en unidades del dado) */
-  var PIPS = { 1: [[0.5, 0.5]], 2: [[0.25, 0.25], [0.75, 0.75]], 3: [[0.25, 0.25], [0.5, 0.5], [0.75, 0.75]],
-    4: [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]], 5: [[0.25, 0.25], [0.75, 0.25], [0.5, 0.5], [0.25, 0.75], [0.75, 0.75]],
-    6: [[0.25, 0.22], [0.75, 0.22], [0.25, 0.5], [0.75, 0.5], [0.25, 0.78], [0.75, 0.78]] };
-  function puntos(n, o, u, v, col, rx, ry) {
-    var ps = PIPS[n] || PIPS[1];
-    c.fillStyle = col;
-    for (var i = 0; i < ps.length; i++) {
-      var px = o[0] + u[0] * ps[i][0] + v[0] * ps[i][1], py = o[1] + u[1] * ps[i][0] + v[1] * ps[i][1];
-      ellipse(c, px * s, py * s, rx * s, ry * s); c.fill();
-    }
+  c.fillStyle = 'rgba(0,0,0,0.28)'; ellipse(c, 0, h + fr + 6, h * 1.05, s * 0.18); c.fill();
+  /* cara de delante */
+  var gf = c.createLinearGradient(0, -h, 0, h + fr);
+  gf.addColorStop(0, '#d8d1c3'); gf.addColorStop(1, '#b9b0a0');
+  c.fillStyle = gf; rr(c, -h, -h + fr, L, L, r); c.fill();
+  /* cara de arriba */
+  var gt = c.createLinearGradient(-h, -h, h, h);
+  gt.addColorStop(0, '#ffffff'); gt.addColorStop(1, '#ece6da');
+  c.fillStyle = gt; rr(c, -h, -h, L, L, r); c.fill();
+  c.strokeStyle = 'rgba(0,0,0,0.12)'; c.lineWidth = 2; rr(c, -h, -h, L, L, r); c.stroke();
+  var P = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]],
+    5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] }[face] || [[0, 0]];
+  var d = L * 0.27, pr = L * (face === 1 ? 0.13 : 0.095);
+  for (var i = 0; i < P.length; i++) {
+    var px = P[i][0] * d, py = P[i][1] * d;
+    var pg = c.createRadialGradient(px - pr * 0.3, py - pr * 0.3, pr * 0.1, px, py, pr);
+    pg.addColorStop(0, face === 1 ? '#ff6b6b' : '#4a4a5e'); pg.addColorStop(1, face === 1 ? '#c1121f' : '#16161f');
+    c.fillStyle = pg; ellipse(c, px, py, pr, pr); c.fill();
   }
-  /* arriba: el número que ha salido; a los lados, caras que lo acompañan */
-  puntos(face, [-0.87, -0.5], [0.87, -0.5], [0.87, 0.5], face === 1 ? '#e63946' : '#2b2b3a', 0.12, 0.07);
-  puntos(7 - (face % 6 + 1), [-0.87, -0.5], [0.87, 0.5], [0, 1], '#2b2b3a', 0.07, 0.1);
-  puntos(face % 6 + 1, [0, 0], [0.87, -0.5], [0, 1], '#2b2b3a', 0.07, 0.1);
   c.restore();
 }
 
@@ -402,7 +402,7 @@ BoardScene.prototype.drawRight = function (c) {
   text(c, p.name, 1133, 86, fitSize(c, p.name, 230, 38, true), shade(col, -0.2), { title: true });
   var shake = this.state === 'tirando' ? Math.sin(t * 40) * 6 : 0;
   var salto = this.state === 'tirando' ? Math.abs(Math.sin(this.st * 9)) * 18 : 0;
-  drawDado3D(c, 1133 + shake, 188 - salto, 56, this.dieFace, this.dieRot);
+  drawDado3D(c, 1133 + shake, 178 - salto, 60, this.dieFace, this.dieRot);
   if (this.state === 'espera') drawBtn(c, this.btn, true, t);
   else textBlock(c, this.info, 1133, 300, 228, 22, '#2d3a2a', { maxLines: 4 });
   /* qué hay en el tablero */
