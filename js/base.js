@@ -188,7 +188,7 @@ window.addEventListener('keyup', function (e) {
 });
 /* Soltar el botón (para los juegos de mantener pulsado). */
 function onRelease() { if (Game.scene && Game.scene.onRelease) Game.scene.onRelease(); }
-window.addEventListener('blur', function () { Keys = {}; });
+window.addEventListener('blur', function () { Keys = {}; Puntero.abajo = false; });
 window.addEventListener('keydown', function (e) {
   var k = keyName(e);
   Keys[k] = true;
@@ -203,8 +203,20 @@ window.addEventListener('keydown', function (e) {
 });
 
 var MUTE = { x: 1238, y: 38 };
+/* Dónde se está tocando la pantalla (para conducir manteniendo el dedo a un lado). */
+var Puntero = { abajo: false, x: 0, y: 0 };
+function moverPuntero(cx, cy) { Puntero.x = (cx - view.ox) / view.scale; Puntero.y = (cy - view.oy) / view.scale; }
+/* -1 izquierda, 1 derecha, 0 recto: flechas (teclado o mando) o dedo en una mitad de la pantalla. */
+function direccion() {
+  var d = 0;
+  if (Keys.ArrowLeft) d -= 1;
+  if (Keys.ArrowRight) d += 1;
+  if (!d && Puntero.abajo) d = Puntero.x < W / 2 ? -1 : 1;
+  return d;
+}
 function onPointer(cx, cy) {
   Sound.unlock();
+  moverPuntero(cx, cy); Puntero.abajo = true;
   var p = { x: (cx - view.ox) / view.scale, y: (cy - view.oy) / view.scale };
   if (Math.abs(p.x - MUTE.x) < 34 && Math.abs(p.y - MUTE.y) < 34) { Sound.toggle(); return; }
   var s = Game.scene;
@@ -214,15 +226,17 @@ function onPointer(cx, cy) {
 }
 if (window.PointerEvent) {
   canvas.addEventListener('pointerdown', function (e) { e.preventDefault(); onPointer(e.clientX, e.clientY); });
-  window.addEventListener('pointerup', onRelease);
-  window.addEventListener('pointercancel', onRelease);
+  window.addEventListener('pointermove', function (e) { if (Puntero.abajo) moverPuntero(e.clientX, e.clientY); });
+  window.addEventListener('pointerup', function () { Puntero.abajo = false; onRelease(); });
+  window.addEventListener('pointercancel', function () { Puntero.abajo = false; onRelease(); });
 } else {
   canvas.addEventListener('touchstart', function (e) {
     e.preventDefault(); var t = e.changedTouches[0]; onPointer(t.clientX, t.clientY);
   }, { passive: false });
   canvas.addEventListener('mousedown', function (e) { onPointer(e.clientX, e.clientY); });
-  window.addEventListener('touchend', onRelease);
-  window.addEventListener('mouseup', onRelease);
+  canvas.addEventListener('touchmove', function (e) { var t = e.changedTouches[0]; moverPuntero(t.clientX, t.clientY); }, { passive: true });
+  window.addEventListener('touchend', function () { Puntero.abajo = false; onRelease(); });
+  window.addEventListener('mouseup', function () { Puntero.abajo = false; onRelease(); });
 }
 
 /* Navegación por menús con flechas. Devuelve el nuevo índice o -1. */
@@ -358,18 +372,63 @@ var Particles = {
 };
 
 /* ---------- Iconos ---------- */
+/* Huevo de chocolate (el premio del juego), medio envuelto en papel de colores.
+   Se sigue llamando drawGem porque antes el premio eran gemas. */
+var PAPEL_HUEVO = { '#2ee6c9': '#f4c430', '#27d3c3': '#f4c430' };
 function drawGem(c, x, y, r, col) {
-  col = col || '#27d3c3';
+  var papel = PAPEL_HUEVO[col] || col || '#f4c430', w = r * 0.8, h = r * 1.02;
+  c.save(); c.translate(x, y + r * 0.05);
+  function huevo() { c.beginPath(); c.moveTo(0, -h); c.bezierCurveTo(w * 0.95, -h, w * 1.05, h * 0.25, w, h * 0.35);
+    c.bezierCurveTo(w * 0.9, h * 0.95, -w * 0.9, h * 0.95, -w, h * 0.35); c.bezierCurveTo(-w * 1.05, h * 0.25, -w * 0.95, -h, 0, -h); c.closePath(); }
+  huevo();
+  var g = c.createRadialGradient(-w * 0.35, -h * 0.4, r * 0.05, 0, 0, r * 1.1);
+  g.addColorStop(0, '#a0643a'); g.addColorStop(0.55, '#6b3b1c'); g.addColorStop(1, '#3d1f0c');
+  c.fillStyle = g; c.fill();
+  c.lineWidth = Math.max(1, r * 0.08); c.strokeStyle = 'rgba(40,18,5,0.6)'; c.stroke();
+  /* papel brillante en la mitad de abajo, con el borde en zigzag */
+  c.save(); huevo(); c.clip();
+  c.beginPath(); c.moveTo(-w * 1.2, h * 1.2);
+  for (var i = 0; i <= 8; i++) c.lineTo(-w * 1.2 + i * w * 0.3, h * 0.05 + (i % 2 ? -h * 0.14 : h * 0.02));
+  c.lineTo(w * 1.2, h * 1.2); c.closePath();
+  var pg = c.createLinearGradient(-w, 0, w, 0);
+  pg.addColorStop(0, papel); pg.addColorStop(0.35, '#fffbe6'); pg.addColorStop(0.5, papel); pg.addColorStop(1, 'rgba(0,0,0,0.25)');
+  c.fillStyle = papel; c.fill(); c.fillStyle = pg; c.globalAlpha = 0.55; c.fill(); c.globalAlpha = 1;
+  c.restore();
+  /* brillo */
+  c.fillStyle = 'rgba(255,240,220,0.55)';
+  c.beginPath(); c.ellipse(-w * 0.38, -h * 0.45, w * 0.16, h * 0.26, -0.4, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+/* El huevo de oro gigante del centro del tablero. */
+function drawHuevoOro(c, x, y, r, t) {
+  t = t || 0;
+  var w = r * 0.8, h = r * 1.02;
   c.save(); c.translate(x, y);
-  c.beginPath();
-  c.moveTo(-r, -r * 0.3); c.lineTo(-r * 0.55, -r * 0.8); c.lineTo(r * 0.55, -r * 0.8); c.lineTo(r, -r * 0.3); c.lineTo(0, r);
-  c.closePath();
-  c.fillStyle = col; c.fill();
-  c.lineWidth = Math.max(1, r * 0.1); c.strokeStyle = 'rgba(0,0,0,0.35)'; c.stroke();
-  c.fillStyle = 'rgba(255,255,255,0.5)';
-  c.beginPath(); c.moveTo(-r * 0.55, -r * 0.8); c.lineTo(-r * 0.2, -r * 0.3); c.lineTo(-r, -r * 0.3); c.closePath(); c.fill();
-  c.fillStyle = 'rgba(255,255,255,0.25)';
-  c.beginPath(); c.moveTo(-r * 0.2, -r * 0.3); c.lineTo(r * 0.25, -r * 0.3); c.lineTo(0, r); c.closePath(); c.fill();
+  var gl = c.createRadialGradient(0, 0, r * 0.3, 0, 0, r * 2.2);
+  gl.addColorStop(0, 'rgba(255,220,100,0.55)'); gl.addColorStop(1, 'rgba(255,220,100,0)');
+  c.fillStyle = gl; c.fillRect(-r * 2.2, -r * 2.2, r * 4.4, r * 4.4);
+  c.beginPath(); c.moveTo(0, -h); c.bezierCurveTo(w * 0.95, -h, w * 1.05, h * 0.25, w, h * 0.35);
+  c.bezierCurveTo(w * 0.9, h * 0.95, -w * 0.9, h * 0.95, -w, h * 0.35); c.bezierCurveTo(-w * 1.05, h * 0.25, -w * 0.95, -h, 0, -h); c.closePath();
+  var g = c.createRadialGradient(-w * 0.35, -h * 0.4, r * 0.05, 0, h * 0.1, r * 1.15);
+  g.addColorStop(0, '#fff6c4'); g.addColorStop(0.3, '#ffd84a'); g.addColorStop(0.75, '#d99a14'); g.addColorStop(1, '#8a5a06');
+  c.fillStyle = g; c.fill();
+  c.lineWidth = Math.max(1, r * 0.06); c.strokeStyle = '#7a4f05'; c.stroke();
+  /* franjas decoradas */
+  c.save(); c.clip();
+  c.strokeStyle = 'rgba(160,30,60,0.85)'; c.lineWidth = r * 0.12;
+  c.beginPath(); c.moveTo(-w * 1.1, -h * 0.05); c.quadraticCurveTo(0, h * 0.12, w * 1.1, -h * 0.05); c.stroke();
+  c.strokeStyle = 'rgba(30,110,170,0.85)'; c.lineWidth = r * 0.06;
+  c.beginPath(); c.moveTo(-w * 1.1, h * 0.22); c.quadraticCurveTo(0, h * 0.38, w * 1.1, h * 0.22); c.stroke();
+  c.fillStyle = '#fff3b0';
+  for (var i = -2; i <= 2; i++) { c.beginPath(); c.arc(i * w * 0.38, h * 0.08 + Math.abs(i) * -h * 0.02, r * 0.05, 0, Math.PI * 2); c.fill(); }
+  c.restore();
+  c.fillStyle = 'rgba(255,255,255,0.7)';
+  c.beginPath(); c.ellipse(-w * 0.38, -h * 0.45, w * 0.15, h * 0.25, -0.4, 0, Math.PI * 2); c.fill();
+  for (var k = 0; k < 4; k++) {
+    var a = t * 1.3 + k * 1.57; c.globalAlpha = 0.5 + 0.5 * Math.sin(t * 4 + k);
+    drawStar(c, Math.cos(a) * r * 1.25, Math.sin(a) * r * 1.1, r * 0.13, '#fff');
+  }
+  c.globalAlpha = 1;
   c.restore();
 }
 function drawStar(c, x, y, r, col) {
@@ -440,34 +499,87 @@ function drawLeaf(c, x, y, len, ang, col) {
   c.restore();
 }
 
+/* Aclara (f > 0) u oscurece (f < 0) un color #rrggbb. */
+function shade(hex, f) {
+  if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return hex;
+  var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  function m(v) { return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }
+  return 'rgb(' + m(r) + ',' + m(g) + ',' + m(b) + ')';
+}
+
 /* ---------- Fondos y paneles ---------- */
-var JUNGLE_LEAVES = null;
-function drawJungleBg(c, t) {
-  var g = c.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#24451a'); g.addColorStop(0.5, '#3f6e27'); g.addColorStop(1, '#173011');
+/* Paisaje con profundidad: cielo con sol, montañas con bruma, árboles lejanos y un prado. */
+function drawPaisaje(c) {
+  var g = c.createLinearGradient(0, 0, 0, 320);
+  g.addColorStop(0, '#5fa8d8'); g.addColorStop(0.55, '#bfe3e8'); g.addColorStop(1, '#f6e3b0');
   c.fillStyle = g; c.fillRect(0, 0, W, H);
-  c.save(); c.globalAlpha = 0.07; c.fillStyle = '#fff6c0';
-  for (var i = 0; i < 5; i++) {
-    var x = 220 + i * 240 + Math.sin(t * 0.3 + i) * 20;
-    c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 90, 0); c.lineTo(x - 110, H); c.lineTo(x - 260, H); c.closePath(); c.fill();
+  var sg = c.createRadialGradient(1010, 70, 10, 1010, 70, 260);
+  sg.addColorStop(0, 'rgba(255,250,220,1)'); sg.addColorStop(0.2, 'rgba(255,240,180,0.7)'); sg.addColorStop(1, 'rgba(255,240,180,0)');
+  c.fillStyle = sg; c.fillRect(700, 0, 580, 400);
+  var capas = [['#8fb9b4', 150, 0.6], ['#6e9e86', 185, 0.8], ['#4f8463', 215, 1]];
+  for (var i = 0; i < capas.length; i++) {
+    c.fillStyle = capas[i][0]; c.beginPath(); c.moveTo(0, H);
+    for (var x = 0; x <= W; x += 20) c.lineTo(x, capas[i][1] - 40 * capas[i][2] * (0.5 + 0.5 * Math.sin(x * 0.008 + i * 2)) - 25 * Math.sin(x * 0.021 + i));
+    c.lineTo(W, H); c.closePath(); c.fill();
   }
+  for (var k = 0; k < 40; k++) {
+    var tx = k * 34 + (k % 3) * 7, ty = 232 + (k % 4) * 4;
+    var rg = c.createRadialGradient(tx - 6, ty - 8, 2, tx, ty, 30);
+    rg.addColorStop(0, '#5f9e4a'); rg.addColorStop(1, '#2f5f2a');
+    c.fillStyle = rg; ellipse(c, tx, ty, 30, 24); c.fill();
+  }
+  var pg = c.createLinearGradient(0, 250, 0, H);
+  pg.addColorStop(0, '#5f9a3a'); pg.addColorStop(0.5, '#4b8a2c'); pg.addColorStop(1, '#2e6520');
+  c.fillStyle = pg; c.fillRect(0, 252, W, H - 252);
+  /* manchas de hierba que se hacen más grandes al acercarse */
+  for (var m = 0; m < 70; m++) {
+    var u = ((m * 0.618) % 1), y = 262 + Math.pow(u, 1.6) * 460, r = 10 + (y - 250) * 0.12, mx = (m * 197) % W;
+    var mg = c.createRadialGradient(mx, y, 0, mx, y, r);
+    var col = m % 2 ? 'rgba(150,200,90,' : 'rgba(30,70,25,';
+    mg.addColorStop(0, col + '0.35)'); mg.addColorStop(1, col + '0)');
+    c.fillStyle = mg; c.fillRect(mx - r, y - r, r * 2, r * 2);
+  }
+}
+/* Palmera vista de lado, para los bordes de las pantallas. */
+function drawPalmeraLado(c, x, y, k, t, v) {
+  var sw = Math.sin(t * 0.8 + v * 6) * 0.04;
+  c.fillStyle = 'rgba(0,0,0,0.3)'; ellipse(c, x + 10 * k, y + 4 * k, 44 * k, 14 * k); c.fill();
+  c.save(); c.translate(x, y); c.scale(k, k); c.rotate(sw);
+  var tg = c.createLinearGradient(-8, 0, 8, 0); tg.addColorStop(0, '#5a3c22'); tg.addColorStop(0.5, '#a07a4a'); tg.addColorStop(1, '#4a3019');
+  c.fillStyle = tg; c.beginPath(); c.moveTo(-7, 0); c.quadraticCurveTo(-2, -60, 6, -118); c.lineTo(12, -116); c.quadraticCurveTo(6, -60, 7, 0); c.closePath(); c.fill();
+  for (var i = 0; i < 7; i++) {
+    var a = -Math.PI / 2 + (i - 3) * 0.55 + Math.sin(t + i) * 0.03;
+    c.save(); c.translate(8, -118); c.rotate(a);
+    var lg = c.createLinearGradient(0, -10, 0, 10); lg.addColorStop(0, '#7ccf4f'); lg.addColorStop(1, '#2f7a28');
+    c.fillStyle = lg; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(40, -18, 80, 12); c.quadraticCurveTo(40, 4, 0, 0); c.fill();
+    c.restore();
+  }
+  c.fillStyle = '#6b4a20'; ellipse(c, 5, -112, 6, 6); c.fill(); ellipse(c, 13, -110, 6, 6); c.fill();
   c.restore();
-  if (!JUNGLE_LEAVES) {
-    JUNGLE_LEAVES = [];
-    var cols = ['#2c5a1e', '#3b7a26', '#1f4416', '#4f8f2e'];
-    for (var k = 0; k < 52; k++) {
-      var side = k % 4, lx, ly;
-      if (side === 0) { lx = rand(-40, 1320); ly = rand(-40, 50); }
-      else if (side === 1) { lx = rand(-40, 1320); ly = rand(670, 760); }
-      else if (side === 2) { lx = rand(-50, 60); ly = rand(0, 720); }
-      else { lx = rand(1220, 1330); ly = rand(0, 720); }
-      JUNGLE_LEAVES.push({ x: lx, y: ly, len: rand(90, 180), ang: Math.atan2(360 - ly, 640 - lx) + rand(-0.7, 0.7), col: pick(cols), ph: rand(0, 6) });
-    }
+}
+var FONDO_CACHE = null, FONDO_K = 0;
+function drawJungleBg(c, t) {
+  /* lo que no se mueve se pinta una vez en un lienzo aparte */
+  var kk = Math.min(2, Math.max(1, view.dpr * view.scale));
+  if (!FONDO_CACHE || Math.abs(FONDO_K - kk) > 0.01) {
+    var cv = document.createElement('canvas');
+    cv.width = Math.round(W * kk); cv.height = Math.round(H * kk);
+    var cc = cv.getContext('2d'); cc.scale(kk, kk);
+    drawPaisaje(cc);
+    var vg = cc.createRadialGradient(640, 380, 300, 640, 380, 820);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,10,0,0.4)');
+    cc.fillStyle = vg; cc.fillRect(0, 0, W, H);
+    FONDO_CACHE = cv; FONDO_K = kk;
   }
-  for (var j = 0; j < JUNGLE_LEAVES.length; j++) {
-    var l = JUNGLE_LEAVES[j];
-    drawLeaf(c, l.x, l.y, l.len, l.ang + Math.sin(t * 0.8 + l.ph) * 0.05, l.col);
-  }
+  c.drawImage(FONDO_CACHE, 0, 0, W, H);
+  /* palmeras que se mecen a los lados */
+  drawPalmeraLado(c, 60, 560, 2.2, t, 0.1); drawPalmeraLado(c, 170, 470, 1.4, t, 0.5);
+  drawPalmeraLado(c, 1230, 580, 2.3, t, 0.8); drawPalmeraLado(c, 1110, 480, 1.3, t, 0.3);
+  /* hojas desenfocadas en las esquinas de abajo */
+  c.save(); c.globalAlpha = 0.9;
+  var hs = [[-20, 720, -0.6, 200], [40, 740, -1.0, 170], [1300, 720, -2.5, 210], [1250, 745, -2.1, 170]];
+  for (var h = 0; h < hs.length; h++) drawLeaf(c, hs[h][0], hs[h][1], hs[h][3], hs[h][2] + Math.sin(t * 0.8 + h) * 0.03, h % 2 ? '#1f4d18' : '#2b6a22');
+  c.restore();
 }
 function drawParchment(c, x, y, w, h) {
   c.fillStyle = 'rgba(0,0,0,0.35)'; rr(c, x + 6, y + 10, w, h, 22); c.fill();
@@ -476,25 +588,33 @@ function drawParchment(c, x, y, w, h) {
   g.addColorStop(0, '#fbf0d0'); g.addColorStop(1, '#e6cb92');
   c.fillStyle = g; rr(c, x + 10, y + 10, w - 20, h - 20, 16); c.fill();
 }
+/* Placa de títulos: cristal verde oscuro con borde dorado y brillo arriba. */
 function drawWood(c, x, y, w, h, r) {
-  c.fillStyle = 'rgba(0,0,0,0.4)'; rr(c, x + 5, y + 8, w, h, r); c.fill();
+  c.save();
+  c.shadowColor = 'rgba(0,0,0,0.4)'; c.shadowBlur = 26; c.shadowOffsetY = 10;
   var g = c.createLinearGradient(x, y, x, y + h);
-  g.addColorStop(0, '#7a4a22'); g.addColorStop(1, '#4b2a12');
+  g.addColorStop(0, 'rgba(36,92,52,0.92)'); g.addColorStop(1, 'rgba(14,52,30,0.92)');
   c.fillStyle = g; rr(c, x, y, w, h, r); c.fill();
-  c.strokeStyle = 'rgba(30,15,5,0.25)'; c.lineWidth = 2;
-  for (var i = 1; i < 6; i++) {
-    var yy = y + h * i / 6;
-    c.beginPath(); c.moveTo(x + 12, yy); c.bezierCurveTo(x + w * 0.3, yy - 6, x + w * 0.6, yy + 6, x + w - 12, yy); c.stroke();
-  }
-  c.strokeStyle = '#2a170a'; c.lineWidth = 4; rr(c, x + 7, y + 7, w - 14, h - 14, Math.max(4, r - 6)); c.stroke();
-  c.strokeStyle = 'rgba(255,210,150,0.25)'; c.lineWidth = 2; rr(c, x + 10, y + 10, w - 20, h - 20, Math.max(4, r - 8)); c.stroke();
+  c.restore();
+  var gl = c.createLinearGradient(0, y, 0, y + h * 0.5);
+  gl.addColorStop(0, 'rgba(255,255,255,0.22)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = gl; rr(c, x + 6, y + 5, w - 12, h * 0.5, Math.max(4, r - 6)); c.fill();
+  var bg = c.createLinearGradient(x, y, x + w, y + h);
+  bg.addColorStop(0, '#ffe39a'); bg.addColorStop(0.5, '#c8902e'); bg.addColorStop(1, '#ffe39a');
+  c.strokeStyle = bg; c.lineWidth = 4; rr(c, x + 2, y + 2, w - 4, h - 4, Math.max(4, r - 2)); c.stroke();
 }
 function drawBtn(c, b, focused, t) {
   var pulse = focused ? 1 + Math.sin(t * 6) * 0.035 : 1;
   c.save(); c.translate(b.x + b.w / 2, b.y + b.h / 2); c.scale(pulse, pulse);
-  c.fillStyle = 'rgba(0,0,0,0.35)'; rr(c, -b.w / 2 + 4, -b.h / 2 + 7, b.w, b.h, 20); c.fill();
-  c.fillStyle = b.disabled ? '#8a8a8a' : (b.color || '#e08a2c'); rr(c, -b.w / 2, -b.h / 2, b.w, b.h, 20); c.fill();
-  c.fillStyle = 'rgba(255,255,255,0.2)'; rr(c, -b.w / 2 + 7, -b.h / 2 + 6, b.w - 14, b.h * 0.38, 14); c.fill();
+  var base = b.disabled ? '#8a8a8a' : (b.color || '#e08a2c');
+  /* canto de abajo (da volumen) y sombra suave */
+  c.save(); c.shadowColor = 'rgba(0,0,0,0.35)'; c.shadowBlur = 16; c.shadowOffsetY = 8;
+  c.fillStyle = shade(base, -0.35); rr(c, -b.w / 2, -b.h / 2 + 6, b.w, b.h, 20); c.fill();
+  c.restore();
+  var bg = c.createLinearGradient(0, -b.h / 2, 0, b.h / 2);
+  bg.addColorStop(0, shade(base, 0.3)); bg.addColorStop(1, base);
+  c.fillStyle = bg; rr(c, -b.w / 2, -b.h / 2, b.w, b.h, 20); c.fill();
+  c.fillStyle = 'rgba(255,255,255,0.22)'; rr(c, -b.w / 2 + 7, -b.h / 2 + 5, b.w - 14, b.h * 0.36, 14); c.fill();
   if (!b.disabled) {
     /* destello que recorre el botón */
     var u = ((Game.t * 0.45 + (b.x + b.y) * 0.0013) % 1.6) - 0.3;

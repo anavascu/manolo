@@ -286,13 +286,14 @@ var FRASES = {
   sabras: '¿Sabrás responder a mi pregunta?',
   muyBien: function (n) { return '¡Muy bien, ' + n + '!'; },
   correcto: '¡Correcto!', casi: '¡Casi! La respuesta era',
-  ganas3: 'Ganas 3 gemas.', superada: '¡Prueba superada!', ohNo: '¡Oh, no!', sinIntentos: '¡Sin intentos!',
+  ganas3: 'Ganas 3 huevos de chocolate.', superada: '¡Prueba superada!', ohNo: '¡Oh, no!', sinIntentos: '¡Sin intentos!',
   centro: '¡Centro de la selva!',
+  ruleta: '¿Qué prueba te tocará?',
   llegado: function (n) { return '¡' + n + ' ha llegado al centro!'; },
   grito: '¡Gritad todos juntos: «¡MANOLO\'S ADVENTURE!»',
   trampa: function (tipo) { return '¡Trampa! ' + TIPOS[tipo].nombre; },
   sigueEnredado: function (n) { return n + ' sigue ' + (n === 'Mami' || n === 'Adelyn' ? 'atrapada' : 'atrapado') + ' en las lianas y pierde este turno.'; },
-  monosNada: 'Los monos buscan gemas en tu mochila… ¡pero no tienes ninguna! Esta vez te libras.',
+  monosNada: 'Los monos buscan huevos de chocolate en tu mochila… ¡pero no tienes ninguno! Esta vez te libras.',
   ops: { '+': 'más', '-': 'menos', '−': 'menos', '×': 'por', '÷': 'entre' }
 };
 /* Lee una operación como «12 + 5 = ?» con grabaciones de números (hasta 100). */
@@ -310,11 +311,12 @@ function frasesVoz() {
     f.push(FRASES.turno(n), FRASES.bien(n), FRASES.muyBien(n), FRASES.llegado(n), FRASES.sigueEnredado(n));
   }
   for (t in TIPOS) {
+    if (TIPOS[t].normal) continue;
     if (TIPOS[t].trampa) f.push(FRASES.trampa(t)); else { f.push(TIPOS[t].nombre, FRASES.superado(t)); }
   }
   for (t in RIMAS) for (i = 0; i < RIMAS[t].length; i++) f.push(RIMAS[t][i]);
   f.push(FRASES.sabras, FRASES.correcto, FRASES.casi, FRASES.ganas3, FRASES.superada, FRASES.ohNo,
-    FRASES.sinIntentos, FRASES.centro, '¡Enredado!', FRASES.grito, FRASES.monosNada, 'más', 'menos', 'por', 'entre');
+    FRASES.sinIntentos, FRASES.centro, FRASES.ruleta, '¡Enredado!', FRASES.grito, FRASES.monosNada, 'más', 'menos', 'por', 'entre');
   for (i = 0; i < ICONOS.length; i++) {
     var ic = ICONOS[i], cu = ic.f ? '¿Cuántas ' : '¿Cuántos ';
     f.push(cu + ic.pl + ' hay?', cu + ic.pl + ' hay en total?');
@@ -352,11 +354,11 @@ Dialogo.prototype.habla = function () { return !this.terminado() || (this.conVoz
 var INTRO_VISTA = false;
 var INTRO_PAGINAS = [
   { msg: '¡Hola, aventureros! Soy Manolo, el loro explorador. ¡Bienvenidos a mi selva mágica!', dibujo: 'hola' },
-  { msg: 'Para ganar hay que llegar al cristal mágico del centro del tablero. Jugáis por turnos: cada uno tira el dado y avanza.', dibujo: 'dado' },
+  { msg: 'Para ganar hay que llegar al huevo de oro del centro del tablero. Jugáis por turnos: cada uno tira el dado y avanza.', dibujo: 'dado' },
   { msg: 'Cada casilla es un minijuego diferente: dinosaurios, cangrejos, esquí, ballet… ¡Y en las casillas moradas, enigmas para pensar!', dibujo: 'casillas' },
   { msg: 'Solo necesitáis un botón: tocar la pantalla, la barra espaciadora o el OK del mando de la tele.', dibujo: 'boton' },
   { msg: 'En cada minijuego tenéis tres intentos. Si fallas los tres, retrocedes: los niños, una casilla; Mami y Papi, tres.', dibujo: 'intentos' },
-  { msg: 'Cuando superéis una prueba, venid a buscarme: os haré una pregunta de mates o de francés. ¡Con las gemas que ganéis seréis más ricos que un pirata!', dibujo: 'pregunta' },
+  { msg: 'Cuando superéis una prueba, venid a buscarme: os haré una pregunta de mates o de francés. ¡Con los huevos de chocolate que ganéis tendréis un buen tesoro!', dibujo: 'pregunta' },
   { msg: '¡Y cuidado con las casillas rojas! Son trampas: arenas movedizas, monos traviesos y lianas enredadas.', dibujo: 'trampas' },
   { msg: '¿Preparados? ¡Que empiece la aventura!', dibujo: 'fin' }
 ];

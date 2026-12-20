@@ -25,7 +25,7 @@ function conOpciones(q, o) { q.opciones = o.opciones; q.correcta = o.correcta; r
 
 /* ---------- Ander: contar con dibujos ---------- */
 var ICONOS = [
-  { tipo: 'gema', pl: 'gemas', f: true },
+  { tipo: 'gema', pl: 'huevos de chocolate', f: false },
   { tipo: 'estrella', pl: 'estrellas', f: true },
   { tipo: 'hueso', pl: 'huesos', f: false },
   { tipo: 'huevo', pl: 'huevos de dinosaurio', f: false },

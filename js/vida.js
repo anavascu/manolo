@@ -75,7 +75,8 @@ VidaTablero.prototype.drawFondo = function (c, t) {
   for (var k = 0; k < 10; k++) {
     var u = ((t * 0.12 + k / 10) % 1) * (R.length - 1), i = Math.floor(u), f = u - i;
     var x = lerp(R[i][0], R[i + 1][0], f), y = lerp(R[i][1], R[i + 1][1], f);
-    ellipse(c, x + Math.sin(k * 7) * 4, y + Math.cos(k * 5) * 3, 4, 1.6); c.fill();
+    var q = P3(x + Math.sin(k * 7) * 4, y + Math.cos(k * 5) * 3, 0);
+    ellipse(c, q.x, q.y, 4 * q.k, 1.6 * q.k); c.fill();
   }
 };
 /* Encima de las fichas: animales. */
@@ -107,13 +108,13 @@ VidaTablero.prototype.drawFrente = function (c, t) {
 VidaTablero.prototype.drawLuz = function (c) {
   var k = this.luz;
   if (k < 0.05) return;
-  c.save(); c.beginPath(); c.rect(BX, BY, BW, BH); c.clip();
-  c.fillStyle = 'rgba(255,130,50,' + (0.16 * k) + ')'; c.fillRect(BX, BY, BW, BH);
+  c.save(); c.beginPath(); c.rect(VX0, 0, VX1 - VX0, H); c.clip();
+  c.fillStyle = 'rgba(255,130,50,' + (0.16 * k) + ')'; c.fillRect(VX0, 0, VX1 - VX0, H);
   var noche = clamp((k - 0.5) / 0.5, 0, 1);
   if (noche > 0) {
     var g = c.createRadialGradient(BOARD_C.x, BOARD_C.y, 120, BOARD_C.x, BOARD_C.y, 520);
     g.addColorStop(0, 'rgba(20,10,60,0)'); g.addColorStop(1, 'rgba(20,10,60,' + (0.35 * noche) + ')');
-    c.fillStyle = g; c.fillRect(BX, BY, BW, BH);
+    c.fillStyle = g; c.fillRect(VX0, 0, VX1 - VX0, H);
   }
   c.restore();
 };

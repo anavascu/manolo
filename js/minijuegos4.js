@@ -1,8 +1,8 @@
 'use strict';
 /* Casillas de ENIGMA: pruebas para pensar, observar y recordar (no de reflejos).
-   - Los tres cocos: seguir con la vista el coco que esconde el cristal.
+   - Los tres cocos: seguir con la vista el coco que esconde el huevo de oro.
    - Las adivinanzas de Manolo: escuchar una adivinanza y elegir el dibujo.
-   - ¿Quién se llevó el cristal?: escuchar las pistas y señalar al ladrón.
+   - ¿Quién se llevó el huevo de oro?: escuchar las pistas y señalar al ladrón.
    - El loro repite: repetir la secuencia de tambores de Manolo.
    - ¿Qué ha cambiado?: mirar una escena y descubrir qué ha cambiado.
    Para elegir: tocar la respuesta (o hacer clic con el puntero), o mover el marco con las flechas y
@@ -447,7 +447,7 @@ var DIBUJOS = {
   murcielago: { n: 'el murciélago', d: dibMurcielago },
   regalo: { n: 'el regalo', d: function (c, x, y, s) { drawGift(c, x, y + 46 * s, 2.5 * s, '#e53935', '#ffd23f'); } },
   medusa: { n: 'la medusa', d: function (c, x, y, s, t) { drawJelly(c, x, y - 14 * s, 1.25 * s, t, '#f78fb3'); } },
-  gema: { n: 'la gema', d: function (c, x, y, s) { drawGem(c, x, y, 40 * s, '#2ee6c9'); } },
+  gema: { n: 'el huevo de chocolate', d: function (c, x, y, s) { drawGem(c, x, y, 40 * s, '#2ee6c9'); } },
   hueso: { n: 'el hueso', d: function (c, x, y, s) { drawBone(c, x, y, 40 * s); } },
   manzana: { n: 'la manzana', d: dibManzana },
   zanahoria: { n: 'la zanahoria', d: dibZanahoria },
@@ -482,13 +482,13 @@ function TrileroGame(player, onDone) {
 }
 miniDefine(TrileroGame, {
   titulo: 'Los tres cocos',
-  intro: ['Manolo esconde el cristal mágico debajo de un coco y luego los mezcla.',
-    '¡No le quites el ojo de encima! Cuando paren, elige el coco donde está el cristal.'],
-  falloT: '¡Se escapó el cristal!', falloM: function (g) { return g.why || 'El cristal estaba en otro coco.'; },
-  finT: '¡Qué buena vista!', finM: function (g) { return 'Has encontrado el cristal ' + g.ok + ' veces y ganas ' + g.ok + (g.ok === 1 ? ' gema.' : ' gemas.'); }
+  intro: ['Manolo esconde el huevo de oro debajo de un coco y luego los mezcla.',
+    '¡No le quites el ojo de encima! Cuando paren, elige el coco donde está el huevo de oro.'],
+  falloT: '¡Se escapó el huevo de oro!', falloM: function (g) { return g.why || 'El huevo de oro estaba en otro coco.'; },
+  finT: '¡Qué buena vista!', finM: function (g) { return 'Has encontrado el huevo de oro ' + g.ok + ' veces y ganas ' + g.ok + (g.ok === 1 ? ' huevo de chocolate.' : ' huevos de chocolate.'); }
 });
 enigmaMix(TrileroGame);
-TrileroGame.frases = ['¡Mira bien dónde escondo el cristal!', '¿Dónde está el cristal?', '¡Allá vamos!'];
+TrileroGame.frases = ['¡Mira bien dónde escondo el huevo de oro!', '¿Dónde está el huevo de oro?', '¡Allá vamos!'];
 TrileroGame.prototype.reset = function () {
   this.ok = 0; this.fase = 'espera'; this.msg = ''; this.espera = 0; this.luego = null; this.sel.on = false;
   this.cocos = []; for (var i = 0; i < this.n; i++) this.cocos.push({ slot: i, lift: 0, up: false });
@@ -501,7 +501,7 @@ TrileroGame.prototype.ronda = function () {
   this.conGema = randInt(0, this.n - 1);
   this.cocos[this.conGema].up = true;
   this.fase = 'mostrar'; this.sel.on = false; this.mov = null;
-  enigmaDecir(this, '¡Mira bien dónde escondo el cristal!');
+  enigmaDecir(this, '¡Mira bien dónde escondo el huevo de oro!');
   this.despues(2.6, function () {
     this.cocos[this.conGema].up = false;
     this.despues(0.8, function () { this.fase = 'mezclar'; this.quedan = this.cambios; this.nuevoCambio(); enigmaDecir(this, '¡Allá vamos!'); });
@@ -526,7 +526,7 @@ TrileroGame.prototype.step = function (dt) {
     else {
       this.mov = null; this.fase = 'elegir';
       this.sel.empezar(this.n, this.periodo);
-      enigmaDecir(this, '¿Dónde está el cristal?');
+      enigmaDecir(this, '¿Dónde está el huevo de oro?');
     }
   }
 };
@@ -549,7 +549,7 @@ TrileroGame.prototype.elegir = function (slot) {
     this.despues(2, this.siguiente);
   } else {
     var self = this;
-    this.error('El cristal estaba en otro coco.');
+    this.error('El huevo de oro estaba en otro coco.');
     setTimeout(function () { self.cocos[self.conGema].up = true; }, 700);
   }
 };
@@ -575,9 +575,9 @@ TrileroGame.prototype.world = function (c) {
   /* el que pasa por detrás se dibuja primero */
   if (m) orden.sort(function (a, b) { return (self.cocos[a].slot === m.b ? 0 : 1) - (self.cocos[b].slot === m.b ? 0 : 1); });
   var base = 580;
-  /* cristal */
+  /* huevo de oro */
   var cg = this.cocos[this.conGema], gx = this.slotX(cg.slot);
-  if (cg.lift > 0.05 || this.fase === 'revelar' || this.fase === 'error') drawGem(c, gx, base - 40, 30, '#2ee6c9');
+  if (cg.lift > 0.05 || this.fase === 'revelar' || this.fase === 'error') drawHuevoOro(c, gx, base - 40, 30, this.t);
   for (var q = 0; q < orden.length; q++) {
     var co = this.cocos[orden[q]], x = this.slotX(co.slot), y = base;
     if (m && (co.slot === m.a || co.slot === m.b)) {
@@ -632,7 +632,7 @@ var ADIVINANZAS = [
   { t: 'No tengo patas, soy muy larga y hago sssss. ¿Quién soy?', r: 'serpiente', f: 0 },
   { t: 'Vivo en el mar, soy blandita y transparente y, si me tocas, ¡pico! ¿Quién soy?', r: 'medusa', f: 0 },
   { t: 'A los perros les encanto: soy blanco y duro, y me esconden enterrado en el jardín. ¿Qué soy?', r: 'hueso', f: 0 },
-  { t: 'Brillo mucho, soy de colores y Manolo me busca por toda la selva. ¿Qué soy?', r: 'gema', f: 0 },
+  { t: 'Por fuera llevo papel de colores y por dentro soy de chocolate. ¿Qué soy?', r: 'gema', f: 0 },
   { t: 'Hago tic tac, tic tac, y te digo la hora. ¿Qué soy?', r: 'reloj', f: 0 },
   { t: 'Tengo páginas llenas de cuentos y de dibujos. ¿Qué soy?', r: 'libro', f: 0 },
   { t: 'Las gallinas me ponen y de mí sale un pollito. ¿Qué soy?', r: 'huevo', f: 0 },
@@ -706,7 +706,7 @@ miniDefine(AdivinanzasGame, {
   intro: ['Manolo te dirá una adivinanza. ¡Escucha con atención!',
     'Después, elige el dibujo con la respuesta. Si quieres oírla otra vez, toca a Manolo.'],
   falloT: '¡Uy, esa no era!', falloM: function (g) { return g.why || 'Esa no era la respuesta.'; },
-  finT: '¡Eres un genio!', finM: function (g) { return 'Has acertado ' + g.ok + ' adivinanzas y ganas ' + g.ok + ' gemas.'; }
+  finT: '¡Eres un genio!', finM: function (g) { return 'Has acertado ' + g.ok + ' adivinanzas y ganas ' + g.ok + ' huevos de chocolate.'; }
 });
 enigmaMix(AdivinanzasGame);
 AdivinanzasGame.frases = (function () { var f = []; for (var i = 0; i < ADIVINANZAS.length; i++) f.push(ADIVINANZAS[i].t); return f; })();
@@ -811,15 +811,15 @@ function DetectiveGame(player, onDone) {
   this.reset();
 }
 miniDefine(DetectiveGame, {
-  titulo: '¿Quién se llevó el cristal?',
-  intro: ['¡Alguien ha robado el cristal mágico! Manolo te dará unas pistas.',
+  titulo: '¿Quién se llevó el huevo de oro?',
+  intro: ['¡Alguien ha robado el huevo de oro! Manolo te dará unas pistas.',
     'Escúchalas bien, piensa y señala al ladrón.'],
   falloT: '¡El ladrón se escapa!', falloM: function (g) { return g.why || 'No era ese.'; },
-  finT: '¡Gran detective!', finM: function (g) { return 'Has atrapado a ' + g.ok + ' ladrones y ganas ' + g.ok + ' gemas.'; }
+  finT: '¡Gran detective!', finM: function (g) { return 'Has atrapado a ' + g.ok + ' ladrones y ganas ' + g.ok + ' huevos de chocolate.'; }
 });
 enigmaMix(DetectiveGame);
 DetectiveGame.frases = (function () {
-  var f = ['¡Alguien se ha llevado el cristal! Escucha las pistas.', '¿Quién ha sido?', '¡Pillado!'];
+  var f = ['¡Alguien se ha llevado el huevo de oro! Escucha las pistas.', '¿Quién ha sido?', '¡Pillado!'];
   for (var i = 0; i < RASGOS.length; i++) f.push(RASGOS[i].si, RASGOS[i].no);
   for (var j = 0; j < CAMISETAS.length; j++) f.push('La camiseta del ladrón es ' + CAMISETAS[j].n + '.', 'La camiseta del ladrón no es ' + CAMISETAS[j].n + '.');
   return f;
@@ -877,7 +877,7 @@ DetectiveGame.prototype.ronda = function () {
   this.generar();
   this.dichas = 0; this.elegida = -1; this.fase = 'pistas'; this.sel.on = false;
   for (var i = 0; i < this.sos.length; i++) this.sos[i].gris = false;
-  enigmaDecir(this, '¡Alguien se ha llevado el cristal! Escucha las pistas.');
+  enigmaDecir(this, '¡Alguien se ha llevado el huevo de oro! Escucha las pistas.');
   this.despues(0.4, this.esperarPista);
 };
 /* Espera a que Manolo acabe de hablar y dice la siguiente pista. */
@@ -922,7 +922,7 @@ DetectiveGame.prototype.world = function (c) {
     y += 12;
   }
   drawManolo(c, 380, 680, 0.9, this.t, { talk: this.vozOk && Voz.hablando(), facing: 1 });
-  drawGem(c, 120, 640, 26, this.fase === 'revelar' ? '#2ee6c9' : 'rgba(46,230,201,0.25)');
+  c.globalAlpha = this.fase === 'revelar' ? 1 : 0.3; drawHuevoOro(c, 120, 640, 26, this.t); c.globalAlpha = 1;
   var r = this.opciones(), fin = this.fase === 'revelar' || this.fase === 'error';
   for (var k = 0; k < this.sos.length; k++) {
     var b = r[k];
@@ -957,7 +957,7 @@ miniDefine(LoroGame, {
   intro: ['Manolo tocará los tambores de colores. ¡Mira y escucha bien!',
     'Luego te toca a ti: toca los mismos tambores, en el mismo orden. Con las flechas del mando, cada flecha es un tambor.'],
   falloT: '¡Ese tambor no era!', falloM: function (g) { return g.why || 'Te has equivocado de tambor.'; },
-  finT: '¡Memoria de loro!', finM: function (g) { return 'Has repetido ' + g.ok + ' canciones y ganas ' + g.ok + ' gemas.'; }
+  finT: '¡Memoria de loro!', finM: function (g) { return 'Has repetido ' + g.ok + ' canciones y ganas ' + g.ok + ' huevos de chocolate.'; }
 });
 enigmaMix(LoroGame);
 LoroGame.frases = ['¡Escucha y mira!', '¡Ahora tú!', '¡Muy bien!'];
@@ -1066,7 +1066,7 @@ miniDefine(CambioGame, {
   intro: ['Mira bien todas las cosas que hay. Luego Manolo las tapará con sus alas…',
     '…¡y algo cambiará! Señala dónde ha cambiado algo.'],
   falloT: '¡Uy, no era ahí!', falloM: function (g) { return g.why || 'El cambio estaba en otro sitio.'; },
-  finT: '¡Ojo de halcón!', finM: function (g) { return 'Has descubierto ' + g.ok + ' cambios y ganas ' + g.ok + ' gemas.'; }
+  finT: '¡Ojo de halcón!', finM: function (g) { return 'Has descubierto ' + g.ok + ' cambios y ganas ' + g.ok + ' huevos de chocolate.'; }
 });
 enigmaMix(CambioGame);
 CambioGame.frases = ['¡Mira bien todo lo que hay!', '¿Qué ha cambiado?'];

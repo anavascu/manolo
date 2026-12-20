@@ -1,5 +1,5 @@
 'use strict';
-/* Tablero: un camino de losas amarillas que serpentea por la selva hasta el cristal mágico del centro,
+/* Tablero: un camino de losas amarillas que serpentea por la selva hasta el huevo de oro del centro,
    con dos pergaminos a los lados (jugadores a la izquierda, reglas y dado a la derecha). */
 
 var NUM_CASILLAS = 24;
@@ -24,17 +24,24 @@ var TIPOS = {
   jungla: { nombre: 'George de la jungla', color: '#3f9b4f', borde: '#1f5a2a' },
   piratas: { nombre: '¡Torpedos a babor!', color: '#2c3e50', borde: '#0e151c' },
   carrera: { nombre: 'Ready, set, go!', color: '#f2b632', borde: '#8a6510' },
+  buggy: { nombre: 'Buggy loco en el jardín', color: '#a86b32', borde: '#5c3714' },
+  motos: { nombre: 'Gran Premio de motos', color: '#fd9644', borde: '#9c4f12' },
   trilero: { nombre: 'Los tres cocos', color: '#7d3c98', borde: '#f4d03f', enigma: true },
   adivinanzas: { nombre: 'Las adivinanzas de Manolo', color: '#7d3c98', borde: '#f4d03f', enigma: true },
-  detective: { nombre: '¿Quién se llevó el cristal?', color: '#7d3c98', borde: '#f4d03f', enigma: true },
+  detective: { nombre: '¿Quién se llevó el huevo de oro?', color: '#7d3c98', borde: '#f4d03f', enigma: true },
   loro: { nombre: 'El loro repite', color: '#7d3c98', borde: '#f4d03f', enigma: true },
   cambio: { nombre: '¿Qué ha cambiado?', color: '#7d3c98', borde: '#f4d03f', enigma: true },
+  normal: { nombre: 'Casilla', color: '#f3e2b3', borde: '#a07a2c', normal: true },
   sorpresa: { nombre: '¡Sorpresa!', corto: 'Puede pasar de todo', color: '#f1c40f', borde: '#9a7d0a', sorpresa: true },
   arenas: { nombre: 'Arenas movedizas', corto: 'Retrocedes 3', color: '#c0392b', borde: '#6e1a12', trampa: true },
-  monos: { nombre: 'Monos traviesos', corto: 'Pierdes 2 gemas', color: '#c0392b', borde: '#6e1a12', trampa: true },
+  monos: { nombre: 'Monos traviesos', corto: 'Pierdes 2 huevos', color: '#c0392b', borde: '#6e1a12', trampa: true },
   lianas: { nombre: 'Lianas enredadas', corto: 'Pierdes un turno', color: '#c0392b', borde: '#6e1a12', trampa: true }
 };
 var RIMAS = {
+  buggy: ['Rampas, gnomos y un cubo de colores: ¡conduce el buggy entre las flores!',
+    'Ruedas gordas y motor a tope: ¡salta las rampas al galope!'],
+  motos: ['Casco puesto y motor rugiendo: ¡adelanta a todos, que vas corriendo!',
+    'Curva a la izquierda, curva a la derecha: ¡al podio llega quien mejor la estrecha!'],
   trex: [
     'Tiembla el suelo, cruje el pino: ¡un T-Rex hambriento viene en tu camino!',
     'Un rugido en la espesura: ¡corre y salta con bravura!',
@@ -74,11 +81,11 @@ var RIMAS = {
     '¡Piratas a la vista, capitán!: apunta bien y a pique se irán.'],
   carrera: ['Preparados, listos… ¡ya!: ¡pulsa rápido y la medalla llegará!',
     'Cien metros, pista roja: ¡corre veloz y que nadie te coja!'],
-  trilero: ['Tres cocos y un cristal escondido: ¡no lo pierdas de vista, que se ha movido!',
-    'Gira que gira, mezcla que mezcla: ¡mira bien dónde se esconde la gema!'],
+  trilero: ['Tres cocos y un huevo de oro escondido: ¡no lo pierdas de vista, que se ha movido!',
+    'Gira que gira, mezcla que mezcla: ¡mira bien dónde se esconde el huevo!'],
   adivinanzas: ['Adivina, adivinanza: ¡piensa bien y avanza!',
     'Manolo tiene una pregunta curiosa: ¡adivina qué es la cosa!'],
-  detective: ['¡Alguien se ha llevado el cristal! Escucha las pistas, detective, y atrapa al ladrón.',
+  detective: ['¡Alguien se ha llevado el huevo de oro! Escucha las pistas, detective, y atrapa al ladrón.',
     'Sombreros, gafas y bufandas: ¡descubre al ladrón entre la banda!'],
   loro: ['El loro toca y tú repites: ¡mira y escucha, y no te despistes!',
     'Pom, pom, pom, suenan los tambores: ¡repite la canción de los colores!'],
@@ -86,8 +93,8 @@ var RIMAS = {
     'Ojos abiertos, memoria despierta: ¡descubre qué ha cambiado y acierta!'],
   arenas: ['El suelo se hunde, la arena te traga: ¡retrocede 3 casillas deprisa!',
     'Arena que traga, arena que hunde: ¡retrocede 3 casillas y no te hundas!'],
-  monos: ['Monos traviesos bajan de la palmera: ¡se llevan 2 gemas a la carrera!',
-    '¡Uh, uh, ah, ah! Los monos saltan sin parar… ¡y 2 gemas te van a quitar!'],
+  monos: ['Monos traviesos bajan de la palmera: ¡se llevan 2 huevos a la carrera!',
+    '¡Uh, uh, ah, ah! Los monos saltan sin parar… ¡y 2 huevos te van a quitar!'],
   lianas: ['Las lianas se enredan en tus pies: ¡pierdes el próximo turno, ya lo ves!',
     'Una liana verde te ata sin piedad: un turno quieto te vas a quedar.'],
   fallo: ['La selva hoy ha podido más: ¡retrocede 3 casillas y vuelve a intentarlo después!',
@@ -140,7 +147,7 @@ function buildPath(n) {
 }
 
 var PRUEBAS = ['trex', 'cachorros', 'esqui', 'pesca', 'lagartijas', 'cangrejos', 'halloween', 'natacion', 'bici', 'patinaje', 'ballet',
-  'bolas', 'jungla', 'piratas', 'carrera'];
+  'bolas', 'jungla', 'piratas', 'carrera', 'buggy', 'motos'];
 /* Casillas de enigma (moradas): pruebas para pensar. Una de cada tres pruebas del camino es un enigma. */
 var ENIGMAS = ['trilero', 'adivinanzas', 'detective', 'loro', 'cambio'];
 /* ---------- Partida guardada (en el propio aparato: tele, móvil u ordenador) ---------- */
@@ -152,7 +159,8 @@ var Guardado = {
       var p = g.players[i];
       ps.push({ id: p.id, name: p.name, pos: p.pos, gems: p.gems, recent: p.recent, skip: !!p.skip });
     }
-    var d = { v: 1, fecha: Date.now(), turn: turno === undefined ? g.turn : turno, tipos: g.tipos, players: ps, rondas: g.rondas || 0 };
+    var d = { v: 1, fecha: Date.now(), turn: turno === undefined ? g.turn : turno, tipos: g.tipos, players: ps, rondas: g.rondas || 0,
+      bolsa: g.bolsa || [], bolsaE: g.bolsaE || [], ultimos: g.ultimos || [], sinEnigma: g.sinEnigma || 0 };
     try { localStorage.setItem(this.clave, JSON.stringify(d)); } catch (e) { /* sin almacenamiento */ }
   },
   leer: function () {
@@ -168,7 +176,8 @@ var Guardado = {
     var d = this.leer();
     if (!d) return null;
     for (var i = 0; i < d.players.length; i++) if (!d.players[i].recent) d.players[i].recent = [];
-    return { players: d.players, turn: d.turn % d.players.length, path: buildPath(NUM_CASILLAS), tipos: d.tipos, rondas: d.rondas || 0 };
+    return { players: d.players, turn: d.turn % d.players.length, path: buildPath(NUM_CASILLAS), tipos: d.tipos, rondas: d.rondas || 0,
+      bolsa: d.bolsa || [], bolsaE: d.bolsaE || [], ultimos: d.ultimos || [], sinEnigma: d.sinEnigma || 0 };
   }
 };
 
@@ -192,16 +201,26 @@ function createGame(ids) {
     for (var y = -1; y <= 1; y++) if (traps[c2 + y]) lejos = false;
     if (lejos) { traps[c2] = 'sorpresa'; sorp++; }
   }
-  var tipos = [null], bolsa = [], bolsaE = [], prev = null, ci = randInt(0, 2);
-  for (var n = 1; n <= NUM_CASILLAS; n++) {
-    if (traps[n]) { tipos.push(traps[n]); continue; }
-    var enig = ci++ % 3 === 2, b = enig ? bolsaE : bolsa;
-    if (!b.length) { var nueva = shuffle((enig ? ENIGMAS : PRUEBAS).slice()); for (var q = 0; q < nueva.length; q++) b.push(nueva[q]); }
-    var kk = b.shift();
-    if (kk === prev && b.length) { b.push(kk); kk = b.shift(); }
-    tipos.push(kk); prev = kk;
-  }
-  return { players: players, turn: 0, path: buildPath(NUM_CASILLAS), tipos: tipos };
+  /* El resto son casillas normales (solo número): el minijuego se sortea al caer en ellas. */
+  var tipos = [null];
+  for (var n = 1; n <= NUM_CASILLAS; n++) tipos.push(traps[n] || 'normal');
+  return { players: players, turn: 0, path: buildPath(NUM_CASILLAS), tipos: tipos, bolsa: [], bolsaE: [], ultimos: [], sinEnigma: 0 };
+}
+/* Sortea el minijuego de una casilla normal: saca de una bolsa barajada (no se repite hasta
+   que salen todos) y evita los últimos que han salido. Más o menos 1 de cada 3 es un enigma. */
+function elegirMinijuego(g) {
+  if (!g.ultimos) g.ultimos = [];
+  var sinE = g.sinEnigma || 0;
+  var enig = sinE >= 3 || (sinE >= 1 && Math.random() < 0.3);
+  var clave = enig ? 'bolsaE' : 'bolsa', lista = enig ? ENIGMAS : PRUEBAS;
+  if (!g[clave] || !g[clave].length) g[clave] = shuffle(lista.slice());
+  var b = g[clave], i = 0;
+  while (i < b.length && g.ultimos.indexOf(b[i]) >= 0) i++;
+  var k = i < b.length ? b.splice(i, 1)[0] : b.shift();
+  g.ultimos.push(k);
+  if (g.ultimos.length > 8) g.ultimos.shift();
+  g.sinEnigma = enig ? 0 : sinE + 1;
+  return k;
 }
 
 /* ---------- Iconos de las casillas ---------- */
@@ -329,6 +348,8 @@ function drawTipoIcon(c, tipo, x, y, s) {
   else if (tipo === 'jungla') drawSwingIcon(c, x, y, s);
   else if (tipo === 'piratas') drawSkullIcon(c, x, y, s);
   else if (tipo === 'carrera') drawMedalIcon(c, x, y, s);
+  else if (tipo === 'buggy') drawBuggyIcon(c, x, y, s);
+  else if (tipo === 'motos') drawBanderaIcon(c, x, y, s);
   else if (tipo === 'trilero') drawCocoIcon(c, x, y, s);
   else if (tipo === 'adivinanzas') { setFont(c, s * 2.3, true, true); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffe680'; c.fillText('?', x, y + s * 0.15); }
   else if (tipo === 'detective') drawLupa(c, x, y, s);
@@ -338,6 +359,21 @@ function drawTipoIcon(c, tipo, x, y, s) {
   else if (tipo === 'arenas') drawSwirl(c, x, y, s, '#ffe2a8');
   else if (tipo === 'monos') drawBanana(c, x - s * 0.1, y + s * 0.9, s * 1.5);
   else if (tipo === 'lianas') drawVine(c, x, y, s * 0.9, '#c4ff8f');
+}
+function drawBuggyIcon(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s / 20, s / 20);
+  c.fillStyle = '#2f8ff0'; c.beginPath(); c.moveTo(-18, 2); c.lineTo(-12, -8); c.lineTo(12, -8); c.lineTo(20, 2); c.closePath(); c.fill();
+  c.strokeStyle = '#111'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-10, -8); c.lineTo(-6, -17); c.lineTo(8, -17); c.lineTo(12, -8); c.stroke();
+  c.fillStyle = '#f7c31a'; c.fillRect(-4, -6, 8, 6);
+  c.fillStyle = '#111'; ellipse(c, -12, 6, 8, 8); c.fill(); ellipse(c, 13, 6, 8, 8); c.fill();
+  c.fillStyle = '#777'; ellipse(c, -12, 6, 3, 3); c.fill(); ellipse(c, 13, 6, 3, 3); c.fill();
+  c.restore();
+}
+function drawBanderaIcon(c, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s / 20, s / 20);
+  c.strokeStyle = '#3a2a1a'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-14, 18); c.lineTo(-14, -18); c.stroke();
+  for (var i = 0; i < 4; i++) for (var j = 0; j < 3; j++) { c.fillStyle = (i + j) % 2 ? '#111' : '#fff'; c.fillRect(-13 + i * 7, -18 + j * 7, 7, 7); }
+  c.restore();
 }
 function drawTile(c, tipo, x, y, size, ang) {
   var tp = TIPOS[tipo], h = size / 2;
@@ -352,13 +388,6 @@ function drawTile(c, tipo, x, y, size, ang) {
 
 /* ---------- Capa fija del tablero (se dibuja una vez en un lienzo aparte) ---------- */
 var BX = 300, BY = 14, BW = 680, BH = 692;
-function boardDeco() {
-  var d = { leaves: [], flowers: [], rocks: [] };
-  var cols = ['#1d4a17', '#2a6120', '#367a28', '#245419'];
-  for (var i = 0; i < 150; i++) d.leaves.push({ x: rand(BX, BX + BW), y: rand(BY, BY + BH), len: rand(26, 60), ang: rand(0, 6.3), col: pick(cols) });
-  for (var f = 0; f < 22; f++) d.flowers.push({ x: rand(BX + 30, BX + BW - 30), y: rand(BY + 30, BY + BH - 30), col: pick(['#ff7aa2', '#ffb347', '#ff5e5e', '#f7f0ff']) });
-  return d;
-}
 function nearPath(path, x, y, dist) {
   var d = path.dense;
   for (var i = 0; i < d.length; i += 3) if (Math.abs(d[i][0] - x) < dist && Math.abs(d[i][1] - y) < dist) return true;
@@ -370,94 +399,13 @@ function strokeDense(c, d, from, to) {
   c.lineTo(d[to - 1][0], d[to - 1][1]);
   c.stroke();
 }
-function drawStaticBoard(c, g) {
-  var path = g.path, d = path.dense;
-  /* Marco exterior de madera que une las tres partes, como un tablero desplegado. */
-  drawJungleBg(c, 0);
-  drawWood(c, 6, 4, W - 12, H - 8, 26);
-  /* Pergaminos laterales */
-  drawScroll(c, 22, 20, 266, H - 40);
-  drawScroll(c, 992, 20, 266, H - 40);
-  /* Selva del centro */
-  c.fillStyle = '#1a0e05'; rr(c, BX - 6, BY - 6, BW + 12, BH + 12, 16); c.fill();
-  c.save(); rr(c, BX, BY, BW, BH, 12); c.clip();
-  var gg = c.createRadialGradient(640, 360, 40, 640, 360, 520);
-  gg.addColorStop(0, '#3f7a2a'); gg.addColorStop(1, '#173a12');
-  c.fillStyle = gg; c.fillRect(BX, BY, BW, BH);
-  if (!g.deco) g.deco = boardDeco();
-  var dc = g.deco;
-  for (var i = 0; i < dc.leaves.length; i++) { var l = dc.leaves[i]; drawLeaf(c, l.x, l.y, l.len, l.ang, l.col); }
-  /* Río con cascada que baja por la izquierda y cruza bajo el camino */
-  c.strokeStyle = '#2a6f9e'; c.lineWidth = 30; c.lineCap = 'round'; c.lineJoin = 'round';
-  var rio = RIO;
-  c.beginPath(); c.moveTo(rio[0][0], rio[0][1]);
-  for (var r = 1; r < rio.length; r++) c.lineTo(rio[r][0], rio[r][1]);
-  c.stroke();
-  c.strokeStyle = '#4fb3e0'; c.lineWidth = 18; c.stroke();
-  c.strokeStyle = 'rgba(255,255,255,0.45)'; c.lineWidth = 2; c.setLineDash([10, 14]); c.stroke(); c.setLineDash([]);
-  /* Flores y rocas lejos del camino */
-  for (var f = 0; f < dc.flowers.length; f++) {
-    var fl = dc.flowers[f];
-    if (nearPath(path, fl.x, fl.y, 34)) continue;
-    for (var pt = 0; pt < 5; pt++) { c.fillStyle = fl.col; ellipse(c, fl.x + Math.cos(pt * 1.256) * 6, fl.y + Math.sin(pt * 1.256) * 6, 5, 5); c.fill(); }
-    c.fillStyle = '#ffe066'; ellipse(c, fl.x, fl.y, 3.5, 3.5); c.fill();
-  }
-  /* Grandes hojas en las esquinas */
-  var cs = [[BX, BY, 0.8], [BX + BW, BY, 2.4], [BX, BY + BH, -0.8], [BX + BW, BY + BH, -2.4]];
-  for (var q = 0; q < 4; q++) for (var m = -2; m <= 2; m++) drawLeaf(c, cs[q][0], cs[q][1], 96 - Math.abs(m) * 12, cs[q][2] + m * 0.3, m % 2 ? '#2f6b22' : '#3d8a2c');
-  /* Camino de losas amarillas */
-  c.lineCap = 'round'; c.lineJoin = 'round';
-  c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 46;
-  c.save(); c.translate(3, 5); strokeDense(c, d, 0, d.length); c.restore();
-  c.strokeStyle = '#6b4a10'; c.lineWidth = 44; strokeDense(c, d, 0, d.length);
-  c.strokeStyle = '#e8b93c'; c.lineWidth = 36; strokeDense(c, d, 0, d.length);
-  c.strokeStyle = '#f6d46a'; c.lineWidth = 14; c.save(); c.translate(-2, -3); strokeDense(c, d, 0, d.length); c.restore();
-  /* Juntas entre losas */
-  c.strokeStyle = '#8a6418'; c.lineWidth = 2.5; c.lineCap = 'butt';
-  var step = 19;
-  for (var s = step; s < path.total - 40; s += step) {
-    var a = path.at(s), nx = -Math.sin(a.ang), ny = Math.cos(a.ang);
-    c.beginPath(); c.moveTo(a.x - nx * 17, a.y - ny * 17); c.lineTo(a.x + nx * 17, a.y + ny * 17); c.stroke();
-  }
-  /* Casillas */
-  var pts = path.pts, s0 = pts[0];
-  c.fillStyle = '#7a4a1e'; ellipse(c, s0.x, s0.y - 6, 34, 34); c.fill();
-  c.strokeStyle = '#ffe08a'; c.lineWidth = 3; ellipse(c, s0.x, s0.y - 6, 34, 34); c.stroke();
-  text(c, 'SALIDA', s0.x, s0.y - 6, 13, '#ffe9b0');
-  for (var k = 1; k <= NUM_CASILLAS; k++) {
-    var p = pts[k];
-    drawTile(c, g.tipos[k], p.x, p.y, 52, p.ang);
-    c.fillStyle = 'rgba(40,20,5,0.8)'; ellipse(c, p.x + 21, p.y - 21, 11, 11); c.fill();
-    text(c, String(k), p.x + 21, p.y - 21, 13, '#fff');
-  }
-  c.restore();
-  c.strokeStyle = '#d4a548'; c.lineWidth = 3; rr(c, BX - 2, BY - 2, BW + 4, BH + 4, 13); c.stroke();
-}
-function drawScroll(c, x, y, w, h) {
-  c.fillStyle = 'rgba(0,0,0,0.4)'; rr(c, x + 4, y + 8, w, h, 10); c.fill();
-  var g = c.createRadialGradient(x + w / 2, y + h / 2, 20, x + w / 2, y + h / 2, h * 0.7);
-  g.addColorStop(0, '#f7e8c2'); g.addColorStop(1, '#d9b97a');
-  c.fillStyle = g; rr(c, x, y, w, h, 10); c.fill();
-  c.strokeStyle = '#7a3b10'; c.lineWidth = 3; rr(c, x + 8, y + 8, w - 16, h - 16, 6); c.stroke();
-  c.lineWidth = 1.5; rr(c, x + 14, y + 14, w - 28, h - 28, 4); c.stroke();
-  var cs = [[x + 8, y + 8], [x + w - 8, y + 8], [x + 8, y + h - 8], [x + w - 8, y + h - 8]];
-  for (var i = 0; i < 4; i++) {
-    c.save(); c.translate(cs[i][0], cs[i][1]); c.rotate(Math.PI / 4);
-    c.fillStyle = '#7a3b10'; c.fillRect(-9, -9, 18, 18);
-    c.fillStyle = '#d4a548'; c.fillRect(-4, -4, 8, 8);
-    c.restore();
-  }
-  c.fillStyle = 'rgba(120,70,20,0.08)';
-  for (var m = 0; m < 14; m++) { ellipse(c, x + 30 + (m * 97) % (w - 60), y + 40 + (m * 151) % (h - 80), 18 + (m % 3) * 8, 12); c.fill(); }
-}
-
 /* ---------- Escena ---------- */
 function BoardScene(game) {
   this.g = game; this.t = 0; this.st = 0;
   this.dieFace = 1; this.dieRot = 0; this.final = 1;
   this.orb = 0; this.orbTarget = 0; this.orbTitle = ''; this.orbMsg = '';
   this.hop = 0; this.steps = 0; this.prevPos = 0; this.backTo = 0; this.needBack = false;
-  this.btn = { x: 1025, y: 474, w: 200, h: 76, label: 'TIRAR', color: '#d9822b', size: 38 };
+  this.btn = { x: 1033, y: 262, w: 200, h: 72, label: 'TIRAR', color: '#ff8a2a', size: 36 };
   this.cache = null; this.cacheK = 0;
   this.zoom = 1; this.camX = BOARD_C.x; this.camY = BOARD_C.y; this.fwdTo = 0; this.needFwd = false;
   this.vida = new VidaTablero(this.g);
@@ -475,8 +423,10 @@ BoardScene.prototype.onPress = function () {
   if (this.state === 'espera') {
     this.state = 'tirando'; this.st = 0; this.final = randInt(1, 6); this.faceT = 0;
     this.info = '¡Rodando…!';
+  } else if (this.state === 'ruleta' && this.st > 1.5) {
+    this.ruletaI = this.ruleta.length - 1; this.empezarPrueba(this.tipoAct);
   } else if (this.state === 'acertijo' && this.st > 0.8) {
-    var self = this, tipo = this.g.tipos[p.pos], Mini = MINIJUEGOS[tipo];
+    var self = this, tipo = this.tipoAct || this.g.tipos[p.pos], Mini = MINIJUEGOS[tipo];
     setScene(new Mini(p, function (gems, passed) {
       if (passed === false) { self.afterFail(gems); return; }
       setScene(new LlegadaScene(p, tipo, function () {
@@ -503,7 +453,7 @@ BoardScene.prototype.afterChallenge = function (ok, gems) {
   if (ok) {
     p.gems += 3;
     this.needBack = false;
-    this.showResult(FRASES.superada, '¡Muy bien, ' + p.name + '! Ganas 3 gemas' + (gems ? ' (y ' + gems + ' del minijuego)' : '') + '.',
+    this.showResult(FRASES.superada, '¡Muy bien, ' + p.name + '! Ganas 3 huevos de chocolate' + (gems ? ' (y ' + gems + ' del minijuego)' : '') + '.',
       '¡' + p.name + ' se queda en la casilla ' + p.pos + '!');
     Voz.decir([FRASES.superada, FRASES.muyBien(p.name), FRASES.ganas3]);
     Particles.confetti(640, 360, 50);
@@ -511,7 +461,7 @@ BoardScene.prototype.afterChallenge = function (ok, gems) {
     this.backTo = esAdulto(p) ? this.prevPos : Math.max(0, p.pos - 1);
     this.needBack = p.pos > this.backTo;
     var rimaMal = pick(esAdulto(p) ? RIMAS.mal : RIMAS.malPeque);
-    this.showResult(FRASES.ohNo, rimaMal + (gems ? ' (Te llevas ' + gems + ' gemas del minijuego.)' : ''),
+    this.showResult(FRASES.ohNo, rimaMal + (gems ? ' (Te llevas ' + gems + ' huevos de chocolate del minijuego.)' : ''),
       p.name + ' vuelve a ' + (this.backTo ? 'la casilla ' + this.backTo : 'la salida') + '.');
     Voz.decir([FRASES.ohNo, rimaMal]);
   }
@@ -591,6 +541,11 @@ BoardScene.prototype.update = function (dt) {
       this.hop = 0; p.pos--; Sound.step();
       if (p.pos <= this.backTo) { p.pos = this.backTo; this.state = 'pausa'; this.st = 0; }
     }
+  } else if (this.state === 'ruleta') {
+    var nR = this.ruleta.length, fr = clamp(this.st / 2.4, 0, 1);
+    var idx = Math.min(nR - 1, Math.floor((1 - Math.pow(1 - fr, 2.2)) * nR));
+    if (idx !== this.ruletaI) { this.ruletaI = idx; Sound.click(); if (idx === nR - 1) { Sound.gem(); Particles.confetti(640, 300, 40); } }
+    if (this.st > 3.3) this.empezarPrueba(this.tipoAct);
   } else if (this.state === 'pausa') {
     if (this.st > 0.8) this.nextTurn();
   } else if (this.state === 'resultado' || this.state === 'acertijo') {
@@ -614,6 +569,23 @@ BoardScene.prototype.toRiddle = function () {
   var p = this.cur(), tipo = this.g.tipos[p.pos];
   if (TIPOS[tipo].sorpresa) { this.toSorpresa(); return; }
   if (TIPOS[tipo].trampa) { this.toTrap(tipo); return; }
+  if (TIPOS[tipo].normal) {
+    /* Ruleta: pasan los minijuegos cada vez más despacio hasta pararse en el que toca */
+    var elegido = elegirMinijuego(this.g), todos = PRUEBAS.concat(ENIGMAS), sec = [];
+    for (var i = 0; i < 15; i++) { var o = pick(todos); if (o === elegido || o === sec[sec.length - 1]) o = pick(todos); sec.push(o); }
+    sec.push(elegido);
+    this.ruleta = sec; this.ruletaI = -1; this.tipoAct = elegido;
+    this.state = 'ruleta'; this.st = 0; this.orbTarget = 1;
+    this.orbTitle = FRASES.ruleta; this.orbMsg = ''; this.info = '¿Qué prueba te tocará?';
+    Voz.decir([FRASES.ruleta]);
+    Voz.precargar([TIPOS[elegido].nombre]);
+    return;
+  }
+  this.empezarPrueba(tipo);
+};
+BoardScene.prototype.empezarPrueba = function (tipo) {
+  var p = this.cur();
+  this.tipoAct = tipo;
   this.state = 'acertijo'; this.st = 0; this.orbTarget = 1;
   this.orbTitle = TIPOS[tipo].nombre;
   this.orbMsg = pick(RIMAS[tipo]);
@@ -633,7 +605,7 @@ BoardScene.prototype.toTrap = function (tipo) {
     var lost = Math.min(2, p.gems);
     p.gems -= lost;
     this.showResult(title, lost ? pick(RIMAS.monos) : FRASES.monosNada,
-      lost ? p.name + ' pierde ' + lost + (lost === 1 ? ' gema.' : ' gemas.') : '¡' + p.name + ' se libra de los monos!');
+      lost ? p.name + ' pierde ' + lost + (lost === 1 ? ' huevo de chocolate.' : ' huevos de chocolate.') : '¡' + p.name + ' se libra de los monos!');
   } else {
     p.skip = true;
     this.showResult(title, pick(RIMAS.lianas), p.name + ' pierde el próximo turno.');
@@ -642,7 +614,7 @@ BoardScene.prototype.toTrap = function (tipo) {
   Sound.bad();
 };
 var SORPRESAS = {
-  cofre: { t: '¡Un cofre del tesoro!', m: '¡Un cofre del tesoro! Ganas 3 gemas.' },
+  cofre: { t: '¡Un cofre del tesoro!', m: '¡Un cofre del tesoro! Ganas 3 huevos de chocolate.' },
   liana: { t: '¡Liana mágica!', m: '¡Una liana mágica te columpia hacia delante! Avanzas 2 casillas.' },
   vuelo: { t: '¡Manolo al rescate!', m: '¡Manolo te lleva volando! Avanzas 3 casillas.' },
   tormenta: { t: '¡Tormenta en la selva!', m: '¡Tormenta en la selva! Los demás retroceden una casilla.' }
@@ -653,7 +625,7 @@ BoardScene.prototype.toSorpresa = function () {
   var k = pick(ops), sp = SORPRESAS[k];
   this.needBack = false; this.needFwd = false;
   var info = '';
-  if (k === 'cofre') { p.gems += 3; info = p.name + ' gana 3 gemas.'; Particles.confetti(640, 360, 60); }
+  if (k === 'cofre') { p.gems += 3; info = p.name + ' gana 3 huevos de chocolate.'; Particles.confetti(640, 360, 60); }
   else if (k === 'tormenta') {
     for (var i = 0; i < this.g.players.length; i++) { var o = this.g.players[i]; if (o !== p && o.pos > 0) o.pos--; }
     info = '¡Los demás retroceden una casilla!';
@@ -677,83 +649,16 @@ BoardScene.prototype.toFinal = function () {
 };
 
 /* ---------- Dibujo ---------- */
-BoardScene.prototype.staticLayer = function () {
-  var k = Math.min(2, Math.max(1, view.dpr * view.scale));
-  if (!this.cache || Math.abs(this.cacheK - k) > 0.01) {
-    var cv = document.createElement('canvas');
-    cv.width = Math.round(W * k); cv.height = Math.round(H * k);
-    var cc = cv.getContext('2d');
-    cc.scale(k, k);
-    drawStaticBoard(cc, this.g);
-    this.cache = cv; this.cacheK = k;
-  }
-  return this.cache;
-};
-/* Cámara del tablero: qué parte del tablero se ve (zoom alrededor del jugador que se mueve). */
-BoardScene.prototype.camara = function () {
-  var z = this.zoom, hw = BW / (2 * z), hh = BH / (2 * z);
-  var cx = clamp(this.camX, BX + hw, BX + BW - hw), cy = clamp(this.camY, BY + hh, BY + BH - hh);
-  return { z: z, cx: cx, cy: cy };
-};
-BoardScene.prototype.aPantallaX = function (x) { var k = this.camara(); return (x - k.cx) * k.z + BX + BW / 2; };
-BoardScene.prototype.aPantallaY = function (y) { var k = this.camara(); return (y - k.cy) * k.z + BY + BH / 2; };
-BoardScene.prototype.draw = function (c) {
-  var img = this.staticLayer(), k = this.camara();
-  c.drawImage(img, 0, 0, W, H);
-  c.save();
-  c.beginPath(); c.rect(BX, BY, BW, BH); c.clip();
-  c.translate(BX + BW / 2, BY + BH / 2); c.scale(k.z, k.z); c.translate(-k.cx, -k.cy);
-  if (k.z > 1.001) c.drawImage(img, 0, 0, W, H);
-  this.vida.drawFondo(c, this.t);
-  this.drawOrb(c, false);
-  this.drawTokens(c);
-  this.vida.drawFrente(c, this.t);
-  c.restore();
-  this.vida.drawLuz(c);
-  this.drawLeft(c);
-  this.drawRight(c);
-  if (this.orb > 0.03) {
-    /* al cerrarse se desvanece, para no verse doble mientras la cámara se acerca */
-    c.save(); c.globalAlpha = Math.min(1, this.orb * 2.5); this.drawOrb(c, true); c.restore();
-  }
-};
-BoardScene.prototype.tokenPos = function (i) {
-  var players = this.g.players, p = players[i], pts = this.g.path.pts, a = pts[p.pos];
-  var x = a.x, y = a.y, lift = 0;
-  if (i === this.g.turn && (this.state === 'moviendo' || this.state === 'retrocediendo' || this.state === 'adelantando') && this.hop > 0) {
-    var dir = this.state === 'retrocediendo' ? -1 : 1, b = pts[clamp(p.pos + dir, 0, pts.length - 1)];
-    x = lerp(a.x, b.x, this.hop); y = lerp(a.y, b.y, this.hop); lift = Math.sin(this.hop * Math.PI) * 26;
-  } else {
-    var same = [];
-    for (var j = 0; j < players.length; j++) if (players[j].pos === p.pos) same.push(j);
-    if (same.length > 1) {
-      var offs = [[-15, -6], [15, -6], [0, 10], [-26, 12], [26, 12]], k = same.indexOf(i);
-      x += offs[k][0]; y += offs[k][1];
-    }
-  }
-  return { x: x, y: y, lift: lift };
-};
-BoardScene.prototype.drawTokens = function (c) {
-  var list = [];
-  for (var i = 0; i < this.g.players.length; i++) { var tp = this.tokenPos(i); tp.i = i; list.push(tp); }
-  list.sort(function (a, b) { return a.y - b.y; });
-  for (var k = 0; k < list.length; k++) {
-    var L = list[k], p = this.g.players[L.i], cur = L.i === this.g.turn;
-    if (cur) {
-      c.fillStyle = 'rgba(255,240,150,' + (0.5 + 0.25 * Math.sin(this.t * 5)) + ')';
-      ellipse(c, L.x, L.y + 14, 26, 9); c.fill();
-    }
-    var bob = cur && this.state === 'espera' ? Math.abs(Math.sin(this.t * 4)) * 6 : 0;
-    var vuela = cur && this.state === 'adelantando' && this.vuelo, alto = vuela ? 40 : 0;
-    if (vuela) drawManolo(c, L.x + 6, L.y - 62 - L.lift - alto, 0.42, this.t, { flap: true, facing: 1 });
-    drawCharacter(c, p.id, L.x, L.y + 14 - L.lift - bob - alto, 0.38, { t: this.t + L.i, pose: L.lift > 0 || vuela ? 'jump' : 'idle', noProp: true });
-    if (p.skip) drawVine(c, L.x, L.y + 6, 14, '#5fc13a');
-  }
-};
 BoardScene.prototype.drawOrb = function (c, big) {
-  var k = big ? this.orb : 0;
-  var cx = BOARD_C.x, cy = BOARD_C.y, r = lerp(74, 255, easeOut(k)), t = this.t;
-  if (big) { c.fillStyle = 'rgba(0,0,0,' + (0.6 * k) + ')'; c.fillRect(0, 0, W, H); }
+  var t = this.t;
+  if (!big) {
+    /* en el tablero, el huevo de oro flota sobre su pedestal (ver tablero3d.js) */
+    if (this.cur().pos !== NUM_CASILLAS + 1) drawHuevoCentro(c, t);
+    return;
+  }
+  var k = this.orb;
+  var cx = BOARD_C.x, cy = BOARD_C.y, r = lerp(74, 255, easeOut(k));
+  c.fillStyle = 'rgba(0,0,0,' + (0.6 * k) + ')'; c.fillRect(0, 0, W, H);
   c.fillStyle = '#5a3a12'; ellipse(c, cx, cy, r + 16, r + 16); c.fill();
   c.strokeStyle = '#e9c46a'; c.lineWidth = 4; ellipse(c, cx, cy, r + 10, r + 10); c.stroke();
   for (var n = 0; n < 16; n++) {
@@ -772,10 +677,15 @@ BoardScene.prototype.drawOrb = function (c, big) {
   }
   c.fillStyle = 'rgba(255,255,255,0.22)'; ellipse(c, cx - r * 0.35, cy - r * 0.45, r * 0.35, r * 0.18, -0.5); c.fill();
   c.restore();
-  if (!big) {
-    if (this.cur().pos === NUM_CASILLAS + 1) return;
-    text(c, 'CENTRO', cx, cy - 10, 18, '#d8ffe6', { stroke: '#041a0c', strokeW: 4 });
-    drawGem(c, cx, cy + 20, 14 + Math.sin(t * 3) * 2, '#7ff7e6');
+  if (k > 0.6 && this.state === 'ruleta') {
+    var alr = clamp((k - 0.6) / 0.35, 0, 1), tr = this.ruleta[Math.max(0, this.ruletaI)], fin = this.ruletaI === this.ruleta.length - 1;
+    c.globalAlpha = alr;
+    text(c, this.orbTitle, cx, cy - r * 0.55, fitSize(c, this.orbTitle, r * 1.5, 34, true), '#ffe8a3', { title: true, stroke: '#041a0c', strokeW: 6 });
+    var tam = 130 * (fin ? 1 + 0.08 * Math.sin(this.st * 10) : 1);
+    if (fin) { c.fillStyle = 'rgba(255,230,120,0.35)'; ellipse(c, cx, cy, 120, 120); c.fill(); }
+    drawTile(c, tr, cx, cy + 5, tam, 0);
+    text(c, TIPOS[tr].nombre, cx, cy + r * 0.62, fitSize(c, TIPOS[tr].nombre, r * 1.6, 30, true), fin ? '#ffe066' : '#eafff0', { title: true, stroke: '#041a0c', strokeW: 5 });
+    c.globalAlpha = 1;
     return;
   }
   if (k > 0.6) {
@@ -791,70 +701,4 @@ BoardScene.prototype.drawOrb = function (c, big) {
     c.globalAlpha = 1;
     if (this.state === 'final') drawCharacter(c, this.cur().id, cx, cy + r + 40, 0.9, { t: t, pose: 'wave' });
   }
-};
-BoardScene.prototype.drawLeft = function (c) {
-  var ps = this.g.players;
-  text(c, 'MANOLO\'S', 155, 62, 34, '#9b2c14', { title: true });
-  text(c, 'ADVENTURE', 155, 98, 34, '#9b2c14', { title: true });
-  text(c, 'Un juego para valientes que', 155, 134, 16, '#5a3a18', { bold: false });
-  text(c, 'quieren llegar al centro', 155, 154, 16, '#5a3a18', { bold: false });
-  if (ps.length > 3) { this.drawLeftCompact(c); return; }
-  for (var i = 0; i < ps.length; i++) {
-    var p = ps[i], ch = CHARS[p.id], y = 182 + i * 168, cur = i === this.g.turn;
-    c.fillStyle = cur ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.18)'; rr(c, 34, y, 242, 152, 16); c.fill();
-    c.lineWidth = cur ? 5 : 2; c.strokeStyle = cur ? ch.color : 'rgba(122,59,16,0.5)'; rr(c, 34, y, 242, 152, 16); c.stroke();
-    drawPortrait(c, p.id, 84, y + 58, 40, this.t);
-    text(c, p.name, 134, y + 36, 28, '#3a1e08', { align: 'left' });
-    var where = p.pos === 0 ? 'En la salida' : (p.pos > NUM_CASILLAS ? '¡En el centro!' : 'Casilla ' + p.pos + ' de ' + NUM_CASILLAS);
-    text(c, where, 134, y + 70, 17, '#5a3a18', { align: 'left', bold: false });
-    drawGem(c, 66, y + 124, 12, '#2ee6c9');
-    text(c, String(p.gems), 84, y + 125, 24, '#3a1e08', { align: 'left' });
-    if (p.skip) text(c, 'Pierde turno', 134, y + 96, 16, '#9b2c14', { align: 'left' });
-    if (cur) {
-      c.fillStyle = ch.color; rr(c, 166, y + 110, 98, 30, 15); c.fill();
-      text(c, '¡TURNO!', 215, y + 125, 16, '#fff');
-    }
-  }
-};
-/* Con 4 o 5 jugadores, fichas más bajitas para que quepan todas. */
-BoardScene.prototype.drawLeftCompact = function (c) {
-  var ps = this.g.players, h = ps.length > 4 ? 96 : 120, gap = 8;
-  for (var i = 0; i < ps.length; i++) {
-    var p = ps[i], ch = CHARS[p.id], y = 176 + i * (h + gap), cur = i === this.g.turn;
-    c.fillStyle = cur ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.18)'; rr(c, 34, y, 242, h, 14); c.fill();
-    c.lineWidth = cur ? 5 : 2; c.strokeStyle = cur ? ch.color : 'rgba(122,59,16,0.5)'; rr(c, 34, y, 242, h, 14); c.stroke();
-    drawPortrait(c, p.id, 74, y + h / 2, 30, this.t);
-    text(c, p.name, 114, y + 24, 24, '#3a1e08', { align: 'left' });
-    var where = p.pos === 0 ? 'En la salida' : (p.pos > NUM_CASILLAS ? '¡En el centro!' : 'Casilla ' + p.pos + ' de ' + NUM_CASILLAS);
-    text(c, p.skip ? 'Pierde turno' : where, 114, y + 50, 15, p.skip ? '#9b2c14' : '#5a3a18', { align: 'left', bold: !!p.skip });
-    drawGem(c, 122, y + h - 22, 10, '#2ee6c9');
-    text(c, String(p.gems), 138, y + h - 21, 20, '#3a1e08', { align: 'left' });
-    if (cur) {
-      c.fillStyle = ch.color; rr(c, 180, y + h - 36, 86, 26, 13); c.fill();
-      text(c, '¡TURNO!', 223, y + h - 23, 14, '#fff');
-    }
-  }
-};
-BoardScene.prototype.drawRight = function (c) {
-  var t = this.t;
-  text(c, '¡CUIDADO,', 1125, 52, 28, '#9b2c14', { title: true });
-  text(c, 'AVENTUREROS!', 1125, 84, 28, '#9b2c14', { title: true });
-  text(c, PRUEBAS.length + ' pruebas y ' + ENIGMAS.length + ' enigmas', 1125, 118, 19, '#5a3a18');
-  var todas = PRUEBAS.concat(ENIGMAS), porFila = 5;
-  for (var i = 0; i < todas.length; i++) {
-    var filas = Math.ceil(todas.length / porFila), col = i % porFila, row = Math.floor(i / porFila);
-    var inRow = row < filas - 1 ? porFila : todas.length - porFila * (filas - 1);
-    drawTile(c, todas[i], 1125 + (col - (inRow - 1) / 2) * 44, 148 + row * 42, 34, 0);
-  }
-  text(c, 'Trampas y sorpresas', 1125, 312, 19, '#9b2c14');
-  var tr = ['arenas', 'monos', 'lianas', 'sorpresa'];
-  for (var j = 0; j < tr.length; j++) {
-    var yy = 340 + j * 31;
-    drawTile(c, tr[j], 1036, yy, 28, 0);
-    text(c, TIPOS[tr[j]].corto, 1058, yy, 16, '#3a1e08', { align: 'left' });
-  }
-  var shake = this.state === 'tirando' ? Math.sin(t * 40) * 6 : 0;
-  if (this.state === 'espera') drawBtn(c, this.btn, true, t);
-  else drawDie(c, 1125 + shake, 512, 84, this.dieFace, this.dieRot);
-  textBlock(c, this.info, 1125, 622, 228, 21, '#3a1e08', { maxLines: 4 });
 };

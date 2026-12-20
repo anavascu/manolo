@@ -22,7 +22,7 @@ miniDefine(BolasGame, {
   intro: ['¡Derriba al muñeco de nieve a bolazos!',
     'Mantén pulsado para cargar la fuerza y suelta para lanzar. Cuanto más cargues, más lejos llega la bola.'],
   falloT: '¡El muñeco resiste!', falloM: function (g) { return 'Han fallado ' + g.miss + ' bolas.'; },
-  finT: '¡Muñeco derribado!', finM: function (g) { return 'Le has dado ' + g.hits + ' bolazos y ganas ' + g.gems() + (g.gems() === 1 ? ' gema.' : ' gemas.'); }
+  finT: '¡Muñeco derribado!', finM: function (g) { return 'Le has dado ' + g.hits + ' bolazos y ganas ' + g.gems() + (g.gems() === 1 ? ' huevo de chocolate.' : ' huevos de chocolate.'); }
 });
 BolasGame.prototype.reset = function () {
   this.hits = 0; this.miss = 0; this.cargando = false; this.pow = 0; this.potT = 0; this.ball = null;
@@ -145,7 +145,7 @@ miniDefine(JunglaGame, {
   intro: ['Cruza el río de los cocodrilos columpiándote de liana en liana.',
     'Pulsa para soltarte cuando vayas hacia delante y vuela hasta la siguiente liana.'],
   falloT: '¡Al agua!', falloM: function (g) { return 'Te has caído al río ' + g.miss + ' veces.'; },
-  finT: '¡Qué salto!', finM: function (g) { return 'Has cruzado el río y ganas ' + g.gems() + (g.gems() === 1 ? ' gema.' : ' gemas.'); }
+  finT: '¡Qué salto!', finM: function (g) { return 'Has cruzado el río y ganas ' + g.gems() + (g.gems() === 1 ? ' huevo de chocolate.' : ' huevos de chocolate.'); }
 });
 JunglaGame.prototype.reset = function () {
   this.lianas = [];
@@ -311,7 +311,7 @@ miniDefine(PiratasGame, {
   intro: ['Los piratas navegan por encima de tu submarino. El tubo lanzatorpedos gira solo.',
     'Pulsa para disparar cuando apunte bien. ¡Ojo: el barco se mueve mientras el torpedo sube!'],
   falloT: '¡Se escapan los piratas!', falloM: function (g) { return 'Han fallado ' + g.miss + ' torpedos.'; },
-  finT: '¡Piratas a pique!', finM: function (g) { return 'Has hundido ' + g.hits + ' barcos pirata y ganas ' + g.gems() + (g.gems() === 1 ? ' gema.' : ' gemas.'); }
+  finT: '¡Piratas a pique!', finM: function (g) { return 'Has hundido ' + g.hits + ' barcos pirata y ganas ' + g.gems() + (g.gems() === 1 ? ' huevo de chocolate.' : ' huevos de chocolate.'); }
 });
 PiratasGame.prototype.reset = function () {
   this.ships = []; this.torp = null; this.hits = 0; this.miss = 0; this.cool = 0; this.spawnT = 0; this.ph = 0;
@@ -459,7 +459,7 @@ miniDefine(CarreraGame, {
   intro: ['¡Los 100 metros lisos de los Juegos Olímpicos! Llega a la meta antes de que se acabe la barra de tiempo.',
     'Cuando oigas «¡Ya!», pulsa muy, muy rápido: cada pulsación es una zancada.'],
   falloT: '¡Se acabó el tiempo!', falloM: function (g) { return 'Te faltaron ' + Math.ceil(100 - g.dist) + ' metros.'; },
-  finT: '¡Medalla!', finM: function (g) { return 'Has llegado ' + ['primero', 'segundo', 'tercero'][g.puesto - 1] + ' y ganas ' + g.gems() + (g.gems() === 1 ? ' gema.' : ' gemas.'); }
+  finT: '¡Medalla!', finM: function (g) { return 'Has llegado ' + ['primero', 'segundo', 'tercero'][g.puesto - 1] + ' y ganas ' + g.gems() + (g.gems() === 1 ? ' huevo de chocolate.' : ' huevos de chocolate.'); }
 });
 CarreraGame.prototype.reset = function () {
   this.dist = 0; this.v = 0; this.reloj = 0; this.cuenta = 0; this.fase = -1; this.puesto = 1; this.paso = 0;

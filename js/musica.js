@@ -1,5 +1,6 @@
 'use strict';
-/* Música de fondo: cada parte del juego tiene su sintonía, compuesta aquí con notas
+/* Música de fondo: canciones de verdad (carpeta musica/, de dominio público CC0: ver README).
+   Algunas partes (el ballet, que va al compás, y el loro) siguen usando sintonías compuestas aquí con notas
    y generada con WebAudio (sin archivos de sonido). Suena en bucle, baja el volumen
    cuando Manolo habla y se calla con el botón del altavoz.
 
@@ -155,7 +156,7 @@ var CANCIONES = {
     acc: 'E4+G4+B4 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ | C4+E4+G4 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ |' +
          'A3+C4+E4 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ | D4+F#4+A4 _ _ _ _ _ _ _ B3+D#4+F#4 _ _ _ _ _ _ _' },
 
-  /* ¿Quién se llevó el cristal?: de detectives, de puntillas */
+  /* ¿Quién se llevó el huevo de oro?: de detectives, de puntillas */
   misterio: { bpm: 72, mw: 'triangle', mv: 0.09, pluck: true, bw: 'triangle', bv: 0.16,
     mel: 'A4 - - C5 - - E5 - - - D#5 - E5 - - - | - - - - C5 - - - B4 - - - A4 - - - |' +
          'F4 - - A4 - - C5 - - - B4 - A4 - - - | G#4 - - - B4 - - - E4 - - - - - - -',
@@ -179,11 +180,16 @@ var CANCIONES = {
     k: 'k.......k.......', s: '............s...', h: '........h.......' }
 };
 
-/* Qué sintonía suena en cada escena (se completa en Musica.asignar). */
-var MUSICA_MINI = { trex: 'tension', cachorros: 'patrulla', esqui: 'nieve', pesca: 'estanque',
-  lagartijas: 'verano', cangrejos: 'playa', halloween: 'miedo', natacion: 'agua', bici: 'rock',
-  patinaje: 'navidad', ballet: 'vals', bolas: 'nieve', jungla: 'aventura', piratas: 'piratas', carrera: 'olimpica',
-  trilero: 'enigma', adivinanzas: 'enigma', detective: 'misterio', loro: 'calma', cambio: 'enigma' };
+/* Canciones grabadas (archivo en musica/). Si un nombre está aquí, suena la canción y no las notas. */
+var PISTAS = { jungla: 1, bosque: 1, pradera: 1, playa: 1, nieve: 1, navidad: 1, carrera: 1, enigma: 1, enigma2: 1,
+  portada: 1, aventura: 1, ciudad: 1, victoria: 1, montana: 1, miedo: 1, piratas: 1 };
+
+/* Qué suena en cada minijuego (se completa en Musica.asignar). */
+var MUSICA_MINI = { trex: 'montana', cachorros: 'ciudad', esqui: 'nieve', pesca: 'playa',
+  lagartijas: 'pradera', cangrejos: 'playa', halloween: 'miedo', natacion: 'playa', bici: 'carrera',
+  patinaje: 'navidad', ballet: 'vals', bolas: 'nieve', jungla: 'jungla', piratas: 'piratas', carrera: 'carrera',
+  buggy: 'aventura', motos: 'carrera',
+  trilero: 'enigma', adivinanzas: 'enigma', detective: 'enigma2', loro: 'calma', cambio: 'enigma' };
 
 var NOTAS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 function notaHz(n) {
@@ -225,8 +231,8 @@ var Musica = {
     this.timer = setInterval(function () { self.programar(); }, 30);
   },
   asignar: function () {
-    var esc = { aventura: ['TitleScene', 'NumPlayersScene', 'CharSelectScene', 'IntroScene'],
-      tablero: ['BoardScene'], pensar: ['LlegadaScene', 'QuizScene'], victoria: ['WinScene'] };
+    var esc = { jungla: ['TitleScene', 'NumPlayersScene', 'CharSelectScene', 'IntroScene'],
+      bosque: ['BoardScene'], enigma2: ['LlegadaScene', 'QuizScene'], victoria: ['WinScene'] };
     for (var m in esc) for (var i = 0; i < esc[m].length; i++) {
       var C = window[esc[m][i]];
       if (C) C.prototype.musica = m;
@@ -236,7 +242,10 @@ var Musica = {
   escena: function (s) { if (s && s.musica) this.tocar(s.musica); },
 
   tocar: function (nombre) {
-    if (this.actual === nombre || !CANCIONES[nombre]) return;
+    if (this.actual === nombre) return;
+    if (PISTAS[nombre]) { this.actual = nombre; this.cancion = null; this.ponerPista(nombre); return; }
+    if (!CANCIONES[nombre]) return;
+    this.ponerPista(null);
     this.actual = nombre; this.cancion = CANCIONES[nombre];
     this.durPaso = 60 / this.cancion.bpm / 4;
     this.paso = 0;
@@ -279,7 +288,41 @@ var Musica = {
     var habla = Voz.hablando() || (s && s.d && s.d.habla && s.d.habla());
     return habla ? this.vol * 0.35 : this.vol;
   },
+  /* ---- Canciones grabadas: un elemento <audio> en bucle, con fundido al cambiar ---- */
+  audio: null, saliendo: [],
+  ponerPista: function (nombre) {
+    if (this.audio) { this.saliendo.push(this.audio); this.audio = null; }
+    if (!nombre) return;
+    var a;
+    try { a = new Audio('musica/' + nombre + '.mp3'); } catch (e) { return; }
+    a.loop = true; a.volume = 0; a.preload = 'auto';
+    this.audio = a; this.audioVol = 0;
+  },
+  pistas: function () {
+    var dt = 0.03, i, a;
+    for (i = this.saliendo.length - 1; i >= 0; i--) {
+      a = this.saliendo[i];
+      try { a.volume = Math.max(0, a.volume - dt * 1.6); } catch (e) { /* nada */ }
+      if (a.volume <= 0.01) { try { a.pause(); a.src = ''; } catch (e) { /* nada */ } this.saliendo.splice(i, 1); }
+    }
+    a = this.audio;
+    if (!a) return;
+    var obj = this.volumenObjetivo() * 1.6;
+    if (obj > 0 && a.paused && !this.intentando && Sound.ac) {
+      var self = this; this.intentando = true;
+      try {
+        var pr = a.play();
+        if (pr && pr.then) pr.then(function () { self.intentando = false; }, function () { self.intentando = false; });
+        else this.intentando = false;
+      } catch (e) { this.intentando = false; }
+    }
+    this.audioVol += (obj - this.audioVol) * Math.min(1, dt * 3);
+    try { a.volume = Math.max(0, Math.min(1, this.audioVol)); } catch (e) { /* nada */ }
+    if (obj === 0 && this.audioVol < 0.01 && !a.paused) { try { a.pause(); } catch (e) { /* nada */ } }
+  },
+
   programar: function () {
+    this.pistas();
     if (!this.cancion || !this.asegurarNodos()) return;
     var ac = Sound.ac;
     this.gain.gain.setTargetAtTime(this.volumenObjetivo(), ac.currentTime, 0.15);

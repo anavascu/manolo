@@ -6,7 +6,7 @@
    o su función en STYLE. */
 
 var CHARS = {
-  adelyn: { id: 'adelyn', name: 'Adelyn', title: 'Exploradora de gemas', level: 'mayor', cm: 128, ratio: 3.3, h: 1,
+  adelyn: { id: 'adelyn', name: 'Adelyn', title: 'Exploradora de tesoros', level: 'mayor', cm: 128, ratio: 3.3, h: 1,
     skin: '#f6d5c0', hair: '#8f5e3a', hairHi: '#b9875a', eyes: '#5b3b23', color: '#e2558f', lashes: true },
   ewan: { id: 'ewan', name: 'Ewan', title: 'Cavernícola de los dinosaurios', level: 'medio', cm: 124, ratio: 3.1, h: 1,
     skin: '#f1c9a9', hair: '#634329', hairHi: '#85603f', eyes: '#3d2a1b', color: '#e0892b' },

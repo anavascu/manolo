@@ -1,12 +1,12 @@
 'use strict';
 /* Reto para todos: cada dos rondas, todos juegan el mismo minijuego (cada uno en su nivel), con un
-   solo intento. Quien llegue más lejos gana 3 gemas (si hay empate, todos los empatados). */
+   solo intento. Quien llegue más lejos gana 3 huevos de chocolate (si hay empate, todos los empatados). */
 
 var RETO_FRASES = {
   titulo: '¡Reto para todos!',
-  explica: 'Cada uno juega una vez. ¡Quien llegue más lejos gana 3 gemas!',
+  explica: 'Cada uno juega una vez. ¡Quien llegue más lejos gana 3 huevos de chocolate!',
   gana: function (n) { return '¡' + n + ' gana el reto!'; },
-  empate: '¡Empate! Los ganadores se llevan 3 gemas.'
+  empate: '¡Empate! Los ganadores se llevan 3 huevos de chocolate.'
 };
 
 function RetoScene(game, onEnd) {

@@ -235,7 +235,7 @@ RunnerGame.prototype.draw = function (c) {
   } else if (this.state === 'fallo') {
     miniFailPanel(c, this, tx.falloT, tx.falloM);
   } else if (this.state === 'fin') {
-    miniPanel(c, tx.finT, ['Has conseguido ' + this.got + (this.got === 1 ? ' gema.' : ' gemas.'),
+    miniPanel(c, tx.finT, ['Has conseguido ' + this.got + (this.got === 1 ? ' huevo de chocolate.' : ' huevos de chocolate.'),
       lineaFin(this)], this.st > 0.8 ? 'Pulsa para continuar' : '', this.t);
   }
 };
@@ -431,7 +431,7 @@ RescueGame.prototype.draw = function (c) {
   } else if (this.state === 'fallo') {
     miniFailPanel(c, this, '¡Se han escapado!', 'Se te han caído ' + this.missed + ' cachorros al suelo.');
   } else if (this.state === 'fin') {
-    miniPanel(c, '¡Todos a salvo!', ['Has rescatado ' + this.saved + ' cachorros. ¡Ganas ' + Math.floor(this.saved / 2) + ' gemas!',
+    miniPanel(c, '¡Todos a salvo!', ['Has rescatado ' + this.saved + ' cachorros. ¡Ganas ' + Math.floor(this.saved / 2) + ' huevos de chocolate!',
       lineaFin(this)], this.st > 0.8 ? 'Pulsa para continuar' : '', this.t);
   }
 };
@@ -584,12 +584,12 @@ SkiGame.prototype.draw = function (c) {
   miniLives(c, this.maxHits, this.hits);
   miniTries(c, this);
   if (this.state === 'intro') {
-    miniPanel(c, 'Pista roja en Crozet', ['Baja la pista roja de Crozet. Esquiva los pinos y las rocas, y recoge gemas. Si te chocas ' + this.maxHits + ' veces, pierdes el intento.',
+    miniPanel(c, 'Pista roja en Crozet', ['Baja la pista roja de Crozet. Esquiva los pinos y las rocas, y recoge huevos de chocolate. Si te chocas ' + this.maxHits + ' veces, pierdes el intento.',
       'Toca la pantalla o pulsa ESPACIO / OK para girar al otro lado.'], '¡Pulsa para empezar!', this.t);
   } else if (this.state === 'fallo') {
     miniFailPanel(c, this, '¡Qué trompazo!', 'Te has chocado ' + this.hits + ' veces.');
   } else if (this.state === 'fin') {
-    miniPanel(c, '¡Has llegado a la meta!', ['Has conseguido ' + this.got + (this.got === 1 ? ' gema.' : ' gemas.'),
+    miniPanel(c, '¡Has llegado a la meta!', ['Has conseguido ' + this.got + (this.got === 1 ? ' huevo de chocolate.' : ' huevos de chocolate.'),
       lineaFin(this)], this.st > 0.8 ? 'Pulsa para continuar' : '', this.t);
   }
 };

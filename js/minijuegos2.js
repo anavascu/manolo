@@ -1,6 +1,6 @@
 'use strict';
 /* Más minijuegos de un solo botón (tocar, ESPACIO/ENTER u OK del mando).
-   Todos tienen 3 intentos y llaman a alTerminar(gemas, superado), como los de minijuegos.js. */
+   Todos tienen 3 intentos y llaman a alTerminar(huevos de chocolate, superado), como los de minijuegos.js. */
 
 /* ---------- Base común ---------- */
 function miniSetup(g, player, onDone) {
@@ -305,9 +305,9 @@ function PescaGame(player, onDone) {
 miniDefine(PescaGame, {
   titulo: 'Pesca Pesca',
   intro: ['En el estanque de Cessy los peces nadan de un lado a otro y el anzuelo sube y baja solo.',
-    'Pulsa cuando un pez esté junto al anzuelo para pescarlo. ¡Los dorados dan 2 gemas!'],
+    'Pulsa cuando un pez esté junto al anzuelo para pescarlo. ¡Los dorados dan 2 huevos de chocolate!'],
   falloT: '¡Se escapan los peces!', falloM: function (g) { return 'Has fallado ' + g.miss + ' veces.'; },
-  finT: '¡Qué buena pesca!', finM: function (g) { return 'Has pescado ' + g.caught + ' peces y ganas ' + g.got + (g.got === 1 ? ' gema.' : ' gemas.'); }
+  finT: '¡Qué buena pesca!', finM: function (g) { return 'Has pescado ' + g.caught + ' peces y ganas ' + g.got + (g.got === 1 ? ' huevo de chocolate.' : ' huevos de chocolate.'); }
 });
 PescaGame.prototype.reset = function () {
   this.fish = []; this.caught = 0; this.miss = 0; this.got = 0; this.hookT = 0; this.cool = 0; this.spawn = 0.3; this.reel = [];
@@ -426,9 +426,9 @@ function LagartijasGame(player, onDone) {
 miniDefine(LagartijasGame, {
   titulo: 'Caza lagartijas',
   intro: ['Las lagartijas corretean por la pared y, de vez en cuando, se paran a tomar el sol. Tú vas caminando con tu red.',
-    'Pulsa para lanzar la red hacia arriba. ¡Apunta un poco por delante de la lagartija! Las azules dan 2 gemas.'],
+    'Pulsa para lanzar la red hacia arriba. ¡Apunta un poco por delante de la lagartija! Las azules dan 2 huevos de chocolate.'],
   falloT: '¡Se acabó el tiempo!', falloM: function (g) { return 'Has atrapado ' + g.caught + ' de ' + g.target + ' lagartijas.'; },
-  finT: '¡Bote lleno!', finM: function (g) { return 'Has atrapado ' + g.caught + ' lagartijas y ganas ' + g.got + (g.got === 1 ? ' gema.' : ' gemas.'); }
+  finT: '¡Bote lleno!', finM: function (g) { return 'Has atrapado ' + g.caught + ' lagartijas y ganas ' + g.got + (g.got === 1 ? ' huevo de chocolate.' : ' huevos de chocolate.'); }
 });
 LagartijasGame.prototype.reset = function () {
   this.lizs = []; this.caught = 0; this.got = 0; this.wait = 0.3; this.left = this.tiempo;
@@ -568,7 +568,7 @@ miniDefine(CangrejosGame, {
     'Pulsa cuando un cangrejo amarillo esté dentro del círculo (se pone verde). Los rojos enfadados pellizcan: ¡déjalos pasar!'],
   falloT: '¡Cubo medio vacío!',
   falloM: function (g) { return g.why === 'pinza' ? 'Los cangrejos te han pellizcado ' + g.hits + ' veces.' : 'Se acabó la playa antes de llenar el cubo.'; },
-  finT: '¡Cubo lleno!', finM: function (g) { return 'Has cogido ' + g.caught + ' cangrejos y ganas ' + g.gems() + (g.gems() === 1 ? ' gema.' : ' gemas.'); }
+  finT: '¡Cubo lleno!', finM: function (g) { return 'Has cogido ' + g.caught + ' cangrejos y ganas ' + g.gems() + (g.gems() === 1 ? ' huevo de chocolate.' : ' huevos de chocolate.'); }
 });
 CangrejosGame.prototype.reset = function () {
   this.crabs = []; this.caught = 0; this.hits = 0; this.time = 0; this.scroll = 0; this.spawn = 0.8; this.grab = 0; this.fly = [];
@@ -762,7 +762,7 @@ miniDefine(NadoGame, {
   intro: ['Nada por el mar hasta la boya esquivando las medusas.',
     'Cada vez que pulses darás una brazada hacia arriba. ¡Si no pulsas, te hundes poco a poco!'],
   falloT: '¡Ay, las medusas!', falloM: function (g) { return 'Te han picado ' + g.hits + ' medusas.'; },
-  finT: '¡Has llegado a la boya!', finM: function (g) { return 'Has conseguido ' + g.got + (g.got === 1 ? ' gema.' : ' gemas.'); }
+  finT: '¡Has llegado a la boya!', finM: function (g) { return 'Has conseguido ' + g.got + (g.got === 1 ? ' huevo de chocolate.' : ' huevos de chocolate.'); }
 });
 NadoGame.prototype.reset = function () {
   this.py = 380; this.vy = 0; this.jelly = []; this.pick = []; this.time = 0; this.scroll = 0; this.hits = 0; this.inv = 0;
@@ -883,7 +883,7 @@ miniDefine(BiciGame, {
   intro: ['Recorre el pumptrack en bici y llega a la meta antes de que se acabe el tiempo.',
     'Pulsa en las bajadas (cuando salga «¡AHORA!») para coger impulso. ¡Si pulsas en las subidas, frenas!'],
   falloT: '¡Se acabó el tiempo!', falloM: function () { return 'No has llegado a la meta a tiempo.'; },
-  finT: '¡Qué velocidad!', finM: function (g) { return 'Has llegado a la meta y ganas ' + g.got + (g.got === 1 ? ' gema.' : ' gemas.'); }
+  finT: '¡Qué velocidad!', finM: function (g) { return 'Has llegado a la meta y ganas ' + g.got + (g.got === 1 ? ' huevo de chocolate.' : ' huevos de chocolate.'); }
 });
 BiciGame.prototype.reset = function () {
   this.s = 0; this.v = 230; this.time = 0; this.got = 0; this.flash = 0; this.flashOk = false; this.lastSeg = -99; this.taken = {};
@@ -953,7 +953,7 @@ BiciGame.prototype.world = function (c) {
     for (var q = 0; q < 6; q++) for (var q2 = 0; q2 < 2; q2++) if ((q + q2) % 2) c.fillRect(fx - 60 + q * 20, fy - 170 + q2 * 18, 20, 18);
     text(c, 'META', fx, fy - 186, 22, '#fff', { stroke: OUT, strokeW: 5 });
   }
-  /* gemas en el aire sobre las crestas */
+  /* huevos de chocolate en el aire sobre las crestas */
   var first = Math.ceil((off - this.lam / 4) / this.lam);
   for (var gi = Math.max(1, first); gi * this.lam + this.lam / 4 - off < W + 40; gi++) {
     if (this.taken[gi]) continue;
@@ -1008,7 +1008,7 @@ miniDefine(PatinajeGame, {
   intro: ['Patina por la pista de hielo de Navidad y recoge los regalos.',
     'Pulsa para cambiar de carril. ¡Esquiva los muñecos de nieve y los pingüinos!'],
   falloT: '¡Patinazo!', falloM: function (g) { return 'Te has chocado ' + g.hits + ' veces.'; },
-  finT: '¡Feliz Navidad!', finM: function (g) { return 'Has recogido ' + g.gifts + ' regalos y ganas ' + g.gems() + (g.gems() === 1 ? ' gema.' : ' gemas.'); }
+  finT: '¡Feliz Navidad!', finM: function (g) { return 'Has recogido ' + g.gifts + ' regalos y ganas ' + g.gems() + (g.gems() === 1 ? ' huevo de chocolate.' : ' huevos de chocolate.'); }
 });
 PatinajeGame.prototype.reset = function () {
   this.th = Math.PI / 2; this.lane = 0; this.laneR = 1; this.items = []; this.gifts = 0; this.hits = 0; this.inv = 0;
@@ -1129,7 +1129,7 @@ miniDefine(BalletGame, {
   intro: ['La profesora Constantina marca el ritmo con su bastón. Las estrellas viajan hacia el círculo.',
     'Pulsa justo cuando una estrella llegue al círculo para hacer un paso de baile.'],
   falloT: '¡Uy, se perdió el ritmo!', falloM: function (g) { return 'Has fallado ' + g.miss + ' pasos.'; },
-  finT: '¡Bravo, bravísimo!', finM: function (g) { return 'Constantina está encantada: ' + g.perf + ' pasos perfectos y ' + g.gems() + (g.gems() === 1 ? ' gema.' : ' gemas.'); }
+  finT: '¡Bravo, bravísimo!', finM: function (g) { return 'Constantina está encantada: ' + g.perf + ' pasos perfectos y ' + g.gems() + (g.gems() === 1 ? ' huevo de chocolate.' : ' huevos de chocolate.'); }
 });
 BalletGame.prototype.reset = function () {
   this.notes = []; this.hits = 0; this.miss = 0; this.perf = 0; this.nextB = 0.6; this.spin = 0; this.move = 0;
