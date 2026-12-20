@@ -198,57 +198,59 @@ function drawBuggyAtras(c, x, y, s, o) {
   c.restore();
 }
 /* Moto de carreras vista desde atrás, con el piloto inclinado. */
+/* Moto vista desde atrás. Con o.id, va subido el propio personaje (se le ve la cara: mira hacia atrás
+   para saludar); sin id, un piloto con casco. */
 function drawMotoAtras(c, x, y, s, o) {
   o = o || {};
   var inc = o.inclina || 0, col = o.color || '#e8352a', casco = o.casco || col, t = o.t || 0;
-  if (o.id) o.talla = 0.85 + 0.25 * clamp((CHARS[o.id].cm - 94) / 81, 0, 1);
   c.save(); c.translate(x, y); c.scale(s, s);
   sombraSuelo(c, 0, 2, 80, 16, 0.5);
   c.rotate(inc);
   /* rueda trasera */
   c.fillStyle = '#111'; rr(c, -20, -78, 40, 80, 16); c.fill();
   c.fillStyle = '#333'; rr(c, -12, -72, 8, 66, 4); c.fill();
-  /* colín y escape */
+  /* escape */
   c.fillStyle = '#8a8f99'; rr(c, 18, -92, 16, 34, 6); c.fill();
   c.fillStyle = '#2a2a2a'; ellipse(c, 26, -60, 7, 5); c.fill();
+  if (o.id) {
+    /* el personaje sentado: la cadera a la altura del asiento; piernas tapadas por la moto */
+    var sk = skel(CHARS[o.id]), ref = skel(CHARS.ewan);
+    var cs = 118 / (ref.H + ref.hip), asiento = -112;
+    var pies = asiento - sk.hip * cs;
+    /* manillar y puños a los lados */
+    c.fillStyle = '#2a2a33'; rr(c, -70, -150, 140, 10, 5); c.fill();
+    c.save(); c.beginPath(); c.rect(-200, -400, 400, 400 + asiento + 4); c.clip();
+    drawCharacter(c, o.id, 0, pies + Math.sin(t * 14) * 1.2, cs, { t: t, pose: 'ski', noProp: true, noShadow: true, noFx: true });
+    c.restore();
+    /* rodillas a los lados de la moto */
+    c.fillStyle = shade(col, -0.45); rr(c, -60, asiento - 4, 22, 34, 10); c.fill(); rr(c, 38, asiento - 4, 22, 34, 10); c.fill();
+    /* depósito, asiento y carenado delante de las piernas */
+    var cg = c.createLinearGradient(-50, 0, 50, 0);
+    cg.addColorStop(0, shade(col, -0.3)); cg.addColorStop(0.45, shade(col, 0.15)); cg.addColorStop(1, shade(col, -0.4));
+    c.fillStyle = cg; c.beginPath(); c.moveTo(-52, -84); c.lineTo(52, -84); c.lineTo(44, asiento - 6); c.quadraticCurveTo(0, asiento - 20, -44, asiento - 6); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 2; c.stroke();
+    c.fillStyle = 'rgba(255,255,255,0.3)'; rr(c, -36, asiento + 2, 72, 6, 3); c.fill();
+    c.fillStyle = '#ff3b30'; rr(c, -16, -100, 32, 9, 4); c.fill();
+    c.fillStyle = '#1d1d24'; ellipse(c, -58, -96, 14, 10); c.fill(); ellipse(c, 58, -96, 14, 10); c.fill();
+    c.restore();
+    return;
+  }
+  /* colín */
   c.fillStyle = col; c.beginPath(); c.moveTo(-34, -96); c.lineTo(34, -96); c.lineTo(22, -132); c.lineTo(-22, -132); c.closePath(); c.fill();
   c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(-26, -128, 52, 6);
   c.fillStyle = '#ff3b30'; rr(c, -14, -104, 28, 8, 3); c.fill();
-  /* piloto: piernas, espalda, brazos y casco (más grande o más pequeño según quién sea) */
-  if (o.talla) { c.translate(0, -96); c.scale(o.talla, o.talla); c.translate(0, 96); }
+  /* piloto con casco: piernas, espalda, brazos y casco */
   c.fillStyle = '#1d1d24'; rr(c, -48, -128, 22, 46, 10); c.fill(); rr(c, 26, -128, 22, 46, 10); c.fill();
   c.fillStyle = col; c.beginPath(); c.moveTo(-40, -132); c.quadraticCurveTo(-48, -196, 0, -206); c.quadraticCurveTo(48, -196, 40, -132); c.closePath(); c.fill();
   c.fillStyle = '#fff'; c.fillRect(-6, -200, 12, 64);
   c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.moveTo(-40, -132); c.quadraticCurveTo(-44, -170, -30, -196); c.lineTo(-24, -136); c.closePath(); c.fill();
   c.fillStyle = col; rr(c, -62, -190, 20, 40, 9); c.fill(); rr(c, 42, -190, 20, 40, 9); c.fill();
   c.fillStyle = '#1d1d24'; ellipse(c, -54, -150, 10, 9); c.fill(); ellipse(c, 54, -150, 10, 9); c.fill();
-  /* el pelo de cada personaje asoma por debajo del casco */
-  var ch = o.id ? CHARS[o.id] : null;
-  if (ch) {
-    c.fillStyle = ch.hair;
-    if (ch.lashes) {
-      /* melena larga que ondea con el viento */
-      var ond = Math.sin(t * 9) * 6;
-      c.beginPath(); c.moveTo(-22, -206); c.quadraticCurveTo(-30, -170, -18 + ond, -150);
-      c.lineTo(18 + ond, -150); c.quadraticCurveTo(30, -170, 22, -206); c.closePath(); c.fill();
-      c.fillStyle = ch.hairHi; c.fillRect(-4 + ond * 0.5, -196, 6, 40);
-    } else {
-      c.beginPath(); c.moveTo(-24, -206); c.lineTo(-20, -194); c.lineTo(-10, -200); c.lineTo(0, -192); c.lineTo(10, -200); c.lineTo(20, -194); c.lineTo(24, -206); c.closePath(); c.fill();
-    }
-    c.fillStyle = ch.skin; rr(c, -9, -206, 18, 10, 4); c.fill();
-  }
   c.fillStyle = casco; ellipse(c, 0, -222, 30, 28); c.fill();
   c.fillStyle = 'rgba(255,255,255,0.45)'; ellipse(c, -10, -232, 10, 7, -0.5); c.fill();
   c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 2; ellipse(c, 0, -222, 30, 28); c.stroke();
   c.fillStyle = '#fff'; c.fillRect(-30, -220, 60, 5);
-  if (o.nombre) text(c, o.nombre, 0, -170, 16, '#fff', { bold: true, stroke: 'rgba(0,0,0,0.6)', strokeW: 3 });
   c.restore();
-  /* retrato encima, para saber quién va en cada moto */
-  if (ch && o.retrato) {
-    var ry = y - 262 * s * (o.talla || 1) - 26;
-    c.fillStyle = '#fff'; ellipse(c, x, ry, 24, 24); c.fill();
-    drawPortrait(c, o.id, x, ry, 21, t);
-  }
 }
 function drawArbolParque(c, x, y, s, tipo) {
   c.save(); c.translate(x, y); c.scale(s, s);
@@ -712,10 +714,10 @@ MotosGame.prototype.world = function (c) {
   }
   lista.sort(function (a, b) { return (a.y || 0) - (b.y || 0); });
   dibujarCosas(c, lista, t, function (c, o, x, y, esc, t) {
-    if (o.tipo === 'rival') drawMotoAtras(c, x, y, esc * 2.4, { id: o.r.id, color: o.r.col, t: t, inclina: Math.sin(t * 2 + o.r.fase) * 0.05, nombre: o.r.nombre, retrato: esc * 2.4 > 0.35 });
+    if (o.tipo === 'rival') drawMotoAtras(c, x, y, esc * 2.4, { id: o.r.id, color: o.r.col, t: t + o.r.fase, inclina: Math.sin(t * 2 + o.r.fase) * 0.05 });
     else drawCosaJardin(c, o, x, y, o.tipo === 'meta' ? esc : esc * 2.2, t);
   });
-  drawMotoAtras(c, 640, 700, 1.25, { id: this.p.id, nombre: this.p.name, color: CHARS[this.p.id].color || '#e8352a', inclina: this.inclina, t: t });
+  drawMotoAtras(c, 640, 700, 1.25, { id: this.p.id, color: CHARS[this.p.id].color || '#e8352a', inclina: this.inclina, t: t });
   if (this.msgT > 0) text(c, this.msg, 640, 210, 52, '#fff', { title: true, stroke: '#1b1b1b', strokeW: 8 });
   if (this.state === 'play' && this.L <= 1) {
     c.globalAlpha = 0.35;
