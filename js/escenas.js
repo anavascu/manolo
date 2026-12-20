@@ -8,7 +8,7 @@ var ENTRADA_FRASE = '¡Hey, piltrafillas! ¿Queréis empezar la aventura de Mano
 function EntradaScene() { this.t = 0; this.dicho = false; this.ido = false; }
 EntradaScene.prototype.update = function (dt) {
   this.t += dt;
-  if (!this.dicho && this.t > 0.6) { this.dicho = true; Voz.decir([ENTRADA_FRASE]); }
+  if (!this.dicho && this.t > 1.0) { this.dicho = true; Voz.decir([ENTRADA_FRASE]); }
 };
 EntradaScene.prototype.draw = function (c) {
   var t = this.t;

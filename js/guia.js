@@ -181,7 +181,9 @@ var Voz = {
   },
   archivos: function (partes) {
     var out = [];
-    for (var i = 0; i < partes.length; i++) { var src = window.VOCES && VOCES[partes[i]]; if (src) out.push(src); }
+    /* versión de las grabaciones: al volver a grabarlas, súbela para que la TV no use las viejas guardadas */
+    var v = location.protocol === 'file:' ? '' : '?v=' + VOZ_VERSION;
+    for (var i = 0; i < partes.length; i++) { var src = window.VOCES && VOCES[partes[i]]; if (src) out.push(src + v); }
     return out;
   },
   /* --- Reproducción con WebAudio: carga todos los trozos y los encadena sin huecos. --- */
@@ -229,6 +231,9 @@ var Voz = {
       for (var i = 0; i < bufs.length; i++) {
         var n = ac.createBufferSource(); n.buffer = bufs[i]; n.connect(self.salida); n.start(t);
         self.fuentes.push(n); t += bufs[i].duration + 0.12;
+        /* las grabaciones llevan 0,25 s de silencio delante y 0,4 s detrás (para la TV):
+           entre trozos seguidos se solapan esos silencios para que no haya pausas largas */
+        if (i < bufs.length - 1) t -= 0.6;
       }
       self.finVoz = t;
     };
@@ -253,6 +258,8 @@ var Voz = {
     if (!a) return;
     var fin = function () { if (self.audio === a) self.siguiente(); };
     a.onended = fin; a.onerror = fin;
+    /* si hay otro trozo detrás, se salta el silencio final de este (ver tocarWebAudio) */
+    a.ontimeupdate = function () { if (self.cola.length && a.duration && a.duration - a.currentTime < 0.3) { a.ontimeupdate = null; fin(); } };
     try {
       var pr = a.play();
       if (pr && pr.catch) pr.catch(fin);
@@ -289,6 +296,7 @@ setInterval(function () {
 }, 150);
 
 /* Frases que dice Manolo y que dependen de datos del juego (nombres, pruebas…). */
+var VOZ_VERSION = 2;
 var FRASES = {
   turno: function (n) { return '¡Turno de ' + n + '!'; },
   bien: function (n) { return '¡Bien hecho, ' + n + '!'; },
