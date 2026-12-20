@@ -28,11 +28,14 @@ var TIPOS = {
   motos: { nombre: 'Gran Premio de motos', color: '#fd9644', borde: '#9c4f12' },
   ciruelas: { nombre: 'Las ciruelas de Bambina', color: '#8e44ad', borde: '#4a1d5c' },
   barbacoa: { nombre: 'Barbacoa con Carlos y Sara', color: '#e67e22', borde: '#7a3e0c' },
+  aviones: { nombre: 'Aviones de papel', color: '#5dade2', borde: '#1f5f8b' },
+  casaarbol: { nombre: 'La casa del árbol', color: '#6ab04c', borde: '#2d5a1e' },
   trilero: { nombre: 'Los tres cocos', color: '#7d3c98', borde: '#f4d03f', enigma: true },
   adivinanzas: { nombre: 'Las adivinanzas de Manolo', color: '#7d3c98', borde: '#f4d03f', enigma: true },
   detective: { nombre: '¿Quién se llevó el huevo de oro?', color: '#7d3c98', borde: '#f4d03f', enigma: true },
   loro: { nombre: 'El loro repite', color: '#7d3c98', borde: '#f4d03f', enigma: true },
   cambio: { nombre: '¿Qué ha cambiado?', color: '#7d3c98', borde: '#f4d03f', enigma: true },
+  misterio: { nombre: 'El misterio de las huellas', color: '#7d3c98', borde: '#f4d03f', enigma: true },
   normal: { nombre: 'Casilla', color: '#f3e2b3', borde: '#a07a2c', normal: true },
   sorpresa: { nombre: '¡Sorpresa!', corto: 'Puede pasar de todo', color: '#f1c40f', borde: '#9a7d0a', sorpresa: true },
   arenas: { nombre: 'Arenas movedizas', corto: 'Retrocedes 3', color: '#c0392b', borde: '#6e1a12', trampa: true },
@@ -95,6 +98,12 @@ var RIMAS = {
     'Sombreros, gafas y bufandas: ¡descubre al ladrón entre la banda!'],
   loro: ['El loro toca y tú repites: ¡mira y escucha, y no te despistes!',
     'Pom, pom, pom, suenan los tambores: ¡repite la canción de los colores!'],
+  aviones: ['Dobla, dobla tu avión de papel: ¡lánzalo fuerte y que vuele como un cohete!',
+    'Arriba la fuerza y pulsa sin parar: ¡tu avión de papel lejos va a llegar!'],
+  casaarbol: ['Tabla a tabla y pieza a pieza: ¡una casa en el árbol, qué maravilla!',
+    'La polea sube, la pieza se mece: ¡suéltala justo y la casa crece!'],
+  misterio: ['Huellas en el barro, ruidos en el jardín: ¡descubre quién ha sido, detective, por fin!',
+    '¿Quién se ha comido la merienda? ¡Sigue las huellas y resuelve la leyenda!'],
   cambio: ['Mira, mira con atención: ¡algo cambiará en un rincón!',
     'Ojos abiertos, memoria despierta: ¡descubre qué ha cambiado y acierta!'],
   arenas: ['El suelo se hunde, la arena te traga: ¡retrocede 3 casillas deprisa!',
@@ -153,9 +162,9 @@ function buildPath(n) {
 }
 
 var PRUEBAS = ['trex', 'cachorros', 'esqui', 'pesca', 'lagartijas', 'cangrejos', 'halloween', 'natacion', 'bici', 'patinaje', 'ballet',
-  'bolas', 'jungla', 'piratas', 'carrera', 'buggy', 'motos', 'ciruelas', 'barbacoa'];
+  'bolas', 'jungla', 'piratas', 'carrera', 'buggy', 'motos', 'ciruelas', 'barbacoa', 'aviones', 'casaarbol'];
 /* Casillas de enigma (moradas): pruebas para pensar. Una de cada tres pruebas del camino es un enigma. */
-var ENIGMAS = ['trilero', 'adivinanzas', 'detective', 'loro', 'cambio'];
+var ENIGMAS = ['trilero', 'adivinanzas', 'detective', 'loro', 'cambio', 'misterio'];
 /* ---------- Partida guardada (en el propio aparato: tele, móvil u ordenador) ---------- */
 var Guardado = {
   clave: 'manolo_partida',
@@ -358,6 +367,9 @@ function drawTipoIcon(c, tipo, x, y, s) {
   else if (tipo === 'motos') drawBanderaIcon(c, x, y, s);
   else if (tipo === 'ciruelas') drawCiruela(c, x, y + s * 0.25, s * 0.85, 1, 0);
   else if (tipo === 'barbacoa') { c.save(); c.translate(x, y); c.rotate(-0.5); drawComida(c, 0, 0, 'salchicha', 0.8, 0, 0, s * 0.045); c.restore(); }
+  else if (tipo === 'aviones') drawAvion(c, x, y, s / 34, -0.3, '#ffffff', 0);
+  else if (tipo === 'casaarbol') { c.save(); c.translate(x, y + s * 1.05); c.scale(s / 105, s / 105); drawPiezaCasa(c, 'paredes', 0, 0, 0); drawPiezaCasa(c, 'tejado', 0, -82, 0); c.restore(); }
+  else if (tipo === 'misterio') { drawHuella(c, 'perro', x - s * 0.45, y + s * 0.4, s / 34, 1, '#ffffff'); drawHuella(c, 'perro', x + s * 0.3, y - s * 0.4, s / 34, 1, '#ffffff'); }
   else if (tipo === 'trilero') drawCocoIcon(c, x, y, s);
   else if (tipo === 'adivinanzas') { setFont(c, s * 2.3, true, true); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffe680'; c.fillText('?', x, y + s * 0.15); }
   else if (tipo === 'detective') drawLupa(c, x, y, s);

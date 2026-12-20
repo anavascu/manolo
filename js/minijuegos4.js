@@ -666,7 +666,36 @@ var ADIVINANZAS = [
   { t: 'Por fuera soy naranja, por dentro también; los conejos me adoran y dicen que ayudo a ver bien.', r: 'zanahoria', f: 1 },
   { t: 'Era el rey de los dinosaurios: de dientes afilados y brazos cortitos, vivió hace millones de años.', r: 'trex', f: 1 },
   { t: 'Viste de frac, no va a ninguna fiesta, y vive donde hace mucho, mucho frío.', r: 'pinguino', f: 1 },
-  { t: 'Tengo trompa y no soy músico; tengo colmillos y no soy vampiro.', r: 'elefante', f: 1 }
+  { t: 'Tengo trompa y no soy músico; tengo colmillos y no soy vampiro.', r: 'elefante', f: 1 },
+  /* más, para que no se repitan tanto */
+  { t: 'Soy duro y marrón por fuera, blanco por dentro, tengo agua para beber y caigo de las palmeras. ¿Qué soy?', r: 'coco', f: 0 },
+  { t: 'Soy una fruta verde o amarilla, con forma de gota grande, y muy jugosa. ¿Qué soy?', r: 'pera', f: 0 },
+  { t: 'Soy una fruta con corona de hojas y la piel llena de pinchitos. ¿Qué soy?', r: 'pina', f: 0 },
+  { t: 'Cuando me cortan en la cocina, ¡te hago llorar! ¿Qué soy?', r: 'cebolla', f: 0 },
+  { t: 'Soy un pájaro de muchos colores, como Manolo, y me encanta hablar. ¿Quién soy?', r: 'loro', f: 0 },
+  { t: 'Me tienes que pelar antes de comerme, soy alargado y amarillo. ¿Qué soy?', r: 'platano', f: 0 },
+  { t: 'Puedo ser roja, verde o amarilla, y hago crac cuando me muerdes. ¿Qué soy?', r: 'manzana', f: 0 },
+  { t: 'Si me sacas del agua no puedo respirar, y dentro del agua hago burbujas. ¿Quién soy?', r: 'pez', f: 0 },
+  { t: 'Por la mañana salgo, te despierto con mi luz y por la tarde me escondo. ¿Quién soy?', r: 'sol', f: 0 },
+  { t: 'Por la noche estoy en el cielo con mis amigas y brillo, brillo, brillo. ¿Qué soy?', r: 'estrella', f: 0 },
+  { t: 'Me dan en Navidad y en los cumpleaños, y dentro tengo una sorpresa. ¿Qué soy?', r: 'regalo', f: 0 },
+  { t: 'Soy un dinosaurio que hace ¡grrroar!, muy grande y con los dientes afilados. ¿Quién soy?', r: 'trex', f: 0 },
+  { t: 'Por fuera soy blanco o marrón, por dentro tengo la yema amarilla, y las gallinas me ponen en el nido. ¿Qué soy?', r: 'huevo', f: 0 },
+  { t: 'Soy redondo, amarillo y muy caliente; si me miras, te deslumbro, y cuando me voy, se hace de noche.', r: 'sol', f: 1 },
+  { t: 'En el cielo soy chiquita y brillo como una lucecita; de día me escondo y de noche me asomo.', r: 'estrella', f: 1 },
+  { t: 'Tengo escamas y no soy dragón; vivo en el agua y no me ahogo, y si me sacas, me muero.', r: 'pez', f: 1 },
+  { t: 'Llevo dos tenazas y no soy herrero; camino de lado y vivo en la arena.', r: 'cangrejo', f: 1 },
+  { t: 'En invierno me hacen con bolas blancas; en primavera lloro hasta desaparecer.', r: 'muneco', f: 1 },
+  { t: 'Grande, gorda y anaranjada; una noche de otoño me iluminan por dentro.', r: 'calabaza', f: 1 },
+  { t: 'Visto de rojo, verde y amarillo, y hablo sin haber ido nunca al colegio.', r: 'loro', f: 1 },
+  { t: 'Dicen que soy el mejor amigo de las personas: no hablo, pero con la cola te digo que te quiero.', r: 'perro', f: 1 },
+  { t: 'Me envuelven con papel y me cierran con un lazo; quien me abre sonríe, y quien me da, también.', r: 'regalo', f: 1 },
+  { t: 'Parezco un paraguas transparente que flota en el mar, pero mejor no me toques.', r: 'medusa', f: 1 },
+  { t: 'Estoy dentro de ti y no me ves; sin mí no podrías estar de pie, y a los perros les encanto.', r: 'hueso', f: 1 },
+  { t: 'Por fuera papel brillante, por dentro chocolate; en Pascua me esconden y todos me buscan.', r: 'gema', f: 1 },
+  { t: 'Tengo cara y no tengo boca; tengo manos y no tengo dedos, y nunca me paro.', r: 'reloj', f: 1 },
+  { t: 'Hilo y más hilo, y no soy costurera; hago mi casa en un rincón y espero a las moscas.', r: 'arana', f: 1 },
+  { t: 'Algodón en el cielo que el viento pasea; si se pone oscura, mejor coge el paraguas.', r: 'nube', f: 1 }
 ];
 /* Respuestas que se parecen: nunca salen juntas como opciones. */
 var PARECIDOS = [['luna', 'estrella', 'murcielago'], ['abeja', 'mariposa'], ['caracol', 'tortuga'], ['platano', 'pina'], ['pez', 'medusa']];
@@ -679,19 +708,38 @@ var MazoAdiv = {
   sacar: function (dificil) {
     var clave = 'manolo_adiv_' + (dificil ? 1 : 0), vistas = {};
     try { var g = JSON.parse(localStorage.getItem(clave) || '[]'); for (var i = 0; i < g.length; i++) vistas[g[i]] = 1; } catch (e) { /* sin almacenamiento */ }
-    var libres = [];
+    var libres = [], rec = [];
+    try { rec = JSON.parse(localStorage.getItem('manolo_adiv_rec') || '[]'); } catch (e3) { rec = []; }
     for (var k = 0; k < ADIVINANZAS.length; k++) if ((ADIVINANZAS[k].f === 1) === !!dificil && !vistas[k] && !this.ahora[k]) libres.push(k);
     if (!libres.length) {
       vistas = {};
       for (var j = 0; j < ADIVINANZAS.length; j++) if ((ADIVINANZAS[j].f === 1) === !!dificil && !this.ahora[j]) libres.push(j);
     }
-    var n = pick(libres);
+    /* que no salga una respuesta de las últimas (aunque la adivinanza sea otra) */
+    var nuevas = [];
+    for (var q = 0; q < libres.length; q++) if (rec.indexOf(ADIVINANZAS[libres[q]].r) < 0) nuevas.push(libres[q]);
+    var n = pick(nuevas.length ? nuevas : libres);
+    rec.push(ADIVINANZAS[n].r); if (rec.length > 12) rec = rec.slice(rec.length - 12);
+    try { localStorage.setItem('manolo_adiv_rec', JSON.stringify(rec)); } catch (e4) { /* sin almacenamiento */ }
     vistas[n] = 1; this.ahora[n] = 1;
     var lista = []; for (var v in vistas) lista.push(+v);
     try { localStorage.setItem(clave, JSON.stringify(lista)); } catch (e2) { /* sin almacenamiento */ }
     return ADIVINANZAS[n];
   },
-  ahora: {}
+  ahora: {},
+  /* dibujos que han salido hace poco como opciones (para variar) */
+  vistosOp: [],
+  distractores: function (r, n) {
+    var nuevos = [], viejos = [], self = this;
+    for (var k in DIBUJOS) {
+      if (k === r || parecidos(k, r)) continue;
+      (this.vistosOp.indexOf(k) < 0 ? nuevos : viejos).push(k);
+    }
+    var out = shuffle(nuevos).concat(shuffle(viejos)).slice(0, n);
+    for (var i = 0; i < out.length; i++) self.vistosOp.push(out[i]);
+    if (this.vistosOp.length > 18) this.vistosOp = this.vistosOp.slice(this.vistosOp.length - 18);
+    return out;
+  }
 };
 function AdivinanzasGame(player, onDone) {
   miniSetup(this, player, onDone);
@@ -715,10 +763,8 @@ AdivinanzasGame.prototype.reset = function () {
 };
 AdivinanzasGame.prototype.start = function () { this.ronda(); };
 AdivinanzasGame.prototype.ronda = function () {
-  var a = MazoAdiv.sacar(this.dificil), otros = [];
-  for (var k in DIBUJOS) if (k !== a.r && !parecidos(k, a.r)) otros.push(k);
-  otros = shuffle(otros);
-  this.adiv = a; this.ops = shuffle([a.r].concat(otros.slice(0, this.nOp - 1)));
+  var a = MazoAdiv.sacar(this.dificil);
+  this.adiv = a; this.ops = shuffle([a.r].concat(MazoAdiv.distractores(a.r, this.nOp - 1)));
   this.fase = 'elegir'; this.elegida = -1;
   this.sel.empezar(this.nOp, this.periodo);
   enigmaDecir(this, a.t);

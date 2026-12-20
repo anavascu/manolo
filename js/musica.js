@@ -191,6 +191,7 @@ var MUSICA_MINI = { trex: 'montana', cachorros: 'ciudad', esqui: 'nieve', pesca:
   lagartijas: 'pradera', cangrejos: 'playa', halloween: 'miedo', natacion: 'playa', bici: 'carrera',
   patinaje: 'navidad', ballet: 'vals', bolas: 'nieve', jungla: 'jungla', piratas: 'piratas', carrera: 'carrera',
   buggy: 'aventura', motos: 'carrera', ciruelas: 'pradera', barbacoa: 'playa',
+  aviones: 'pradera', casaarbol: 'aventura', misterio: 'enigma2',
   trilero: 'enigma', adivinanzas: 'enigma', detective: 'enigma2', loro: 'calma', cambio: 'enigma' };
 
 var NOTAS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
