@@ -620,7 +620,7 @@ function drawTRex(c, x, y, s, t, o) {
   var jaw = o.jaw !== undefined ? o.jaw : (0.18 + 0.14 * Math.sin(t * 5));
   var G = '#a3301c', D = '#5a120a', B = '#f4c98d';
   c.save(); c.translate(x, y); c.scale(s, s);
-  c.fillStyle = 'rgba(0,0,0,0.25)'; ellipse(c, 0, 0, 120, 12); c.fill();
+  if (!o.sinSombra) { c.fillStyle = 'rgba(0,0,0,0.25)'; ellipse(c, 0, 0, 120, 12); c.fill(); }
   c.fillStyle = G;
   c.beginPath(); c.moveTo(-40, -160); c.quadraticCurveTo(-150, -150 + ph * 6, -215, -118 + ph * 10);
   c.quadraticCurveTo(-140, -100, -30, -98); c.closePath(); c.fill();

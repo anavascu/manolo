@@ -97,9 +97,54 @@ RunnerGame.prototype.txt = {
 RunnerGame.prototype.obsKinds = function (L) { return L >= 2 ? ['tronco', 'roca', 'tocon'] : ['tronco', 'roca']; };
 RunnerGame.prototype.obsDims = { tronco: [66, 34], roca: [50, 42], tocon: [40, 54] };
 RunnerGame.prototype.drawObs = function (c, o, ground) { drawObstacle(c, o, ground); };
+/* Dónde va el perseguidor: al principio (sin golpes) y cuánto se queda detrás del personaje con el último golpe. */
+RunnerGame.prototype.chaserX0 = 190;
+RunnerGame.prototype.chaserGap = 190;
 RunnerGame.prototype.drawChaser = function (c, x, y, run, caught) {
-  drawTRex(c, x, y, 0.9, this.t, { run: run, jaw: caught ? 0.45 : undefined });
+  drawTRex3D(c, x, y, 0.9, this.t, { run: run, jaw: caught ? 0.45 : undefined });
 };
+/* T-Rex con volumen: se dibuja aparte y se le pone luz del atardecer por arriba y por delante,
+   sombra por abajo, una sombra en el suelo y polvo al pisar. */
+var TREX_LIENZO = null, TREX_SILUETA = null;
+function drawTRex3D(c, x, y, s, t, o) {
+  var ox = Math.ceil(225 * s), oy = Math.ceil(280 * s), w = Math.ceil(435 * s), h = Math.ceil(300 * s);
+  if (!TREX_LIENZO) TREX_LIENZO = document.createElement('canvas');
+  var cv = TREX_LIENZO;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  var k = cv.getContext('2d');
+  k.setTransform(1, 0, 0, 1, 0, 0); k.globalCompositeOperation = 'source-over'; k.clearRect(0, 0, w, h);
+  drawTRex(k, ox, oy, s, t, { run: o.run, jaw: o.jaw, sinSombra: true });
+  k.globalCompositeOperation = 'source-atop';
+  var g = k.createLinearGradient(0, oy - 266 * s, 0, oy);
+  g.addColorStop(0, 'rgba(255,225,170,0.32)'); g.addColorStop(0.45, 'rgba(255,225,170,0)');
+  g.addColorStop(0.7, 'rgba(50,0,0,0.12)'); g.addColorStop(1, 'rgba(40,0,0,0.45)');
+  k.fillStyle = g; k.fillRect(0, 0, w, h);
+  var g2 = k.createLinearGradient(ox - 215 * s, 0, ox + 200 * s, 0);
+  g2.addColorStop(0, 'rgba(40,0,0,0.3)'); g2.addColorStop(0.55, 'rgba(0,0,0,0)'); g2.addColorStop(1, 'rgba(255,205,130,0.3)');
+  k.fillStyle = g2; k.fillRect(0, 0, w, h);
+  var g3 = k.createRadialGradient(ox - 20 * s, oy - 190 * s, 4, ox - 20 * s, oy - 190 * s, 120 * s);
+  g3.addColorStop(0, 'rgba(255,240,215,0.3)'); g3.addColorStop(1, 'rgba(255,240,215,0)');
+  k.fillStyle = g3; k.fillRect(0, 0, w, h);
+  k.globalCompositeOperation = 'source-over';
+  /* silueta oscura alrededor (contorno), para que destaque sobre la selva */
+  if (!TREX_SILUETA) TREX_SILUETA = document.createElement('canvas');
+  var sv = TREX_SILUETA;
+  if (sv.width !== w || sv.height !== h) { sv.width = w; sv.height = h; }
+  var q = sv.getContext('2d');
+  q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, w, h); q.drawImage(cv, 0, 0);
+  q.globalCompositeOperation = 'source-in'; q.fillStyle = '#3a0d06'; q.fillRect(0, 0, w, h);
+  q.globalCompositeOperation = 'source-over';
+  sombraBlanda(c, x + 10 * s, y - 4, 200 * s, 16, 0);
+  for (var a = 0; a < 8; a++) c.drawImage(sv, x - ox + Math.round(Math.cos(a * Math.PI / 4) * 3), y - oy + Math.round(Math.sin(a * Math.PI / 4) * 3));
+  c.drawImage(cv, x - ox, y - oy);
+  if (o && o.run !== false) {
+    for (var d = 0; d < 4; d++) {
+      var f = (t * 1.6 + d / 4) % 1;
+      c.fillStyle = 'rgba(214,180,130,' + (0.45 * (1 - f)) + ')';
+      ellipse(c, x - 30 * s - f * 90, y - 10 - f * 26, 10 + f * 16, 7 + f * 10); c.fill();
+    }
+  }
+}
 RunnerGame.prototype.drawGoal = function (c, cx, ground) {
   var g = c.createLinearGradient(cx - 40, ground - 300, cx + 420, ground);
   g.addColorStop(0, '#a89a84'); g.addColorStop(0.5, '#7a6d5b'); g.addColorStop(1, '#4a4034');
@@ -126,7 +171,7 @@ RunnerGame.prototype.drawGoal = function (c, cx, ground) {
 RunnerGame.prototype.reset = function () {
   this.h = 0; this.vh = 0; this.onGround = true;
   this.obs = []; this.gems = []; this.time = 0; this.dist = 0; this.nextObs = 420;
-  this.hits = 0; this.inv = 0; this.trexX = 40; this.got = 0; this.caveX = null; this.shake = 0;
+  this.hits = 0; this.inv = 0; this.trexX = this.chaserX0; this.got = 0; this.caveX = null; this.shake = 0;
 };
 RunnerGame.prototype.onPress = function () {
   if (this.state === 'intro') { this.state = 'play'; this.st = 0; Sound.roar(); return; }
@@ -180,7 +225,7 @@ RunnerGame.prototype.update = function (dt) {
       this.gems.splice(j, 1);
     }
   }
-  var target = 40 + (this.hits / this.maxHits) * (this.px - 230 - 40);
+  var target = this.chaserX0 + (this.hits / this.maxHits) * (this.px - this.chaserGap - this.chaserX0);
   this.trexX += (target - this.trexX) * Math.min(1, dt * 3);
   if (this.state === 'meta') {
     this.caveX -= v * dt;

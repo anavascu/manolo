@@ -680,6 +680,8 @@ function HalloweenGame(player, onDone) { RunnerGame.call(this, player, onDone); 
 HalloweenGame.prototype = Object.create(RunnerGame.prototype);
 HalloweenGame.prototype.constructor = HalloweenGame;
 HalloweenGame.prototype.drawFrente = null;
+HalloweenGame.prototype.chaserX0 = 40;
+HalloweenGame.prototype.chaserGap = 230;
 HalloweenGame.prototype.txt = {
   titulo: '¡Pesadilla en Halloween!',
   intro: ['Un hombre lobo y un esqueleto te persiguen. ¡Salta las tumbas y las calabazas hasta llegar a casa! Tienes 3 intentos.',
