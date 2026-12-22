@@ -30,6 +30,7 @@ var TIPOS = {
   barbacoa: { nombre: 'Barbacoa con Carlos y Sara', color: '#e67e22', borde: '#7a3e0c' },
   aviones: { nombre: 'Aviones de papel', color: '#5dade2', borde: '#1f5f8b' },
   casaarbol: { nombre: 'La casa del árbol', color: '#6ab04c', borde: '#2d5a1e' },
+  excavadora: { nombre: 'La excavadora', color: '#f5b700', borde: '#7a5200' },
   trilero: { nombre: 'Los tres cocos', color: '#7d3c98', borde: '#f4d03f', enigma: true },
   adivinanzas: { nombre: 'Las adivinanzas de Manolo', color: '#7d3c98', borde: '#f4d03f', enigma: true },
   detective: { nombre: '¿Quién se llevó el huevo de oro?', color: '#7d3c98', borde: '#f4d03f', enigma: true },
@@ -102,6 +103,8 @@ var RIMAS = {
     'Arriba la fuerza y pulsa sin parar: ¡tu avión de papel lejos va a llegar!'],
   casaarbol: ['Tabla a tabla y pieza a pieza: ¡una casa en el árbol, qué maravilla!',
     'La polea sube, la pieza se mece: ¡suéltala justo y la casa crece!'],
+  excavadora: ['¡Brum, brum, la excavadora! Coge tierra y échala al camión, ¡sin que se caiga ni un montón!',
+    'Pala arriba, pala abajo: ¡llena el camión hasta la raya, buen trabajo!'],
   misterio: ['Huellas en el barro, ruidos en el jardín: ¡descubre quién ha sido, detective, por fin!',
     '¿Quién se ha comido la merienda? ¡Sigue las huellas y resuelve la leyenda!'],
   cambio: ['Mira, mira con atención: ¡algo cambiará en un rincón!',
@@ -162,7 +165,8 @@ function buildPath(n) {
 }
 
 var PRUEBAS = ['trex', 'cachorros', 'esqui', 'pesca', 'lagartijas', 'cangrejos', 'halloween', 'natacion', 'bici', 'patinaje', 'ballet',
-  'bolas', 'jungla', 'piratas', 'carrera', 'buggy', 'motos', 'ciruelas', 'barbacoa', 'aviones', 'casaarbol'];
+  'bolas', 'jungla', 'piratas', 'carrera', 'buggy', 'motos', 'ciruelas', 'barbacoa', 'aviones', 'casaarbol',
+  'excavadora'];
 /* Casillas de enigma (moradas): pruebas para pensar. Una de cada tres pruebas del camino es un enigma. */
 var ENIGMAS = ['trilero', 'adivinanzas', 'detective', 'loro', 'cambio', 'misterio'];
 /* ---------- Partida guardada (en el propio aparato: tele, móvil u ordenador) ---------- */
@@ -369,6 +373,7 @@ function drawTipoIcon(c, tipo, x, y, s) {
   else if (tipo === 'barbacoa') { c.save(); c.translate(x, y); c.rotate(-0.5); drawComida(c, 0, 0, 'salchicha', 0.8, 0, 0, s * 0.045); c.restore(); }
   else if (tipo === 'aviones') drawAvion(c, x, y, s / 34, -0.3, '#ffffff', 0);
   else if (tipo === 'casaarbol') { c.save(); c.translate(x, y + s * 1.05); c.scale(s / 105, s / 105); drawPiezaCasa(c, 'paredes', 0, 0, 0); drawPiezaCasa(c, 'tejado', 0, -82, 0); c.restore(); }
+  else if (tipo === 'excavadora') { c.save(); c.translate(x, y); c.scale(s / 52, s / 52); drawPala(c, 0, 4, 0, 1, 0); c.restore(); }
   else if (tipo === 'misterio') { drawHuella(c, 'perro', x - s * 0.45, y + s * 0.4, s / 34, 1, '#ffffff'); drawHuella(c, 'perro', x + s * 0.3, y - s * 0.4, s / 34, 1, '#ffffff'); }
   else if (tipo === 'trilero') drawCocoIcon(c, x, y, s);
   else if (tipo === 'adivinanzas') { setFont(c, s * 2.3, true, true); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffe680'; c.fillText('?', x, y + s * 0.15); }

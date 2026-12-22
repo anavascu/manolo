@@ -117,9 +117,12 @@ function ElegirJuegoScene(game, foco) {
   this.tipos = PRUEBAS.concat(ENIGMAS);
   this.cols = 7;
   this.celdas = [];
+  /* con más de 4 filas, las casillas son algo más bajitas para que quepan */
+  var filas = Math.ceil((this.tipos.length + 1) / this.cols), alto = filas > 4 ? 100 : 122, paso = filas > 4 ? 106 : 132, y0 = filas > 4 ? 128 : 150;
+  this.k = alto / 122;
   for (var i = 0; i <= this.tipos.length; i++) {
     var col = i % this.cols, fila = Math.floor(i / this.cols);
-    this.celdas.push({ x: 35 + col * 175, y: 150 + fila * 132, w: 160, h: 122 });
+    this.celdas.push({ x: 35 + col * 175, y: y0 + fila * paso, w: 160, h: alto });
   }
   this.focus = foco || 0;
 }
@@ -142,13 +145,14 @@ ElegirJuegoScene.prototype.draw = function (c) {
     c.fillStyle = f ? 'rgba(255,246,200,0.92)' : 'rgba(255,240,205,0.7)'; rr(c, b.x, b.y, b.w, b.h, 16); c.fill();
     c.lineWidth = f ? 6 : 2; c.strokeStyle = f ? '#fff' : 'rgba(60,30,10,0.6)'; rr(c, b.x, b.y, b.w, b.h, 16); c.stroke();
     if (i < this.tipos.length) {
-      drawTile(c, this.tipos[i], cx, b.y + 46, f ? 70 : 62, 0);
+      drawTile(c, this.tipos[i], cx, b.y + 46 * this.k, (f ? 70 : 62) * this.k, 0);
       var nom = TIPOS[this.tipos[i]].nombre;
-      textBlock(c, nom, cx, b.y + 102, b.w - 12, 15, '#3a1e08', { maxLines: 2, bold: true });
+      textBlock(c, nom, cx, b.y + b.h - 20, b.w - 12, 15, '#3a1e08', { maxLines: 2, bold: true });
     } else {
-      c.fillStyle = '#7a3b10'; c.beginPath(); c.moveTo(cx - 30, b.y + 46); c.lineTo(cx, b.y + 20); c.lineTo(cx, b.y + 72); c.closePath(); c.fill();
-      c.fillRect(cx - 2, b.y + 36, 32, 20);
-      textBlock(c, 'Volver a la portada', cx, b.y + 102, b.w - 12, 15, '#3a1e08', { maxLines: 2, bold: true });
+      var ky = this.k;
+      c.fillStyle = '#7a3b10'; c.beginPath(); c.moveTo(cx - 30, b.y + 46 * ky); c.lineTo(cx, b.y + 20 * ky); c.lineTo(cx, b.y + 72 * ky); c.closePath(); c.fill();
+      c.fillRect(cx - 2, b.y + 36 * ky, 32, 20 * ky);
+      textBlock(c, 'Volver a la portada', cx, b.y + b.h - 20, b.w - 12, 15, '#3a1e08', { maxLines: 2, bold: true });
     }
   }
   if (this.focus < this.tipos.length) text(c, TIPOS[this.tipos[this.focus]].nombre, 640, 688, 28, '#fff', { stroke: '#1b2a12', strokeW: 6 });
