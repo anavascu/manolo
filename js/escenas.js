@@ -114,7 +114,9 @@ TitleScene.prototype.onTap = function (x, y) {
 var ELEGIR_FRASE = '¿A qué minijuego jugamos?';
 function ElegirJuegoScene(game, foco) {
   this.g = game; this.t = 0; this.st = 0; this.dicho = false;
-  this.tipos = PRUEBAS.concat(ENIGMAS);
+  /* todos mezclados (arcade y de pensar); el orden se guarda en la partida para que no cambie al volver de un juego */
+  if (!game.ordenMinis) game.ordenMinis = shuffle(PRUEBAS.concat(ENIGMAS));
+  this.tipos = game.ordenMinis;
   this.cols = 7;
   this.celdas = [];
   /* con más de 4 filas, las casillas son algo más bajitas para que quepan */
