@@ -34,6 +34,8 @@ var TIPOS = {
   tirolina: { nombre: 'La tirolina de los Bains des Pâquis', color: '#48a9e6', borde: '#1f5f8b' },
   fondue: { nombre: 'La fondue de queso', color: '#c0392b', borde: '#f2b632' },
   mouettes: { nombre: 'Las mouettes del lago', color: '#f5c400', borde: '#1f5f8b' },
+  rocodromo: { nombre: 'El rocódromo', color: '#e67e22', borde: '#7a3b10' },
+  fuegos: { nombre: 'Los fuegos artificiales', color: '#1b2457', borde: '#ffd23f' },
   lego: { nombre: 'Construye con Lego', color: '#7d3c98', borde: '#f4d03f', enigma: true },
   trilero: { nombre: 'Los tres cocos', color: '#7d3c98', borde: '#f4d03f', enigma: true },
   adivinanzas: { nombre: 'Las adivinanzas de Manolo', color: '#7d3c98', borde: '#f4d03f', enigma: true },
@@ -115,6 +117,10 @@ var RIMAS = {
     'Tenedor largo, queso fundido: ¡saca el pan a tiempo y no pagues prenda, querido!'],
   mouettes: ['¡La mouette amarilla cruza el lago! Esquiva cisnes y veleros, ¡que no haya estrago!',
     'Barquito amarillo de orilla a orilla: ¡cuidado con los cisnes, que el agua brilla!'],
+  rocodromo: ['Izquierda, derecha, mano tras mano: ¡sube a la campana, que no es en vano!',
+    'Presas de colores en la pared: ¡si una tiembla, espera, y arriba la tocarás después!'],
+  fuegos: ['¡Pum, pam, pum! Fuegos en el lago: ¡pulsa al ritmo y verás qué estallido tan guapo!',
+    'Cohetes que suben hasta la estrella: ¡pulsa a tiempo y la noche será bella!'],
   lego: ['Pieza a pieza, tetón a tetón: ¡mira las instrucciones y construye un montón!',
     'Rojas, azules, largas y cortas: ¡elige bien las piezas, que todas importan!'],
   misterio: ['Huellas en el barro, ruidos en el jardín: ¡descubre quién ha sido, detective, por fin!',
@@ -178,7 +184,8 @@ function buildPath(n) {
 
 var PRUEBAS = ['trex', 'cachorros', 'esqui', 'pesca', 'lagartijas', 'cangrejos', 'halloween', 'natacion', 'bici', 'patinaje', 'ballet',
   'bolas', 'jungla', 'piratas', 'carrera', 'buggy', 'motos', 'ciruelas', 'barbacoa', 'aviones', 'casaarbol',
-  'excavadora', 'tirolina', 'fondue', 'mouettes'];
+  'excavadora', 'tirolina', 'fondue', 'mouettes',
+  'rocodromo', 'fuegos'];
 /* Casillas de enigma (moradas): pruebas para pensar. Una de cada tres pruebas del camino es un enigma. */
 var ENIGMAS = ['trilero', 'adivinanzas', 'detective', 'loro', 'cambio', 'misterio', 'lego'];
 /* ---------- Partida guardada (en el propio aparato: tele, móvil u ordenador) ---------- */
@@ -398,6 +405,10 @@ function drawTipoIcon(c, tipo, x, y, s) {
     c.fillStyle = '#e8c27a'; ellipse(c, x + s * 0.12, y - s * 0.12, s * 0.16, s * 0.14); c.fill();
   }
   else if (tipo === 'mouettes') { c.save(); c.translate(x, y); c.rotate(Math.PI / 2); c.scale(s / 70, s / 70); drawMouette(c, 0, 0, -1, 0); c.restore(); }
+  else if (tipo === 'rocodromo') { drawPresa(c, x - s * 0.35, y + s * 0.35, '#2ecc71', s * 0.32, false, 0); drawPresa(c, x + s * 0.35, y - s * 0.05, '#f1c40f', s * 0.32, false, 0); drawPresa(c, x - s * 0.25, y - s * 0.5, '#3498db', s * 0.28, false, 0); }
+  else if (tipo === 'fuegos') {
+    for (var fi = 0; fi < 12; fi++) { var fa = fi * Math.PI / 6; c.strokeStyle = ['#ff4d4d', '#ffd23f', '#4dd2ff', '#7bff6b'][fi % 4]; c.lineWidth = s * 0.09; c.beginPath(); c.moveTo(x + Math.cos(fa) * s * 0.2, y - s * 0.15 + Math.sin(fa) * s * 0.2); c.lineTo(x + Math.cos(fa) * s * 0.7, y - s * 0.15 + Math.sin(fa) * s * 0.7); c.stroke(); }
+  }
   else if (tipo === 'lego') { var u = s / 2.3; drawLadrillo(c, x - 2 * u, y + u * 0.75, 4, 'rojo', u); drawLadrillo(c, x - u, y - u * 0.15, 2, 'amarillo', u); }
   else if (tipo === 'misterio') { drawHuella(c, 'perro', x - s * 0.45, y + s * 0.4, s / 34, 1, '#ffffff'); drawHuella(c, 'perro', x + s * 0.3, y - s * 0.4, s / 34, 1, '#ffffff'); }
   else if (tipo === 'trilero') drawCocoIcon(c, x, y, s);
