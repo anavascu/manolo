@@ -31,6 +31,10 @@ var TIPOS = {
   aviones: { nombre: 'Aviones de papel', color: '#5dade2', borde: '#1f5f8b' },
   casaarbol: { nombre: 'La casa del árbol', color: '#6ab04c', borde: '#2d5a1e' },
   excavadora: { nombre: 'La excavadora', color: '#f5b700', borde: '#7a5200' },
+  tirolina: { nombre: 'La tirolina de los Bains des Pâquis', color: '#48a9e6', borde: '#1f5f8b' },
+  fondue: { nombre: 'La fondue de queso', color: '#c0392b', borde: '#f2b632' },
+  mouettes: { nombre: 'Las mouettes del lago', color: '#f5c400', borde: '#1f5f8b' },
+  lego: { nombre: 'Construye con Lego', color: '#7d3c98', borde: '#f4d03f', enigma: true },
   trilero: { nombre: 'Los tres cocos', color: '#7d3c98', borde: '#f4d03f', enigma: true },
   adivinanzas: { nombre: 'Las adivinanzas de Manolo', color: '#7d3c98', borde: '#f4d03f', enigma: true },
   detective: { nombre: '¿Quién se llevó el huevo de oro?', color: '#7d3c98', borde: '#f4d03f', enigma: true },
@@ -105,6 +109,14 @@ var RIMAS = {
     'La polea sube, la pieza se mece: ¡suéltala justo y la casa crece!'],
   excavadora: ['¡Brum, brum, la excavadora! Coge tierra y échala al camión, ¡sin que se caiga ni un montón!',
     'Pala arriba, pala abajo: ¡llena el camión hasta la raya, buen trabajo!'],
+  tirolina: ['¡Sujétate fuerte y tírate al lago volando! Frena a tiempo, ¡que no acabes nadando!',
+    'Por el cable de la tirolina, sobre el agua cristalina: ¡frena justo y llegarás a la orilla!'],
+  fondue: ['¡Fondue de queso, qué rico está! Mete el pan, que no se caiga, ¡o una canción tocará!',
+    'Tenedor largo, queso fundido: ¡saca el pan a tiempo y no pagues prenda, querido!'],
+  mouettes: ['¡La mouette amarilla cruza el lago! Esquiva cisnes y veleros, ¡que no haya estrago!',
+    'Barquito amarillo de orilla a orilla: ¡cuidado con los cisnes, que el agua brilla!'],
+  lego: ['Pieza a pieza, tetón a tetón: ¡mira las instrucciones y construye un montón!',
+    'Rojas, azules, largas y cortas: ¡elige bien las piezas, que todas importan!'],
   misterio: ['Huellas en el barro, ruidos en el jardín: ¡descubre quién ha sido, detective, por fin!',
     '¿Quién se ha comido la merienda? ¡Sigue las huellas y resuelve la leyenda!'],
   cambio: ['Mira, mira con atención: ¡algo cambiará en un rincón!',
@@ -166,9 +178,9 @@ function buildPath(n) {
 
 var PRUEBAS = ['trex', 'cachorros', 'esqui', 'pesca', 'lagartijas', 'cangrejos', 'halloween', 'natacion', 'bici', 'patinaje', 'ballet',
   'bolas', 'jungla', 'piratas', 'carrera', 'buggy', 'motos', 'ciruelas', 'barbacoa', 'aviones', 'casaarbol',
-  'excavadora'];
+  'excavadora', 'tirolina', 'fondue', 'mouettes'];
 /* Casillas de enigma (moradas): pruebas para pensar. Una de cada tres pruebas del camino es un enigma. */
-var ENIGMAS = ['trilero', 'adivinanzas', 'detective', 'loro', 'cambio', 'misterio'];
+var ENIGMAS = ['trilero', 'adivinanzas', 'detective', 'loro', 'cambio', 'misterio', 'lego'];
 /* ---------- Partida guardada (en el propio aparato: tele, móvil u ordenador) ---------- */
 var Guardado = {
   clave: 'manolo_partida',
@@ -374,6 +386,19 @@ function drawTipoIcon(c, tipo, x, y, s) {
   else if (tipo === 'aviones') drawAvion(c, x, y, s / 34, -0.3, '#ffffff', 0);
   else if (tipo === 'casaarbol') { c.save(); c.translate(x, y + s * 1.05); c.scale(s / 105, s / 105); drawPiezaCasa(c, 'paredes', 0, 0, 0); drawPiezaCasa(c, 'tejado', 0, -82, 0); c.restore(); }
   else if (tipo === 'excavadora') { c.save(); c.translate(x, y); c.scale(s / 52, s / 52); drawPala(c, 0, 4, 0, 1, 0); c.restore(); }
+  else if (tipo === 'tirolina') {
+    c.strokeStyle = '#ffffff'; c.lineWidth = s * 0.08; c.beginPath(); c.moveTo(x - s * 0.9, y - s * 0.7); c.lineTo(x + s * 0.9, y - s * 0.1); c.stroke();
+    c.fillStyle = '#ffffff'; ellipse(c, x, y - s * 0.05, s * 0.22, s * 0.22); c.fill(); c.fillRect(x - s * 0.12, y + s * 0.15, s * 0.24, s * 0.45);
+    c.strokeStyle = '#ffffff'; c.beginPath(); c.moveTo(x - s * 0.1, y + s * 0.2); c.lineTo(x - s * 0.05, y - s * 0.38); c.moveTo(x + s * 0.1, y + s * 0.2); c.lineTo(x + s * 0.12, y - s * 0.38); c.stroke();
+  }
+  else if (tipo === 'fondue') {
+    c.fillStyle = '#ffd34f'; ellipse(c, x, y - s * 0.05, s * 0.75, s * 0.18); c.fill();
+    c.fillStyle = '#7b241c'; c.beginPath(); c.moveTo(x - s * 0.75, y); c.quadraticCurveTo(x - s * 0.7, y + s * 0.7, x, y + s * 0.7); c.quadraticCurveTo(x + s * 0.7, y + s * 0.7, x + s * 0.75, y); c.closePath(); c.fill();
+    c.strokeStyle = '#ffffff'; c.lineWidth = s * 0.08; c.beginPath(); c.moveTo(x + s * 0.8, y - s * 0.9); c.lineTo(x + s * 0.1, y - s * 0.15); c.stroke();
+    c.fillStyle = '#e8c27a'; ellipse(c, x + s * 0.12, y - s * 0.12, s * 0.16, s * 0.14); c.fill();
+  }
+  else if (tipo === 'mouettes') { c.save(); c.translate(x, y); c.rotate(Math.PI / 2); c.scale(s / 70, s / 70); drawMouette(c, 0, 0, -1, 0); c.restore(); }
+  else if (tipo === 'lego') { var u = s / 2.3; drawLadrillo(c, x - 2 * u, y + u * 0.75, 4, 'rojo', u); drawLadrillo(c, x - u, y - u * 0.15, 2, 'amarillo', u); }
   else if (tipo === 'misterio') { drawHuella(c, 'perro', x - s * 0.45, y + s * 0.4, s / 34, 1, '#ffffff'); drawHuella(c, 'perro', x + s * 0.3, y - s * 0.4, s / 34, 1, '#ffffff'); }
   else if (tipo === 'trilero') drawCocoIcon(c, x, y, s);
   else if (tipo === 'adivinanzas') { setFont(c, s * 2.3, true, true); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffe680'; c.fillText('?', x, y + s * 0.15); }
