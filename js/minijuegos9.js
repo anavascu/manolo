@@ -40,48 +40,80 @@ function drawPala(c, x, y, gira, carga, t) {
   }
   c.restore();
 }
-/* La excavadora entera: orugas, cabina (mirando hacia la pala), brazo y pala. */
+/* Giro de la parte de arriba según dónde está la pala: C = cos del giro (-1 mirando al montón, 1 al camión),
+   S = sin (cuánto mira hacia quien juega) y R = lo que se estira el brazo. */
+function exGiro(bx) {
+  var d = bx - EX_PIV.x, a = 167.5, b = 452.5, C, R;
+  var disc = b * b + 4 * a * d;
+  C = disc > 0 ? (-b + Math.sqrt(disc)) / (2 * a) : -1;
+  if (C <= -1) { C = -1; R = Math.max(1, -d); } else if (C >= 1) { C = 1; R = Math.max(1, d); } else R = b + a * C;
+  return { C: C, S: Math.sqrt(Math.max(0, 1 - C * C)), R: R };
+}
+/* La excavadora entera: las orugas se quedan quietas y la parte de arriba (cuerpo, cabina y brazo) gira. */
 function drawExcavadora(c, bx, by, gira, carga, id, t, vibra) {
-  var px = EX_PIV.x, py = EX_PIV.y, mira = bx < px ? -1 : 1, sh = vibra ? Math.sin(t * 60) * 1.5 : 0;
+  var px = EX_PIV.x, py = EX_PIV.y, sh = vibra ? Math.sin(t * 60) * 1.5 : 0;
+  var G = exGiro(bx), C = G.C, S = G.S, sg = C >= 0 ? 1 : -1, y0 = EX_SUELO - 64 + sh;
   /* orugas */
   c.fillStyle = 'rgba(0,0,0,0.25)'; ellipse(c, 490, EX_SUELO + 4, 150, 12); c.fill();
   c.fillStyle = '#2f3237'; rr(c, 360, EX_SUELO - 58, 260, 58, 29); c.fill(); outline(c, 2.5);
   c.fillStyle = '#5b6068';
   for (var i = 0; i < 5; i++) { ellipse(c, 392 + i * 49, EX_SUELO - 29, 17, 17); c.fill(); outline(c, 1.5); }
   c.strokeStyle = '#1b1d20'; c.lineWidth = 2;
-  for (var k = 0; k < 18; k++) { var sx = 368 + ((k * 15 + t * 0) % 250); c.beginPath(); c.moveTo(sx, EX_SUELO - 58); c.lineTo(sx, EX_SUELO - 52); c.stroke(); }
-  /* cuerpo que gira hacia la pala */
-  c.save(); c.translate(490, EX_SUELO - 64 + sh); c.scale(mira, 1);
-  c.fillStyle = '#7a7f87'; c.fillRect(-90, -6, 180, 10);
-  c.fillStyle = '#f5b700'; rr(c, -120, -88, 230, 84, 12); c.fill(); outline(c, 2.5);
-  c.fillStyle = '#d99a00'; rr(c, -120, -40, 230, 36, 10); c.fill();
-  /* cabina (detrás del brazo) */
-  c.fillStyle = '#f5b700'; rr(c, -118, -172, 96, 92, 12); c.fill(); outline(c, 2.5);
-  c.fillStyle = '#9fd8f5'; rr(c, -104, -162, 72, 60, 8); c.fill(); outline(c, 2);
-  c.fillStyle = 'rgba(255,255,255,0.5)'; c.fillRect(-50, -158, 12, 52);
-  /* tubo de escape */
-  c.fillStyle = '#3a3d42'; c.fillRect(70, -118, 12, 32);
-  c.restore();
+  for (var k = 0; k < 18; k++) { var sx = 368 + k * 14; c.beginPath(); c.moveTo(sx, EX_SUELO - 58); c.lineTo(sx, EX_SUELO - 52); c.stroke(); }
+  /* corona de giro */
+  c.fillStyle = '#7a7f87'; ellipse(c, 490, y0 + 2, 96, 9); c.fill(); outline(c, 1.5);
+  var aC = Math.abs(C);
+  /* cara de delante (la del brazo), cuando mira hacia quien juega */
+  if (S > 0.02) {
+    c.save(); c.translate(490 + 110 * C, y0); c.scale(S, 1);
+    c.fillStyle = '#e0a400'; rr(c, -60, -88, 120, 84, 10); c.fill(); outline(c, 2.5 / Math.max(S, 0.3));
+    c.fillStyle = '#c48a00'; rr(c, -60, -40, 120, 36, 8); c.fill();
+    c.restore();
+    /* frente de la cabina, con su cristal */
+    c.save(); c.translate(490 - 22 * C, y0); c.scale(S, 1);
+    c.fillStyle = '#e0a400'; rr(c, -50, -172, 100, 92, 12); c.fill(); outline(c, 2.5 / Math.max(S, 0.3));
+    c.fillStyle = '#9fd8f5'; rr(c, -38, -162, 76, 60, 8); c.fill(); outline(c, 2 / Math.max(S, 0.3));
+    c.restore();
+  }
+  /* costado (se ve el de un lado o el del otro según hacia dónde mira) */
+  if (aC > 0.02) {
+    c.save(); c.translate(490 - sg * 60 * S, y0); c.scale(C, 1);
+    c.fillStyle = '#f5b700'; rr(c, -120, -88, 230, 84, 12); c.fill(); outline(c, 2.5 / Math.max(aC, 0.3));
+    c.fillStyle = '#d99a00'; rr(c, -120, -40, 230, 36, 10); c.fill();
+    c.fillStyle = '#3a3d42'; c.fillRect(70, -118, 12, 32);
+    c.restore();
+    c.save(); c.translate(490 - sg * 50 * S, y0); c.scale(C, 1);
+    c.fillStyle = '#f5b700'; rr(c, -118, -172, 96, 92, 12); c.fill(); outline(c, 2.5 / Math.max(aC, 0.3));
+    c.fillStyle = '#9fd8f5'; rr(c, -104, -162, 72, 60, 8); c.fill(); outline(c, 2 / Math.max(aC, 0.3));
+    c.fillStyle = 'rgba(255,255,255,0.5)'; c.fillRect(-50, -158, 12, 52);
+    c.restore();
+  } else {
+    c.fillStyle = '#3a3d42'; c.fillRect(490 + 76 * C - 6, y0 - 118, 12, 32);
+  }
   /* quien la conduce, en la cabina */
-  drawPortrait(c, id, 490 - mira * 68, EX_SUELO - 196 + sh, 24, t);
+  drawPortrait(c, id, 490 - 66 * C, EX_SUELO - 196 + sh, 22 + 2 * Math.max(aC, S), t);
   for (var h = 0; h < 3; h++) {
     var f = (t * 0.8 + h / 3) % 1;
-    c.fillStyle = 'rgba(80,80,80,' + (0.35 * (1 - f)) + ')'; ellipse(c, 490 + mira * 76 + f * 20, EX_SUELO - 186 - f * 80 + sh, 8 + f * 16, 8 + f * 16); c.fill();
+    c.fillStyle = 'rgba(80,80,80,' + (0.35 * (1 - f)) + ')'; ellipse(c, 490 + 76 * C - sg * 30 * S + f * 20, EX_SUELO - 186 - f * 80 + sh, 8 + f * 16, 8 + f * 16); c.fill();
   }
-  /* brazo */
-  var ik = exCodo(px, py + sh, bx, by), e = ik.codo;
-  bx = ik.bx; by = ik.by;
+  /* brazo: se calcula de lado y se ve más o menos estirado según el giro */
+  var ik = exCodo(0, py + sh, G.R, by), e = { x: px + ik.codo.x * C, y: ik.codo.y };
+  bx = px + ik.bx * C; by = ik.by;
+  var gr = 1 + 0.2 * S;   /* cuando viene hacia ti, el brazo se ve algo más gordo */
   c.lineCap = 'round';
-  c.strokeStyle = '#3a2a10'; c.lineWidth = 34; c.beginPath(); c.moveTo(px, py + sh); c.lineTo(e.x, e.y); c.stroke();
-  c.strokeStyle = '#f5b700'; c.lineWidth = 28; c.beginPath(); c.moveTo(px, py + sh); c.lineTo(e.x, e.y); c.stroke();
-  c.strokeStyle = '#3a2a10'; c.lineWidth = 26; c.beginPath(); c.moveTo(e.x, e.y); c.lineTo(bx, by - 24); c.stroke();
-  c.strokeStyle = '#e6aa00'; c.lineWidth = 20; c.beginPath(); c.moveTo(e.x, e.y); c.lineTo(bx, by - 24); c.stroke();
+  c.strokeStyle = '#3a2a10'; c.lineWidth = 34 * gr; c.beginPath(); c.moveTo(px, py + sh); c.lineTo(e.x, e.y); c.stroke();
+  c.strokeStyle = '#f5b700'; c.lineWidth = 28 * gr; c.beginPath(); c.moveTo(px, py + sh); c.lineTo(e.x, e.y); c.stroke();
+  c.strokeStyle = '#3a2a10'; c.lineWidth = 26 * gr; c.beginPath(); c.moveTo(e.x, e.y); c.lineTo(bx, by - 24); c.stroke();
+  c.strokeStyle = '#e6aa00'; c.lineWidth = 20 * gr; c.beginPath(); c.moveTo(e.x, e.y); c.lineTo(bx, by - 24); c.stroke();
   /* pistón hidráulico */
   var mx = px + (e.x - px) * 0.55, my = py + (e.y - py) * 0.55;
-  c.strokeStyle = '#c9ced4'; c.lineWidth = 8; c.beginPath(); c.moveTo(px + mira * 60, py + 44 + sh); c.lineTo(mx, my + 14); c.stroke();
+  c.strokeStyle = '#c9ced4'; c.lineWidth = 8; c.beginPath(); c.moveTo(px + 60 * C, py + 44 + sh); c.lineTo(mx, my + 14); c.stroke();
   c.fillStyle = '#5b6068'; ellipse(c, e.x, e.y, 13, 13); c.fill(); outline(c, 2);
   ellipse(c, px, py + sh, 15, 15); c.fill(); outline(c, 2);
-  drawPala(c, bx, by, gira, carga, t);
+  /* la pala también gira (un poco más estrecha de lado, más ancha de frente) */
+  c.save(); c.translate(bx, by); c.scale(Math.max(0.55, aC + S * 0.9) * gr * 0.95, gr * 0.95);
+  drawPala(c, 0, 0, gira, carga, t);
+  c.restore();
   c.fillStyle = '#5b6068'; ellipse(c, bx, by - 24, 9, 9); c.fill(); outline(c, 1.5);
 }
 /* El camión: caja con la tierra, rayas de «mínimo» y «máximo». x = centro de la caja. */

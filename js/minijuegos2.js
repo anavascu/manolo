@@ -900,7 +900,7 @@ HalloweenGame.prototype.drawBg = function (c) {
 function NadoGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
-  this.grav = [260, 330, 370, 410][L]; this.imp = [210, 245, 265, 285][L]; this.v = [170, 250, 275, 305][L];
+  this.grav = [170, 210, 235, 260][L]; this.imp = [140, 160, 172, 185][L]; this.v = [170, 250, 275, 305][L];
   this.duration = [16, 21, 24, 27][L]; this.maxHits = [5, 4, 3, 3][L]; this.gap = [2.2, 1.65, 1.4, 1.2][L];
   this.px = 330; this.top = 175; this.bot = 640; this.s = 0.62;
   this.len = charHeight(player.id, this.s);
@@ -925,7 +925,7 @@ NadoGame.prototype.start = function () { this.vy = -this.imp * 0.6; };
 NadoGame.prototype.tap = function () { this.vy = -this.imp; this.stroke = 0.35; Sound.swish(); };
 NadoGame.prototype.step = function (dt) {
   this.time += dt; this.scroll += this.v * dt; this.inv -= dt; this.stroke -= dt;
-  this.vy = Math.min(this.vy + this.grav * dt, 260);
+  this.vy = Math.min(this.vy + this.grav * dt, 190);
   this.py += this.vy * dt;
   if (this.py < this.top) { this.py = this.top; this.vy = 0; }
   if (this.py > this.bot) { this.py = this.bot; this.vy = 0; }

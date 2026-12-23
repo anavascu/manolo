@@ -351,17 +351,19 @@ FondueGame.prototype.world = function (c) {
   c.fillStyle = '#c0392b'; c.beginPath(); c.moveTo(410, FO_Y); c.quadraticCurveTo(420, 600, 640, 600); c.quadraticCurveTo(860, 600, 870, FO_Y); c.closePath(); c.fill(); outline(c, 3);
   c.fillStyle = '#a93226'; rr(c, 380, FO_Y - 8, 70, 18, 8); c.fill(); outline(c, 2);
   c.fillStyle = '#fff'; for (i = 0; i < 6; i++) { ellipse(c, 470 + i * 64, 540 + Math.sin(i) * 6, 12, 6); c.fill(); }
-  /* tenedores de la familia (detrás) */
-  for (i = 0; i < this.otros.length; i++) {
-    var o = this.otros[i]; if (o.prof <= 0) continue;
-    var sx = sitios[i][0], sy = sitios[i][1] + 260, px = FO_POS[o.pos], py = FO_Y + 8;
-    var tx = sx + (px - sx) * (0.55 + 0.45 * o.prof), ty = sy + (py - sy) * (0.55 + 0.45 * o.prof);
-    drawTenedor(c, sx, sy, tx, ty, true, o.estado === 'sale' || o.estado === 'dentro' ? 0.8 : 0, CHARS[o.id] && CHARS[o.id].color);
-  }
   /* queso */
   var gq = c.createRadialGradient(620, FO_Y - 10, 20, 640, FO_Y, 240); gq.addColorStop(0, '#ffe58a'); gq.addColorStop(1, '#f2b632');
   c.fillStyle = gq; ellipse(c, 640, FO_Y, 230, 34); c.fill(); outline(c, 2.5);
   for (i = 0; i < this.burbujas.length; i++) { var b = this.burbujas[i]; c.strokeStyle = 'rgba(200,140,20,0.7)'; c.lineWidth = 2; ellipse(c, b.x, FO_Y + Math.sin(b.x) * 10, b.r, b.r * 0.4); c.stroke(); }
+  /* tenedores de la familia: por delante del queso, para que se vean bien */
+  for (i = 0; i < this.otros.length; i++) {
+    var o = this.otros[i]; if (o.prof <= 0) continue;
+    var sx = sitios[i][0], sy = sitios[i][1] + 262, px = FO_POS[o.pos], py = FO_Y - 6;
+    var kk = 0.45 + 0.55 * o.prof, tx = sx + (px - sx) * kk, ty = sy + (py - sy) * kk;
+    drawTenedor(c, sx, sy, tx, ty, true, o.estado === 'sale' || o.estado === 'dentro' ? 0.8 : 0, CHARS[o.id] && CHARS[o.id].color);
+    /* el pan, metido en el queso */
+    if (o.prof > 0.85) { c.fillStyle = '#f7c948'; ellipse(c, px, FO_Y + 8, 26, 9); c.fill(); }
+  }
   /* zona libre / ocupada bajo mi tenedor */
   if (this.fase === 'mueve' && this.L === 0) {
     var oc = this.ocupado(this.fx, 58);
