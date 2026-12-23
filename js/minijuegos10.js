@@ -219,12 +219,12 @@ function drawTenedor(c, x0, y0, x1, y1, pan, queso, col) {
 function FondueGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
-  this.target = [4, 5, 6, 7][L];
-  this.maxVidas = [5, 4, 3, 3][L];
-  this.vMueve = [140, 200, 250, 290][L];
-  this.nOtros = [1, 2, 3, 4][L];
-  this.vQueso = [0.35, 0.5, 0.6, 0.7][L];
-  this.banda = [[0.4, 0.95], [0.55, 0.85], [0.6, 0.84], [0.65, 0.83]][L];
+  this.target = [4, 6, 5, 7][L];
+  this.maxVidas = [5, 4, 4, 3][L];
+  this.vMueve = [140, 240, 225, 290][L];
+  this.nOtros = [1, 3, 3, 4][L];
+  this.vQueso = [0.35, 0.58, 0.55, 0.7][L];
+  this.banda = [[0.4, 0.95], [0.58, 0.84], [0.57, 0.86], [0.65, 0.83]][L];
   var ids = [], k; for (k in CHARS) if (k !== player.id) ids.push(k);
   this.ids = shuffle(ids);
   this.reset();
@@ -363,7 +363,7 @@ FondueGame.prototype.world = function (c) {
   c.fillStyle = gq; ellipse(c, 640, FO_Y, 230, 34); c.fill(); outline(c, 2.5);
   for (i = 0; i < this.burbujas.length; i++) { var b = this.burbujas[i]; c.strokeStyle = 'rgba(200,140,20,0.7)'; c.lineWidth = 2; ellipse(c, b.x, FO_Y + Math.sin(b.x) * 10, b.r, b.r * 0.4); c.stroke(); }
   /* zona libre / ocupada bajo mi tenedor */
-  if (this.fase === 'mueve' && this.L <= 1) {
+  if (this.fase === 'mueve' && this.L === 0) {
     var oc = this.ocupado(this.fx, 58);
     c.fillStyle = oc ? 'rgba(231,76,60,0.35)' : 'rgba(46,204,113,0.35)'; ellipse(c, this.fx, FO_Y, 40, 12); c.fill();
   }
@@ -434,11 +434,11 @@ function MouettesGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
   this.target = [2, 3, 3, 4][L];
-  this.maxVidas = [5, 4, 3, 3][L];
-  this.vCarril = [55, 85, 105, 125][L];
-  this.hueco = [360, 300, 280, 260][L];
-  this.vMax = [150, 165, 180, 190][L];
-  this.carriles = [3, 4, 5, 5][L];
+  this.maxVidas = [5, 4, 4, 3][L];
+  this.vCarril = [55, 85, 90, 125][L];
+  this.hueco = [360, 300, 320, 260][L];
+  this.vMax = [150, 165, 175, 190][L];
+  this.carriles = [3, 4, 4, 5][L];
   this.reset();
 }
 miniDefine(MouettesGame, {
@@ -576,11 +576,11 @@ function drawLadrillo(c, x, y, w, col, u, alfa) {
 function LegoGame(player, onDone) {
   miniSetup(this, player, onDone);
   var L = this.L;
-  this.nPiezas = [3, 5, 6, 8][L];
+  this.nPiezas = [3, 5, 5, 8][L];
   this.target = 2;                              /* modelos que hay que construir */
-  this.nOp = [3, 4, 5, 5][L];
+  this.nOp = [3, 4, 4, 5][L];
   this.memoria = L >= 2;                        /* las instrucciones se cierran al poco */
-  this.verSeg = [0, 0, 7, 8][L];
+  this.verSeg = [0, 0, 10, 8][L];
   this.sel = new Selector();
   this.reset();
 }
@@ -705,7 +705,7 @@ LegoGame.prototype.world = function (c) {
   if (this.fase === 'elegir' && this.paso < this.modelo.length) {
     var N = this.modelo[this.paso], nx = px + N.x * u, ny = py - N.y * u * 0.9, a = 0.5 + 0.5 * Math.sin(t * 6);
     c.save(); c.setLineDash([8, 6]); c.strokeStyle = 'rgba(255,90,0,' + (0.5 + a * 0.5) + ')'; c.lineWidth = 4;
-    if (this.L <= 1) { rr(c, nx, ny - u * 0.9, N.w * u, u * 0.9, 6); c.stroke(); }
+    if (this.L <= 2) { rr(c, nx, ny - u * 0.9, N.w * u, u * 0.9, 6); c.stroke(); }
     else { c.beginPath(); c.arc(nx + u / 2, ny - u * 0.45, 18, 0, Math.PI * 2); c.stroke(); }
     c.restore();
   }
