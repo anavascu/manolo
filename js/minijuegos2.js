@@ -1050,18 +1050,34 @@ function BiciGame(player, onDone) {
   this.drag = [8, 11, 13, 15][L]; this.boost = [60, 55, 55, 55][L];
   this.lam = 520; this.A = [45, 52, 58, 62][L]; this.G = 120;
   this.px = 420; this.base = 530;
+  /* saltos: rampas cada pocas olas; en el aire, mantener pulsado = voltereta */
+  this.giroV = [4.2, 5.4, 6, 6.5][L];          /* lo rápido que gira la voltereta */
+  this.tolera = [0.9, 0.7, 0.6, 0.5][L];        /* lo torcido que se puede aterrizar */
+  this.cadaRampa = 2;
   this.reset();
 }
 miniDefine(BiciGame, {
   titulo: 'Bici Loca en el Pumptrack',
   intro: ['Recorre el pumptrack en bici y llega a la meta antes de que se acabe el tiempo.',
-    'Pulsa en las bajadas (cuando salga «¡AHORA!») para coger impulso. ¡Si pulsas en las subidas, frenas!'],
+    'Pulsa en las bajadas (cuando salga «¡AHORA!») para coger impulso. ¡Si pulsas en las subidas, frenas!',
+    'En las rampas saltarás: mantén pulsado en el aire para dar una voltereta y suelta antes de aterrizar, ¡o te caerás!'],
   falloT: '¡Se acabó el tiempo!', falloM: function () { return 'No has llegado a la meta a tiempo.'; },
   finT: '¡Qué velocidad!', finM: function (g) { return 'Has llegado a la meta y ganas ' + g.got + (g.got === 1 ? ' huevo de chocolate.' : ' huevos de chocolate.'); }
 });
 BiciGame.prototype.reset = function () {
   this.s = 0; this.v = 230; this.time = 0; this.got = 0; this.flash = 0; this.flashOk = false; this.lastSeg = -99; this.taken = {};
+  this.aire = false; this.ay = 0; this.avy = 0; this.rot = 0; this.giroMax = 0; this.aprieta = false; this.caido = 0; this.msg = ''; this.msgT = 0;
 };
+BiciGame.frases = ['¡Voltereta!', '¡Doble voltereta!', '¡Te has caído!', '¡Suelta!'];
+/* Rampas: en la cresta de algunas olas. */
+BiciGame.prototype.esRampa = function (n) { return n > 1 && n % this.cadaRampa === 0 && n * this.lam + this.lam / 4 < this.D - 400; };
+BiciGame.prototype.rampa = function (x) {
+  var n = Math.round((x - this.lam / 4) / this.lam), cx = n * this.lam + this.lam / 4, d = x - cx;
+  if (!this.esRampa(n) || d > 0 || d < -170) return 0;
+  var k = (d + 170) / 170; return 75 * k * k;
+};
+BiciGame.prototype.say = function (m, voz) { this.msg = m; this.msgT = 1.2; if (voz) Voz.decir([m]); };
+BiciGame.prototype.onRelease = function () { this.aprieta = false; };
 BiciGame.prototype.gems = function () { return this.got; };
 BiciGame.prototype.label = function () { return '¡Bombea en las bajadas!'; };
 BiciGame.prototype.frac = function () { return this.s / this.D; };
@@ -1070,24 +1086,68 @@ BiciGame.prototype.extraHUD = function (c) {
   var left = Math.max(0, Math.ceil(this.limit - this.time));
   text(c, 'Tiempo: ' + left + ' s', 1140, 40, 26, left <= 5 ? '#ff6b6b' : '#fff', { stroke: '#000', strokeW: 5 });
 };
-BiciGame.prototype.y = function (x) { return this.base - this.A * Math.sin(2 * Math.PI * x / this.lam); };
+BiciGame.prototype.yOla = function (x) { return this.base - this.A * Math.sin(2 * Math.PI * x / this.lam); };
+BiciGame.prototype.y = function (x) { return this.yOla(x) - this.rampa(x); };
 BiciGame.prototype.slope = function (x) { return -this.A * 2 * Math.PI / this.lam * Math.cos(2 * Math.PI * x / this.lam); };
-BiciGame.prototype.lift = function () { return clamp((this.v - 250) * 0.3, 0, 60) * Math.max(0, Math.sin(2 * Math.PI * this.s / this.lam)); };
+BiciGame.prototype.lift = function () { if (this.rampa(this.s) > 0 || this.rampa(this.s + 40) > 0) return 0; return clamp((this.v - 250) * 0.3, 0, 60) * Math.max(0, Math.sin(2 * Math.PI * this.s / this.lam)); };
 BiciGame.prototype.step = function (dt) {
-  this.time += dt; this.flash -= dt;
+  this.time += dt; this.flash -= dt; this.msgT -= dt;
+  if (this.caido > 0) {   /* en el suelo tras una caída: se pierde tiempo */
+    this.caido -= dt; this.rot = 0;
+    if (this.caido <= 0) { this.v = 160; }
+    if (this.time >= this.limit) this.lose();
+    return;
+  }
+  if (this.aire) {
+    this.s += this.v * dt;
+    this.avy += 820 * dt; this.ay += this.avy * dt;
+    if (this.aprieta) { this.rot += this.giroV * dt; this.giroMax = Math.max(this.giroMax, this.rot); }
+    else {   /* al soltar, la bici se endereza por el camino más corto */
+      var obj = Math.round(this.rot / (2 * Math.PI)) * 2 * Math.PI, dd = obj - this.rot, pp = 11 * dt;
+      this.rot = Math.abs(dd) <= pp ? obj : this.rot + (dd > 0 ? pp : -pp);
+    }
+    if (this.L <= 1 && this.aprieta && this.avy > 0 && this.ay > this.y(this.s) - 90 && !this.dichoSuelta) { this.dichoSuelta = true; this.say('¡Suelta!', true); }
+    if (this.avy > 0 && this.ay >= this.y(this.s)) this.aterrizar();
+    if (this.s >= this.D) this.win(); else if (this.time >= this.limit) this.lose();
+    return;
+  }
   this.v += (this.slope(this.s) * this.G - this.drag) * dt;
   this.v = clamp(this.v, 110, 420);
+  var antes = this.s;
   this.s += this.v * dt;
+  /* ¿hemos pasado el borde de una rampa? ¡a volar! */
+  var n = Math.round((this.s - this.lam / 4) / this.lam), cx = n * this.lam + this.lam / 4;
+  if (this.esRampa(n) && antes < cx && this.s >= cx) {
+    this.aire = true; this.vSalto = this.v; this.ay = this.y(cx - 1); this.avy = -(230 + 0.75 * this.v); this.rot = 0; this.giroMax = 0; this.aprieta = false; this.dichoSuelta = false;
+    Sound.jump(); return;
+  }
   var gi = Math.round((this.s - this.lam / 4) / this.lam);
   var gx = gi * this.lam + this.lam / 4;
-  if (gi > 0 && !this.taken[gi] && Math.abs(this.s - gx) < 30 && this.lift() > 18) {
+  if (gi > 0 && !this.esRampa(gi) && !this.taken[gi] && Math.abs(this.s - gx) < 30 && this.lift() > 18) {
     this.taken[gi] = true; this.got++; Sound.gem(); Particles.burst(this.px, this.y(this.s) - 120, '#7ff7e6', 10);
   }
   if (this.s >= this.D) this.win();
   else if (this.time >= this.limit) this.lose();
 };
+BiciGame.prototype.aterrizar = function () {
+  this.aire = false;
+  var err = Math.abs(this.rot - Math.round(this.rot / (2 * Math.PI)) * 2 * Math.PI);
+  if (err > this.tolera || (this.aprieta && err > 0.25)) {
+    this.caido = 1.3; this.v = 0; this.shake = 0.5; Sound.hit(); this.say('¡Te has caído!', true);
+    Particles.burst(this.px, this.y(this.s) - 20, '#c8a06a', 16); this.aprieta = false; return;
+  }
+  var vueltas = Math.round(this.rot / (2 * Math.PI));
+  this.v = Math.min(420, this.vSalto + this.boost + 25);   /* buen aterrizaje: no se pierde el impulso de la bajada que has saltado */
+  this.lastSeg = Math.floor((this.s - this.lam / 4) / this.lam);
+  if (vueltas >= 2) { this.got += 4; this.say('¡Doble voltereta!', true); Particles.confetti(this.px, this.y(this.s) - 120, 40); Sound.win(); }
+  else if (vueltas >= 1 || this.giroMax >= Math.PI) { this.got += vueltas >= 1 ? 2 : 1; this.say('¡Voltereta!', true); Particles.burst(this.px, this.y(this.s) - 100, '#ffd23f', 18); Sound.gem(); }
+  else Sound.step();
+  this.rot = 0; this.aprieta = false;
+};
 BiciGame.prototype.onWin = function () { this.got += Math.max(0, Math.floor((this.limit - this.time) / 3)); };
 BiciGame.prototype.tap = function () {
+  if (this.caido > 0) return;
+  if (this.aire) { this.aprieta = !this.aprieta; if (this.aprieta) Sound.swish(); return; }   /* otro toque también suelta (por si el mando no avisa) */
   var sl = this.slope(this.s), seg = Math.floor((this.s - this.lam / 4) / this.lam);
   if (sl > 0.12 && seg !== this.lastSeg) {
     this.lastSeg = seg; this.v += this.boost; this.flash = 0.4; this.flashOk = true; Sound.swish();
@@ -1143,14 +1203,17 @@ BiciGame.prototype.world = function (c) {
   /* huevos de chocolate en el aire sobre las crestas */
   var first = Math.ceil((off - this.lam / 4) / this.lam);
   for (var gi = Math.max(1, first); gi * this.lam + this.lam / 4 - off < W + 40; gi++) {
-    if (this.taken[gi]) continue;
+    if (this.taken[gi] || this.esRampa(gi)) continue;
     var gxx = gi * this.lam + this.lam / 4 - off;
     drawGem(c, gxx, this.y(gi * this.lam + this.lam / 4) - 130 + Math.sin(t * 4 + gi) * 5, 14, '#2ee6c9');
   }
   /* bici y ciclista */
   var b1 = this.s - 30, b2 = this.s + 30, y1 = this.y(b1), y2 = this.y(b2), lift = this.lift();
   var ang = Math.atan2(y2 - y1, 60), by = (y1 + y2) / 2 - lift;
+  if (this.aire) { by = this.ay; ang = Math.atan2(this.avy, this.v) * 0.35; }
+  if (this.caido > 0) ang = 1.3;
   c.save(); c.translate(this.px, by); c.rotate(ang);
+  if (this.rot) { c.translate(0, -40); c.rotate(-this.rot); c.translate(0, 40); }
   var spin = this.s / 22;
   for (var w = -1; w <= 1; w += 2) {
     c.fillStyle = '#222'; ellipse(c, w * 30, -22, 22, 22); c.fill();
@@ -1164,7 +1227,10 @@ BiciGame.prototype.world = function (c) {
   drawCharacter(c, this.p.id, -4, -30, 0.5, { t: t, pose: 'ski', noProp: true, noShadow: true, noFx: true, facing: 1 });
   c.restore();
   /* indicador */
-  if (this.state === 'play') {
+  if (this.msgT > 0) text(c, this.msg, this.px + 40, 200, 44, '#ffd23f', { title: true, stroke: OUT, strokeW: 7 });
+  if (this.state === 'play' && this.aire) {
+    if (this.L <= 1 || !this.aprieta) text(c, this.aprieta ? '¡Suelta antes de caer!' : '¡Mantén pulsado!', this.px, by - charHeight(this.p.id, 0.5) - 90, 24, '#fff', { stroke: OUT, strokeW: 5 });
+  } else if (this.state === 'play' && this.caido <= 0) {
     var down = this.slope(this.s) > 0.12;
     var iy = by - charHeight(this.p.id, 0.5) - 70;
     if (down) {
